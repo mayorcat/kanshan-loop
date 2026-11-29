@@ -85,6 +85,14 @@
 - 禁止：用假数据替换真实链路；用录屏代替可运行 demo
 - Route：标准
 
+## T11 打包与发布
+
+- 范围：`src-tauri/tauri.conf.json`、`site/`、`docs/运行说明.md`
+- 产出：NSIS 安装包（`embedBootstrapper`、`currentUser`）+ 免安装 zip + 公网下载页 + 校验和
+- 验收：在无 Node/Rust/本项目缓存的干净 Windows 上安装并走完黄金路径；`certutil -hashfile … SHA256` 与页面一致
+- 禁止：放无效的“在线体验”按钮；用自签证书掩盖未签名；跳过 zip 兜底
+- Route：标准（发布前人工逐条走查 `04-部署与发布.md` 第七节）
+
 ---
 
 ## 停止规则
