@@ -163,7 +163,8 @@
   .conflict .side{flex:1;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 8px;font-size:10.5px;line-height:1.55}
   .conflict .side b{display:block;font-size:11px;margin-bottom:1px}
   .conflict .ver{display:flex;gap:5px;margin-top:7px}
-  .conflict .ver button{flex:1;font-size:10px;padding:3px 0;border-radius:5px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer}
+  .conflict .ver{justify-content:flex-start}
+  .conflict .ver button{flex:0 0 auto;font-size:10px;padding:3px 14px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer}
   .conflict .ver button.on{background:var(--ink);border-color:var(--ink);color:#fff}
   .acts{display:flex;gap:7px;margin-top:12px}
   .act{border:1px solid var(--line);background:#fff;border-radius:16px;padding:7px 14px;font-size:12px;cursor:pointer;color:#2A2F37}
@@ -266,6 +267,34 @@
   .draftcard .dh{font-size:10px;color:#3178C6;margin-bottom:7px}
   .draftcard .df{font-size:11.5px;line-height:1.7;color:#2A2F37;margin-bottom:4px}
   .draftcard .df b{font-weight:600;color:#1B4C93}
+
+  /* 工坊：订阅 / 理由 / 反馈 */
+  .subbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .subon{font-size:10px;color:var(--green);background:var(--green-bg);border-radius:4px;padding:2px 7px}
+  .subupd{font-size:10.5px;color:var(--gray)}
+  .mini{border:none;background:none;color:var(--zhihu);font-size:10.5px;cursor:pointer;padding:0}
+  .diff{display:none;border:1px solid #DCE9FA;background:#F7FBFF;border-radius:8px;padding:9px 11px;margin-bottom:12px;font-size:11px;line-height:1.9;color:#2A2F37}
+  .diff.show{display:block}
+  .diff i{font-style:normal;display:inline-block;width:14px;color:#3178C6;font-weight:700}
+  .why{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:14px;background:#FAFBFC}
+  .why .wh{font-size:10.5px;color:var(--gray);margin-bottom:7px}
+  .why .wr{display:flex;gap:7px;font-size:11.5px;line-height:1.75;color:#333}
+  .why .wr i{font-style:normal;width:14px;height:14px;border-radius:7px;background:#E9EDF4;color:#5A616B;font-size:8.5px;display:grid;place-items:center;flex:0 0 auto;margin-top:3px}
+  .why .wr b{font-weight:600}
+  .why .wn{font-size:10px;color:var(--gray);margin-top:8px;padding-top:8px;border-top:1px dashed #E4E9F1}
+  .fb{border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+  .fbt{font-size:12.5px;font-weight:600;margin-bottom:9px}
+  .fbb{display:flex;gap:7px;flex-wrap:wrap}
+  .fbbtn{border:1px solid var(--line);background:#fff;border-radius:15px;padding:6px 14px;font-size:12px;cursor:pointer;color:#2A2F37}
+  .fbbtn.on{background:var(--soft);border-color:#CFE4FF;color:#1B5FAE;font-weight:600}
+  .fbn{display:none;margin-top:10px;font-size:11.5px;color:#333;line-height:1.7}
+  .fbn.show{display:block}
+  .fblink{border:none;background:none;color:var(--zhihu);font-size:11.5px;cursor:pointer;padding:0 0 0 4px}
+  .fbnote{font-size:10px;color:#A6ACB8;margin-top:8px}
+  .fbar{display:flex;align-items:center;gap:7px;margin-top:9px;padding-top:9px;border-top:1px solid #F1F4F8;font-size:10.5px;color:var(--gray);flex-wrap:wrap}
+  .fbar .fbbtn{padding:4px 10px;font-size:11px;border-radius:12px}
+  .fbtxt{background:#FAFBFC;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:12px;line-height:1.8;color:#2A2F37;white-space:pre-wrap}
+  .fbchk{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray);margin-top:10px}
 
   /* 角色与气泡 */
   .fox{position:fixed;right:34px;bottom:52px;width:58px;height:58px;border-radius:16px;background:linear-gradient(160deg,#FFF,#EEF2F8);
@@ -499,6 +528,24 @@
           <h2 class="rtitle">细分曲面，应该先加细分还是先调形？</h2>
           <div class="rmeta2">建模：拓扑、UV 与导出 · 5 位答主 · <b>2 处分歧</b> · 更新于 11-28</div>
 
+          <div class="subbar">
+            <span class="subon">已订阅 · 自动更新</span>
+            <span class="subupd">今天更新了 2 条</span>
+            <button class="mini" id="diffBtn">看改动 ›</button>
+          </div>
+          <div class="diff" id="diffBox">
+            <div><i>+</i>新增实践：4.3 上失败（@阿汤）</div>
+            <div><i>~</i>席位 @硬表面小林 补充了 4.2 求值顺序说明</div>
+          </div>
+
+          <div class="why">
+            <div class="wh">为什么它排在这</div>
+            <div class="wr"><i>1</i><b>近 7 天 12 人实践</b>，9 成</div>
+            <div class="wr"><i>2</i><b>4.3 上暂时没人成功</b>（已标注，不隐藏）</div>
+            <div class="wr"><i>3</i><b>被 3 张桌引用</b>为前置经验</div>
+            <div class="wn">不显示评分：排序靠实践，不靠点赞</div>
+          </div>
+
           <div class="claim">
             <div class="ch"><span class="num">1</span><span class="ct">先加一级细分，再按密度调形</span></div>
             <div class="by"><span class="av a2">林</span>@硬表面小林 · 4.0–4.2 · <i>46 人实践有效</i></div>
@@ -524,20 +571,35 @@
           </div>
 
           <div class="acts">
-            <button class="act p" data-open-sheet>启用这张圆桌</button>
+            <button class="act p" data-open-sheet>已启用 · 管理权限</button>
             <button class="act" id="saveTable">收藏</button>
             <button class="act" data-go="chat">去问一句</button>
           </div>
 
+          <div class="fb">
+            <div class="fbt">这条你试过吗？</div>
+            <div class="fbb">
+              <button class="fbbtn" data-fb="ok">成了</button>
+              <button class="fbbtn" data-fb="no">没用</button>
+              <button class="fbbtn" data-fb="part">部分有用</button>
+            </div>
+            <div class="fbn" id="fbNext">
+              记下了。要不要把结果告诉 <b>@硬表面小林</b>？
+              <button class="fblink" id="toReply">带到原回答 ›</button>
+            </div>
+            <div class="fbnote">只记结果与版本，不记录你的文件内容</div>
+          </div>
+
           <div class="sech"><h3>席位</h3><span>3 位答主 · 未取得本人确认</span></div>
           <div class="card" style="padding:2px 14px">
-            <div class="row2"><div class="m"><b>@硬表面小林 · 拓扑与布线</b><span>4.2+ · 2 条主张 · 更新 11-20</span></div><span class="lv st">未确认</span></div>
-            <div class="row2"><div class="m"><b>@拓扑老张 · 细分与密度</b><span>4.0–4.2 · 3 条主张 · 更新 11-20</span></div><span class="lv st">未确认</span></div>
-            <div class="row2"><div class="m"><b>@加班狐狸 · 安全操作</b><span>通用 · 1 条主张 · 更新 11-12</span></div><span class="lv st">未确认</span></div>
+            <div class="row2"><div class="m"><b>@硬表面小林 · 拓扑与布线</b><span>4.2+ · 2 条主张 · 更新 11-20</span></div><span class="lv">未确认</span></div>
+            <div class="row2"><div class="m"><b>@拓扑老张 · 细分与密度</b><span>4.0–4.2 · 3 条主张 · 更新 11-20</span></div><span class="lv">未确认</span></div>
+            <div class="row2"><div class="m"><b>@加班狐狸 · 安全操作</b><span>通用 · 1 条主张 · 更新 11-12</span></div><span class="lv">未确认</span></div>
           </div>
 
           <div class="sech"><h3>编辑记录</h3><span>可 diff、可回退</span></div>
           <div class="card" style="font-size:11.5px;line-height:2;color:#333">
+            12-01　@阿汤 新增实践：4.3 上失败<br />
             11-28　桌主新增一条实践：4.3 上失败<br />
             11-20　@硬表面小林 更新席位：补充 4.2 求值顺序<br />
             11-12　建档 · 第 1 期
@@ -564,6 +626,12 @@
                   <div class="top"><span class="av a1">林</span><span class="nm">硬表面小林</span><span class="bdg">优秀回答者</span></div>
                   <div class="quote">“4.2 之后先加细分会把大形锁死，我都是先把大形调准，再上修改器。”</div>
                   <div class="meta"><span>编辑于 2025-02</span><span>·</span><span>赞同 1.2k</span><span>·</span><span>评论 86</span><i>12 人实践有效</i></div>
+                  <div class="fbar">
+                    <span>你试过吗</span>
+                    <button class="fbbtn" data-fb="ok">成了</button>
+                    <button class="fbbtn" data-fb="no">没用</button>
+                    <button class="fblink" id="toReply2">带到原回答 ›</button>
+                  </div>
                 </div>
 
                 <div class="cmts">
@@ -794,6 +862,18 @@
   <button class="go" id="goEnable">确认启用</button>
 </div>
 
+<div class="sheet" id="fbSheet" style="width:430px">
+  <h3>带到原回答</h3>
+  <p>这段文字会复制到剪贴板，由你自己粘贴到知乎评论区。不会自动发布。</p>
+  <div class="fbtxt" id="fbText"></div>
+  <label class="fbchk"><input type="checkbox" id="fbPriv" /> 附带我的项目名（默认不带）</label>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <button class="go" id="fbCopy" style="flex:1">复制文本</button>
+    <button class="go" id="fbOpen" style="flex:1;background:#fff;color:#14508F;border:1px solid #CFE4FF">打开原回答</button>
+  </div>
+  <p style="font-size:10px;color:#A6ACB8;margin-top:9px">署名与链接默认保留，尊重原作者。</p>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -880,7 +960,7 @@ document.querySelectorAll('#setnav button').forEach(b=>b.onclick=()=>{
 /* 授权 */
 const mask=document.getElementById('mask'), sheet=document.getElementById('sheet');
 document.querySelectorAll('[data-open-sheet]').forEach(b=>b.onclick=()=>{mask.classList.add('on');sheet.classList.add('on');});
-mask.onclick=()=>{mask.classList.remove('on');sheet.classList.remove('on');};
+mask.onclick=()=>{mask.classList.remove('on');sheet.classList.remove('on');const f=document.getElementById('fbSheet'); if(f) f.classList.remove('on');};
 document.getElementById('goEnable').onclick=()=>{
   mask.classList.remove('on');sheet.classList.remove('on');
   const btn=document.querySelector('[data-open-sheet]');
@@ -969,11 +1049,57 @@ document.getElementById('wbBack').onclick=()=>{
   go('chat');
 };
 
+/* ================= 工坊：反馈与回流 ================= */
+const fbSheet=document.getElementById('fbSheet');
+const fbTextEl=document.getElementById('fbText');
+let fbResult='ok';
+
+function buildFb(){
+  const map={ok:'成了',no:'没有成功',part:'部分有用'};
+  const priv=document.getElementById('fbPriv').checked;
+  const lines=[
+    '@硬表面小林 您好，按您说的方法在 Blender 4.2 上试了，结果：'+map[fbResult]+'。',
+    '我这边是先复制一份再试的，前后约 10 分钟。',
+  ];
+  if(priv) lines.push('（项目：角色_04）');
+  lines.push('');
+  lines.push('—— 来自「看山·共进」的用户实践反馈');
+  lines.push('原回答：https://www.zhihu.com/question/xxx/answer/yyy');
+  return lines.join('\n');
+}
+function openFb(){
+  fbTextEl.textContent=buildFb();
+  mask.classList.add('on'); fbSheet.classList.add('on');
+}
+document.querySelectorAll('[data-fb]').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();
+  const group=b.parentElement;
+  group.querySelectorAll('[data-fb]').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  fbResult=b.dataset.fb;
+  const nx=document.getElementById('fbNext');
+  if(nx) nx.classList.add('show');
+  toast('已记录：'+({ok:'成了',no:'没用',part:'部分有用'}[fbResult]));
+});
+['toReply','toReply2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.onclick=openFb; });
+document.getElementById('fbPriv').onchange=()=>{ fbTextEl.textContent=buildFb(); };
+document.getElementById('fbCopy').onclick=async ()=>{
+  const text=buildFb();
+  try{ await navigator.clipboard.writeText(text); toast('已复制，去原回答粘贴即可'); }
+  catch{ toast('已生成文本，请手动选中复制'); }
+};
+document.getElementById('fbOpen').onclick=()=>{ toast('演示版不跳转；真实版会打开知乎原回答'); };
+
+/* 更新 diff */
+const diffBtn=document.getElementById('diffBtn');
+if(diffBtn) diffBtn.onclick=()=>{ document.getElementById('diffBox').classList.toggle('show'); };
+
 /* 路由 */
 const h=location.hash.replace('#','');
 const map={discover:'discover',topics:'topics',topic:'topic',small:'small',table:'table',chat:'chat',workbench:'workbench',saved:'saved',settings:'settings'};
 go(map[h]||'discover');
 if(h==='workbench-run'){ go('workbench'); setTimeout(()=>document.getElementById('wbRun').click(),250); }
+if(h==='reply'){ go('table'); setTimeout(openFb,200); }
 if(!h){ bubble.classList.add('on'); document.getElementById('foxDot').style.display='none'; }
 </script>
 </body>
