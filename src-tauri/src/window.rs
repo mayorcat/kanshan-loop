@@ -74,6 +74,83 @@ pub fn reapply_after_scale(window: &WebviewWindow) -> tauri::Result<()> {
     enforce_placement(window)
 }
 
+pub fn show(window: &WebviewWindow) -> tauri::Result<()> {
+    window.show()?;
+    let _ = window.unminimize();
+    window.set_focus()?;
+    with_state(window, |state| state.visible = true);
+    Ok(())
+}
+
+pub fn hide(window: &WebviewWindow) -> tauri::Result<()> {
+    window.hide()?;
+    with_state(window, |state| state.visible = false);
+    Ok(())
+}
+
+pub fn toggle_visibility(window: &WebviewWindow) -> tauri::Result<()> {
+    if window.is_visible()? {
+        hide(window)
+    } else {
+        show(window)
+    }
+}
+
+pub fn set_size_tier(window: &WebviewWindow, tier: SizeTier) -> tauri::Result<()> {
+    let scale = window.scale_factor()?;
+    let current = current_rect(window)?;
+    let mode = shell_state(window)
+        .map(|state| state.placement_mode)
+        .unwrap_or(PlacementMode::Free);
+    let physical = geometry::tier_physical_size(tier, scale);
+    let anchored = geometry::apply_size_anchor(current, physical, physical, mode);
+
+    window.set_size(PhysicalSize::new(physical, physical))?;
+
+    let monitors = monitor_infos(window)?;
+    let target = if monitors.is_empty() {
+        anchored
+    } else {
+        match mode {
+            PlacementMode::Dock => {
+                let index = geometry::choose_monitor(anchored, &monitors).unwrap_or(0);
+                geometry::dock_to_work_area(anchored, monitors[index].work)
+            }
+            PlacementMode::Free => geometry::clamp_free(
+                anchored,
+                &monitors,
+                geometry::min_visible_physical(MIN_VISIBLE_LOGICAL, scale),
+            ),
+        }
+    };
+
+    move_to(window, target)?;
+    with_state(window, |state| state.size_tier = tier);
+    Ok(())
+}
+
+pub fn set_always_on_top(window: &WebviewWindow, enabled: bool) -> tauri::Result<()> {
+    window.set_always_on_top(enabled)?;
+    with_state(window, |state| state.always_on_top = enabled);
+    Ok(())
+}
+
+pub fn set_placement_mode(window: &WebviewWindow, mode: PlacementMode) -> tauri::Result<()> {
+    with_state(window, |state| state.placement_mode = mode);
+    enforce_placement(window)
+}
+
+fn with_state(window: &WebviewWindow, update: impl FnOnce(&mut ShellState)) {
+    if let Some(state) = window
+        .app_handle()
+        .try_state::<Mutex<ShellState>>()
+    {
+        if let Ok(mut guard) = state.lock() {
+            update(&mut guard);
+        }
+    }
+}
+
 fn shell_state(window: &WebviewWindow) -> Option<ShellState> {
     window
         .app_handle()

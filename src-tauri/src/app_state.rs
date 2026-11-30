@@ -70,3 +70,34 @@ impl ShellError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn size_tiers_use_expected_logical_pixels() {
+        assert_eq!(SizeTier::Small.logical_size(), 112.0);
+        assert_eq!(SizeTier::Medium.logical_size(), 144.0);
+        assert_eq!(SizeTier::Large.logical_size(), 192.0);
+    }
+
+    #[test]
+    fn default_shell_state_matches_task_card() {
+        let state = ShellState::default();
+        assert_eq!(state.size_tier, SizeTier::Medium);
+        assert!(state.always_on_top);
+        assert_eq!(state.placement_mode, PlacementMode::Free);
+        assert!(state.visible);
+    }
+
+    #[test]
+    fn shell_state_serializes_with_camel_case_fields() {
+        let state = ShellState::default();
+        let value = serde_json::to_value(state).expect("state should serialize");
+        assert_eq!(value["sizeTier"], "medium");
+        assert_eq!(value["alwaysOnTop"], true);
+        assert_eq!(value["placementMode"], "free");
+        assert_eq!(value["visible"], true);
+    }
+}

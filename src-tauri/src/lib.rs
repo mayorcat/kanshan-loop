@@ -5,16 +5,20 @@ use tauri::{Manager, WindowEvent};
 mod app_state;
 mod commands;
 mod geometry;
+mod single_instance;
+mod tray;
 mod window;
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(single_instance::plugin())
         .manage(Mutex::new(app_state::ShellState::default()))
         .invoke_handler(tauri::generate_handler![commands::shell_get_state])
         .setup(|app| {
             if let Some(companion) = app.get_webview_window(window::WINDOW_LABEL) {
                 window::setup(&companion)?;
             }
+            tray::create(app.handle())?;
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -29,6 +33,7 @@ pub fn run() {
                         guard.visible = false;
                     }
                 }
+                let _ = tray::refresh(window.app_handle());
             }
             WindowEvent::ScaleFactorChanged { .. } => {
                 if let Some(companion) = window
