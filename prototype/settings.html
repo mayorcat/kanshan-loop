@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>设置中心 · 多软件能力</title>
+<style>
+  :root{
+    --ink:#15181D; --sub:#5A616B; --gray:#8A9099; --line:#E6E9EF;
+    --zhihu:#1772F6; --soft:#EDF4FF; --green:#0F7B4F; --green-bg:#EDF9F3;
+    --amber:#8A5A00; --amber-bg:#FFF8E8; --red:#B23A2F; --red-bg:#FDF1EF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#DDE2EA;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    display:flex;justify-content:center;align-items:flex-start;padding:26px 20px 40px;min-height:100vh}
+
+  .desk{width:1080px;display:flex;gap:20px;align-items:flex-start}
+  .app{width:742px;height:620px;background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 20px 50px rgba(18,28,44,.22),0 2px 6px rgba(18,28,44,.1);flex:0 0 auto}
+  .titlebar{height:38px;background:#F7F8FA;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 14px}
+  .titlebar .logo{width:18px;height:18px;border-radius:5px;background:linear-gradient(160deg,#FFF,#E4EBF7);border:1px solid #DCE3EE;display:grid;place-items:center}
+  .titlebar .logo svg{width:12px;height:12px}
+  .titlebar b{font-size:12.5px;font-weight:600}
+  .titlebar span{font-size:11px;color:var(--gray)}
+  .titlebar .sp{flex:1}
+  .titlebar .win{display:flex;gap:6px;color:#A8AFBA;font-size:11px}
+
+  .layout{flex:1;display:flex;min-height:0}
+  .nav{width:168px;background:#FAFBFC;border-right:1px solid var(--line);padding:12px 8px;overflow-y:auto}
+  .nav .g{font-size:10px;color:var(--gray);padding:8px 8px 4px;letter-spacing:.5px}
+  .nav button{width:100%;text-align:left;border:none;background:none;border-radius:7px;padding:7px 9px;font-size:12.5px;color:#3A4048;cursor:pointer;display:flex;align-items:center;gap:7px}
+  .nav button:hover{background:#F0F3F8}
+  .nav button.on{background:#E8F1FE;color:#14508F;font-weight:600}
+  .nav button i{font-style:normal;width:14px;text-align:center;font-size:11px;opacity:.7}
+
+  .main{flex:1;overflow-y:auto;padding:18px 20px 24px}
+  .main::-webkit-scrollbar{width:8px}
+  .main::-webkit-scrollbar-thumb{background:#E1E5EC;border-radius:4px}
+  .h1{font-size:16px;font-weight:650;margin:0 0 3px}
+  .h1sub{font-size:11.5px;color:var(--gray);margin:0 0 16px;line-height:1.6}
+  .card{border:1px solid var(--line);border-radius:10px;padding:13px 14px;margin-bottom:12px;background:#fff}
+  .card h3{font-size:12.5px;margin:0 0 9px;font-weight:650}
+  .card p{font-size:11.5px;color:var(--gray);line-height:1.65;margin:0}
+
+  .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #F3F5F8}
+  .row:first-of-type{border-top:none}
+  .row .t{flex:1;min-width:0}
+  .row .t b{display:block;font-size:12.5px;font-weight:600;margin-bottom:2px}
+  .row .t span{font-size:11px;color:var(--gray)}
+  .row .t span em{font-style:normal;color:var(--amber)}
+
+  .sw{width:38px;height:22px;border-radius:11px;background:#DDE1E8;position:relative;cursor:pointer;flex:0 0 auto;transition:background .18s}
+  .sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:8px;background:#fff;top:3px;left:3px;transition:left .18s;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  .sw.on{background:var(--zhihu)}
+  .sw.on::after{left:19px}
+
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{border:1px solid #D9E3F2;background:#fff;color:#2F5D9E;border-radius:14px;padding:5px 11px;font-size:11.5px;cursor:pointer}
+  .chips button.on{background:var(--zhihu);border-color:var(--zhihu);color:#fff}
+
+  table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+  th:nth-child(1),td:nth-child(1){width:42%}
+  th:nth-child(2),td:nth-child(2){width:32%}
+  th:nth-child(3),td:nth-child(3){width:26%}
+  th{text-align:left;font-weight:500;color:var(--gray);font-size:10.5px;padding:0 0 7px}
+  td{padding:9px 0;border-top:1px solid #F3F5F8;vertical-align:middle}
+  td.appname{font-weight:600;font-size:12.5px}
+  td.appname small{display:block;font-weight:400;color:var(--gray);font-size:10px;margin-top:1px}
+  .lv{font-size:10px;border-radius:4px;padding:2px 6px;white-space:nowrap}
+  .lv.rw{color:var(--green);background:var(--green-bg)}
+  .lv.ro{color:#1B5FAE;background:#EAF2FE}
+  .lv.step{color:var(--gray);background:#F2F4F8}
+  .lv.no{color:var(--red);background:var(--red-bg)}
+
+  .mem{border:1px solid var(--line);border-radius:9px;padding:10px 11px;margin-bottom:8px}
+  .mem .mt{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .mem .mt b{font-size:12px;font-weight:600}
+  .mem .mt span{font-size:9.5px;color:var(--gray);background:#F4F6F9;border-radius:3px;padding:1px 5px}
+  .mem .mc{font-size:12px;line-height:1.6;color:#333}
+  .mem .ma{display:flex;gap:12px;margin-top:6px;font-size:11px}
+  .mem .ma button{border:none;background:none;padding:0;color:var(--zhihu);cursor:pointer;font-size:11px}
+  .mem .ma button.del{color:var(--gray)}
+
+  .banner{background:var(--amber-bg);border:1px solid #F2E0BC;border-radius:8px;padding:9px 11px;font-size:11.5px;color:var(--amber);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .banner button{margin-left:auto;border:1px solid #EBD5AC;background:#fff;border-radius:6px;padding:3px 9px;font-size:10.5px;cursor:pointer;color:var(--amber)}
+
+  .slider{display:flex;align-items:center;gap:9px}
+  .track{flex:1;height:4px;border-radius:2px;background:#ECEFF4;position:relative}
+  .track i{position:absolute;left:0;top:0;height:100%;width:56%;background:var(--zhihu);border-radius:2px}
+  .track b{position:absolute;left:56%;top:-6px;width:16px;height:16px;border-radius:8px;background:#fff;border:1px solid #D7DDE7;box-shadow:0 1px 3px rgba(0,0,0,.12);transform:translateX(-8px)}
+
+  .prev{height:104px;border-radius:9px;background:linear-gradient(160deg,#2C3444,#1B2230);position:relative;overflow:hidden;margin-top:4px}
+  .prev .fox{position:absolute;right:14px;bottom:12px;width:40px;height:40px;border-radius:11px;background:linear-gradient(160deg,#FFF,#EEF2F8);display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+  .prev .fox svg{width:26px;height:26px}
+  .prev .tb{position:absolute;left:0;right:0;bottom:0;height:14px;background:rgba(18,24,34,.9)}
+
+  .kv{display:flex;justify-content:space-between;font-size:12px;padding:7px 0;border-top:1px solid #F3F5F8;color:#333}
+  .kv:first-of-type{border-top:none}
+  .kv span{color:var(--gray)}
+  .danger{border:1px solid #F3D6D1;background:#FDF7F6;border-radius:9px;padding:11px 12px}
+  .danger b{color:#9B3A2F;font-size:12px}
+  .danger p{margin:3px 0 8px}
+  .danger button{border:1px solid #E8BCB4;background:#fff;color:#9B3A2F;border-radius:6px;padding:5px 11px;font-size:11.5px;cursor:pointer}
+
+  /* 右侧说明 */
+  .side{width:300px;background:#fff;border:1px solid #DDE3EC;border-radius:14px;padding:17px;box-shadow:0 10px 30px rgba(22,32,48,.08)}
+  .side h2{font-size:14px;margin:0 0 3px}
+  .side .sub{font-size:10.5px;color:var(--gray);margin:0 0 12px;line-height:1.6}
+  .side h3{font-size:11px;color:var(--gray);font-weight:500;margin:13px 0 6px;letter-spacing:.3px}
+  .side .note{font-size:11px;line-height:1.75;color:#33383F}
+  .side .note b{font-weight:650}
+  .side .box{margin-top:11px;padding:9px 10px;border-radius:8px;background:var(--soft);border:1px solid #D8E7FF;font-size:10.5px;line-height:1.7;color:#14508F}
+  .side .box b{display:block;margin-bottom:2px}
+  .side ul{margin:0;padding-left:15px}
+  .side li{font-size:10.5px;line-height:1.7;color:#33383F;margin-bottom:5px}
+  @media (max-width:1120px){.desk{flex-direction:column;align-items:center}.app{width:100%;max-width:742px}.side{width:100%;max-width:742px}}
+</style>
+</head>
+<body>
+
+<div class="desk">
+  <div class="app">
+    <div class="titlebar">
+      <span class="logo"><svg viewBox="0 0 48 48"><path d="M10 14l7-8 3 9z" fill="#F0A24B"/><path d="M38 14l-7-8-3 9z" fill="#F0A24B"/><path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/></svg></span>
+      <b>看山·共进</b><span>设置</span>
+      <span class="sp"></span><span class="win">—　▢　✕</span>
+    </div>
+
+    <div class="layout">
+      <nav class="nav" id="nav">
+        <div class="g">内容</div>
+        <button class="on" data-p="topics"><i>◆</i>话题与圆桌</button>
+        <button data-p="memory"><i>◈</i>记忆</button>
+        <div class="g">能力</div>
+        <button data-p="apps"><i>▤</i>应用与权限</button>
+        <button data-p="model"><i>◎</i>模型与费用</button>
+        <div class="g">体验</div>
+        <button data-p="look"><i>◐</i>外观与行为</button>
+        <button data-p="notify"><i>◔</i>提醒与勿扰</button>
+        <div class="g">其它</div>
+        <button data-p="data"><i>▣</i>数据与隐私</button>
+        <button data-p="about"><i>ⓘ</i>关于</button>
+      </nav>
+
+      <div class="main">
+        <!-- 话题与圆桌 -->
+        <section id="p-topics">
+          <div class="h1">话题与圆桌</div>
+          <p class="h1sub">你关注什么，首页就推什么。没关注的话题不会主动打扰你。</p>
+
+          <div class="card">
+            <h3>已关注的话题</h3>
+            <div class="chips" id="topicsChips">
+              <button class="on">Blender</button>
+              <button class="on">Word 排版</button>
+              <button class="on">PPT 设计</button>
+              <button>Excel 公式</button>
+              <button>剪辑与调色</button>
+              <button>+ 添加</button>
+            </div>
+            <p style="margin-top:9px">关注只用于取内容，不上传、不外发。随时可取消。</p>
+          </div>
+
+          <div class="card">
+            <h3>这些话题下有哪些圆桌</h3>
+            <div class="row"><div class="t"><b>Blender 建模</b><span>3 条做法 · 5 位答主 · 2 处分歧</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>Word 排版规范</b><span>4 条做法 · 6 位答主 · 1 处分歧</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>PPT 版式与配色</b><span>3 条做法 · 4 位答主 · 无分歧</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>Excel 公式与透视</b><span>2 条做法 · 3 位答主</span></div><div class="sw"></div></div>
+          </div>
+        </section>
+
+        <!-- 记忆 -->
+        <section id="p-memory" style="display:none">
+          <div class="h1">记忆</div>
+          <p class="h1sub">只记你确认过的偏好、项目约定和实践结果。全部存在本机。</p>
+
+          <div class="banner">有 2 条记录 90 天没用到，要不要忘掉？<button>查看</button></div>
+
+          <div class="mem">
+            <div class="mt"><b>这个项目不改拓扑</b><span>项目 · Blender</span></div>
+            <div class="mc">来自 11-23 的整理任务，你确认过。</div>
+            <div class="ma"><button>修改</button><button>查看来源</button><button class="del">删除</button></div>
+          </div>
+          <div class="mem">
+            <div class="mt"><b>Word 交付统一用「正文 12pt / 行距 1.5」</b><span>全局 · Word</span></div>
+            <div class="mc">来自 11-18 的排版任务，你连续两次手动改成同样的值。</div>
+            <div class="ma"><button>修改</button><button>查看来源</button><button class="del">删除</button></div>
+          </div>
+          <div class="mem">
+            <div class="mt"><b>「先加再调」在 4.2 上失败过</b><span>实践 · Blender</span></div>
+            <div class="mc">11-23 你反馈没用，原因是大形被锁死。</div>
+            <div class="ma"><button>修改</button><button>查看来源</button><button class="del">删除</button></div>
+          </div>
+        </section>
+
+        <!-- 应用与权限 -->
+        <section id="p-apps" style="display:none">
+          <div class="h1">应用与权限</div>
+          <p class="h1sub">能做什么由加载项决定，不由模型决定。没有加载项的软件，只能给步骤。</p>
+
+          <table>
+            <tr><th>应用</th><th>能做什么</th><th style="text-align:right">状态</th></tr>
+            <tr><td class="appname">Word<small>通过 Office 加载项</small></td><td><span class="lv rw">可读可改</span></td><td style="text-align:right"><span class="lv rw">已连接</span></td></tr>
+            <tr><td class="appname">PowerPoint<small>通过 Office 加载项</small></td><td><span class="lv rw">可读可改</span></td><td style="text-align:right"><span class="lv rw">已连接</span></td></tr>
+            <tr><td class="appname">Blender<small>通过随包插件</small></td><td><span class="lv rw">可读可改</span></td><td style="text-align:right"><span class="lv rw">已连接</span></td></tr>
+            <tr><td class="appname">Excel<small>通过 Office 加载项</small></td><td><span class="lv ro">只读</span></td><td style="text-align:right"><span class="lv ro">待授权</span></td></tr>
+            <tr><td class="appname">Photoshop<small>无加载项</small></td><td><span class="lv step">只能给步骤</span></td><td style="text-align:right"><span class="lv step">—</span></td></tr>
+            <tr><td class="appname">剪映 / Premiere<small>无加载项</small></td><td><span class="lv step">只能给步骤</span></td><td style="text-align:right"><span class="lv step">—</span></td></tr>
+          </table>
+
+          <div class="card" style="margin-top:14px">
+            <h3>“可读可改”意味着</h3>
+            <p>能在你确认后真正修改当前文档：改格式、加批注、插入内容。每次写操作都会先给预览，执行后可撤销。</p>
+          </div>
+          <div class="card">
+            <h3>“只能给步骤”意味着</h3>
+            <p>不会碰你的文件。给操作步骤、快捷键或一段可复制的文本，由你自己动手。界面上会明确标注。</p>
+          </div>
+        </section>
+
+        <!-- 模型 -->
+        <section id="p-model" style="display:none">
+          <div class="h1">模型与费用</div>
+          <p class="h1sub">日常用小的，干活用强的。切换前会问你。</p>
+          <div class="card">
+            <div class="row"><div class="t"><b>日常对话</b><span>小模型 · 免费额度 · 用于闲聊和简单问答</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>任务处理</b><span>强模型 · 预计每次 0.02—0.08 元 · 切换前提示</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>自定义接口</b><span>填入自己的 Key，仅存本机</span></div><div class="sw"></div></div>
+          </div>
+          <div class="card"><h3>本月用量</h3>
+            <div class="kv"><span>免费额度剩余</span><b>72%</b></div>
+            <div class="kv"><span>强模型调用</span><b>18 次 / 约 0.6 元</b></div>
+          </div>
+        </section>
+
+        <!-- 外观 -->
+        <section id="p-look" style="display:none">
+          <div class="h1">外观与行为</div>
+          <p class="h1sub">它待在哪儿、多大、动不动，都由你定。</p>
+
+          <div class="card">
+            <h3>大小</h3>
+            <div class="slider"><span style="font-size:11px;color:var(--gray)">小</span><div class="track"><i></i><b></b></div><span style="font-size:11px;color:var(--gray)">大</span></div>
+          </div>
+          <div class="card">
+            <h3>位置</h3>
+            <div class="chips"><button class="on">桌面右下</button><button>任务栏</button><button>跟随鼠标</button></div>
+          </div>
+          <div class="card">
+            <div class="row"><div class="t"><b>始终置顶</b><span>不被其他窗口盖住</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>点击穿透</b><span>点角色不打断当前软件的操作</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>减少动态效果</b><span>只保留呼吸与眨眼</span></div><div class="sw"></div></div>
+            <div class="row"><div class="t"><b>全屏时自动隐藏</b><span>看电影、演示时不打扰</span></div><div class="sw on"></div></div>
+          </div>
+          <div class="prev"><div class="tb"></div><div class="fox"><svg viewBox="0 0 48 48"><path d="M10 14l7-8 3 9z" fill="#F0A24B"/><path d="M38 14l-7-8-3 9z" fill="#F0A24B"/><path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/><circle cx="19" cy="26" r="2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2" fill="#2B2B2B"/></svg></div></div>
+        </section>
+
+        <!-- 提醒 -->
+        <section id="p-notify" style="display:none">
+          <div class="h1">提醒与勿扰</div>
+          <p class="h1sub">默认少说话。你不问，它基本不主动。</p>
+          <div class="card">
+            <h3>主动频率</h3>
+            <div class="chips"><button>几乎不主动</button><button class="on">低</button><button>中</button><button>高</button></div>
+            <p style="margin-top:9px">“低”＝一天最多 2 次，且只在你关注的话题里。</p>
+          </div>
+          <div class="card">
+            <div class="row"><div class="t"><b>勿扰时段</b><span>22:30 — 08:30</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>全屏应用时静默</b><span>演示、剪辑、游戏</span></div><div class="sw on"></div></div>
+            <div class="row"><div class="t"><b>只在关注话题内提醒</b><span>其他一律不打扰</span></div><div class="sw on"></div></div>
+          </div>
+        </section>
+
+        <!-- 数据 -->
+        <section id="p-data" style="display:none">
+          <div class="h1">数据与隐私</div>
+          <p class="h1sub">会话、记忆、圆桌缓存都在本机。不读屏幕，不截屏。</p>
+          <div class="card">
+            <div class="kv"><span>数据目录</span><b>%LOCALAPPDATA%\看山共进\</b></div>
+            <div class="kv"><span>占用</span><b>86 MB</b></div>
+            <div class="kv"><span>最近写入</span><b>今天 00:41</b></div>
+          </div>
+          <div class="card">
+            <div class="row"><div class="t"><b>导出全部数据</b><span>生成一个可读的压缩包</span></div><button style="border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer">导出</button></div>
+            <div class="row"><div class="t"><b>不保存敏感内容</b><span>密码、密钥、完整聊天不会入库</span></div><div class="sw on"></div></div>
+          </div>
+          <div class="danger">
+            <b>清空全部数据</b>
+            <p>会删除会话、记忆、圆桌缓存。不可恢复，需要输入“清空”确认。</p>
+            <button>清空…</button>
+          </div>
+        </section>
+
+        <!-- 关于 -->
+        <section id="p-about" style="display:none">
+          <div class="h1">关于</div>
+          <p class="h1sub">版本、素材来源与许可。</p>
+          <div class="card">
+            <div class="kv"><span>版本</span><b>0.1.0（build 20261201）</b></div>
+            <div class="kv"><span>运行环境</span><b>Windows 10/11 · x64</b></div>
+            <div class="kv"><span>刘看山形象</span><b>赛事方提供，遵循赛事规则</b></div>
+            <div class="kv"><span>开源组件</span><b>查看许可清单</b></div>
+          </div>
+          <div class="card">
+            <h3>反馈</h3>
+            <p>遇到问题可以导出诊断日志（不含聊天内容），由你决定是否发送。</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <h2>这版设置页在解决什么</h2>
+    <p class="sub">点左侧切换，重点看「应用与权限」</p>
+
+    <h3>为什么按“能力等级”分</h3>
+    <div class="note">同一个问题，在 Word 里能改，在 Photoshop 里只能给步骤。<b>不说清这一点，用户会以为它什么都能干。</b></div>
+
+    <h3>三档能力</h3>
+    <ul>
+      <li><b>可读可改</b>：有加载项/插件，能改当前文件，需逐项授权</li>
+      <li><b>只读</b>：能看能答，不动文件</li>
+      <li><b>只能给步骤</b>：给做法、快捷键或可复制文本</li>
+    </ul>
+
+    <div class="box">
+      <b>界面必须显示当前档位</b>
+      回答卡片右上角标「可改 / 只读 / 仅步骤」，用户一眼知道这句话能不能落地。
+    </div>
+
+    <h3>设置项的三条原则</h3>
+    <ul>
+      <li>每一项都能一句话说清后果</li>
+      <li>危险动作单独区块，要二次确认</li>
+      <li>不放假开关，不做“即将上线”</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+const panels=[...document.querySelectorAll('.main section')];
+document.querySelectorAll('#nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    panels.forEach(p=>p.style.display = p.id==='p-'+b.dataset.p ? 'block':'none');
+  };
+});
+document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>s.classList.toggle('on'));
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{ if(!b.textContent.includes('+')) b.classList.toggle('on'); });
+document.querySelectorAll('.mem .ma button').forEach(b=>b.onclick=()=>{ if(b.classList.contains('del')) b.closest('.mem').style.opacity=.45; });
+const h=location.hash.replace('#','');
+if(h){ const b=[...document.querySelectorAll('#nav button')].find(x=>x.dataset.p===h); if(b) b.click(); }
+</script>
+</body>
+</html>
