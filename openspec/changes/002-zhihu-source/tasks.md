@@ -1,0 +1,66 @@
+# 任务清单：002-zhihu-source
+
+规则：每个任务只改 1—2 个目录、能独立验证、有明确验收命令。
+红灯不进入下一任务；连续两轮修不好就回滚重写规格。
+
+---
+
+## Z1 安装 CLI 并确认状态
+
+- 范围：本机环境（不写入仓库）
+- 产出：`zhihu-cli` 可执行，版本满足最低要求
+- 验收：`run.ps1 status` → `installed=true`，版本 ≥ 0.6.1
+- 禁止：把安装路径或凭证写进仓库
+- Route：轻量
+- **状态：已完成 2026-12-01**　v0.6.3 / `C:\Users\24311\AppData\Local\ZhihuCLI\current\zhihu-cli.exe`
+
+## Z2 字段抽样验证
+
+- 范围：`scripts/zhihu_probe.py`、`docs/来源验证.md`
+- 产出：对 10 条真实回答抽样，输出作者/时间/正文/链接的完整率
+- 验收：报告写明完整率与缺失项，结论可复现
+- 禁止：把 Secret 或完整 cookie 写进报告；不得伪造样本
+- Route：轻量
+- 依赖：需要用户提供 Access Secret（当前阻塞）
+- **进展 2026-12-01**：官方 API 文档已确认返回 `AuthorName`、`EditTime`、`ContentText`、`Url`、`CommentInfoList`；探针脚本 `scripts/zhihu_probe.py` 就绪，未授权时正确返回 `AUTH_REQUIRED`
+
+## Z3 映射与降级规则
+
+- 范围：`src/adapters/zhihu/mapping.ts`
+- 产出：`ZhihuAnswerRef` → 经验卡五要素的纯函数，含四种缺失分支
+- 验收：`pnpm test -- zhihu-mapping`（每个缺失分支一个用例）
+- 禁止：缺失时填空串或默认值；改写摘录
+- Route：标准
+
+## Z4 适配器与缓存
+
+- 范围：`src/adapters/zhihu/{index,cache}.ts`
+- 产出：`ZhihuSource` 三种模式实现；缓存按 `mode+query+limit` 分日存放
+- 验收：`pnpm test -- zhihu-source`（fixture，不触网）
+- 禁止：适配器直接读凭证文件；错误信息回显凭证
+- Route：标准
+
+## Z5 快照与契约测试
+
+- 范围：`tests/fixtures/zhihu/*.json`、`tests/zhihu.contract.test.ts`
+- 产出：一份人工核对过的快照 + 契约测试
+- 验收：`pnpm gate` 全绿；快照来源在界面标注为「快照」
+- 禁止：把快照说成实时；提交抓取到的用户隐私数据
+- Route：标准
+
+## Z6 接入建桌流水线
+
+- 范围：`src/core/build-table.ts`
+- 产出：建桌时按 Z2 结论选择模式；字段不足按 FR-48 明说
+- 验收：`pnpm test -- build-table`（不足 3 条来源时拒绝建桌）
+- 禁止：用模型生成内容补足席位
+- Route：标准
+
+---
+
+## 停止规则
+
+1. 同一任务连续两轮测试仍红 → 回滚该任务提交，重写规格或拆任务。
+2. 单任务 diff 超过 400 行 → 立即拆分，不合并。
+3. 任何“为了让测试过而改测试” → 直接判定失败。
+4. Z2 若完整率低于 7/10 → 停止接入，改为 `snapshot` 主路径，并同步修改 `docs/00` 的待决 Q-01。
