@@ -37,7 +37,9 @@ Tauri 单实例
 
 ## 任务状态机
 
-`QUEUED → RUNNING → (WAITING_APPROVAL ↔ RUNNING) → SUCCEEDED | FAILED | CANCELLING → CANCELLED | INTERRUPTED`
+`DRAFT → PREFLIGHT → QUEUED → RUNNING → (WAITING_APPROVAL ↔ RUNNING) → SUCCEEDED | FAILED | CANCELLING → CANCELLED | INTERRUPTED`
+
+`DRAFT` 表示尚未预检的用户意图，`QUEUED` 表示已通过预检、等待执行；两者不得复用为同一状态。完整约束见 `docs/06-开发实施规范.md` 第四节。
 
 - 取消先进 `CANCELLING`，确认子进程与工具停止后才可 `CANCELLED`。
 - 副作用未知时进 `INTERRUPTED`，标注“实际状态未知”。
