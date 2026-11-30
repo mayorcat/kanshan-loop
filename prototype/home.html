@@ -69,6 +69,63 @@
   .item .s em{font-style:normal;color:var(--amber)}
   .item .go{font-size:11.5px;color:var(--zhihu);margin-top:7px;display:inline-block}
 
+  /* 首次：一个现场 */
+  .say{font-size:14.5px;margin-bottom:5px}
+  .say2{font-size:12.5px;color:var(--sub);line-height:1.7;margin-bottom:14px}
+  .scene{border:1px solid var(--line);border-radius:11px;padding:12px 12px 11px;background:#fff;box-shadow:0 2px 10px rgba(20,30,50,.04)}
+  .sh{font-size:10.5px;color:var(--gray);margin-bottom:4px}
+  .st{font-size:14px;font-weight:650;line-height:1.45;margin-bottom:10px}
+  .routes{display:flex;flex-direction:column;gap:6px;margin-bottom:9px}
+  .r{display:flex;align-items:center;gap:7px;font-size:12px;color:#2A2F37}
+  .r .n{width:16px;height:16px;border-radius:8px;background:#F1F3F7;color:var(--sub);font-size:9.5px;display:grid;place-items:center;flex:0 0 auto}
+  .r b{font-weight:600}
+  .r .by{margin-left:auto;color:var(--gray);font-size:10.5px}
+  .forkline{font-size:10.5px;color:var(--amber);background:var(--amber-bg);border-radius:5px;padding:3px 7px;display:inline-block;margin-bottom:10px}
+  .cta{width:100%;height:36px;border-radius:9px;border:none;background:var(--zhihu);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+  .altline{margin-top:12px;font-size:11px;color:var(--gray);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .altline button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:3px 9px;font-size:10.5px;color:var(--sub);cursor:pointer}
+
+  /* 现场（对话） */
+  .chathead{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--gray);margin-bottom:10px}
+  .chathead button{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer;font-size:13px;line-height:1;padding:0}
+  .cmsg{margin-bottom:9px}
+  .ctxt{font-size:14.5px;line-height:1.7}
+  .ctxt2{font-size:14.5px;line-height:1.7;margin-top:2px}
+  .author{border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:#fff}
+  .author .top{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+  .avatar-c{width:21px;height:21px;border-radius:11px;display:grid;place-items:center;font-size:10.5px;color:#fff;font-weight:600;flex:0 0 auto}
+  .a1{background:linear-gradient(135deg,#5B8DEF,#3A66C9)}
+  .a2{background:linear-gradient(135deg,#E0955B,#C4703A)}
+  .author .nm{font-size:12.5px;font-weight:600}
+  .author .bdg{font-size:9.5px;color:var(--zhihu);background:var(--zhihu-soft);border-radius:3px;padding:1px 4px}
+  .author .quote{font-size:12.5px;line-height:1.7;color:#333;background:#FAFBFC;border-left:2px solid #DDE3EC;padding:7px 9px;border-radius:0 6px 6px 0}
+  .author .meta{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:10px;color:var(--gray);flex-wrap:wrap}
+  .author .hot{color:var(--gray)}
+  .author .real{color:var(--green);background:var(--green-bg);border-radius:4px;padding:1px 5px}
+  .minilink{border:none;background:none;padding:0;margin-top:7px;font-size:11px;color:var(--zhihu);cursor:pointer}
+  .cmts{border:1px solid var(--line);border-radius:9px;margin-top:7px;overflow:hidden;background:#fff}
+  .cmts .ch{font-size:10px;color:var(--gray);padding:6px 10px;background:#FAFBFC;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+  .cm{padding:7px 10px;border-bottom:1px solid #F4F6F9;font-size:11.5px;line-height:1.6;color:#333}
+  .cm:last-child{border-bottom:none}
+  .cm .cmh{display:flex;align-items:center;gap:5px;margin-bottom:2px;font-size:10px;color:var(--gray)}
+  .mini-av{width:13px;height:13px;border-radius:7px;display:grid;place-items:center;font-size:7.5px;color:#fff}
+  .tag{font-size:9px;border-radius:3px;padding:1px 4px}
+  .tag.ok{color:var(--green);background:var(--green-bg)}
+  .tag.doubt{color:var(--amber);background:var(--amber-bg)}
+  .acts{display:flex;gap:6px;margin-top:9px}
+  .a{border:1px solid var(--line);background:#fff;border-radius:15px;padding:5px 11px;font-size:11.5px;cursor:pointer;color:#2A2F37}
+  .a.p{background:var(--zhihu);border-color:var(--zhihu);color:#fff}
+  .altline2{width:100%;text-align:left;border:1px dashed #DDE3EC;background:#FAFBFC;border-radius:8px;padding:7px 10px;font-size:11px;color:#5A616B;margin-top:8px;cursor:pointer}
+  .minifork{border:1px solid #EFE3CB;background:#FFFDF7;border-radius:9px;padding:9px 10px;margin-top:8px}
+  .mft{font-size:10px;color:var(--amber);margin-bottom:7px}
+  .minifork .two{display:flex;gap:6px}
+  .minifork .side{flex:1;background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 7px;font-size:10.5px;line-height:1.5}
+  .minifork .side.hi{border-color:#BFD6FA;box-shadow:0 0 0 2px var(--zhihu-soft)}
+  .minifork .side b{display:block;font-size:11px;margin-bottom:1px}
+  .minifork .ver{display:flex;gap:5px;margin-top:6px}
+  .minifork .ver button{flex:1;font-size:10px;padding:3px 0;border-radius:5px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer}
+  .minifork .ver button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
   /* 空状态 */
   .empty{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 8px}
   .empty .big{font-size:15px;font-weight:600;margin-bottom:6px}
@@ -192,26 +249,61 @@
       </div>
     </div>
 
-    <!-- 首次 -->
+    <!-- 首次：先给一个现场，不做配置 -->
     <div class="body" id="v-first" style="display:none">
       <div class="first">
-        <div class="big">先告诉我你在折腾什么</div>
-        <div class="txt">关注一个话题，我才知道该给你看哪些问题。</div>
-        <div class="picks" id="picks">
-          <button>Blender</button><button>装修避坑</button><button>数码选购</button><button>职场沟通</button>
-        </div>
-        <div class="pv">
-          <div class="pvh">关注后会看到这样的东西</div>
-          <div class="pvi">
-            <div class="pvt">Blender 4.3 的修改器顺序是不是又改了？</div>
-            <div class="pvs">2 个新回答 · 其中一条说 4.3 又改回去了</div>
+        <div class="say">第一次见。</div>
+        <div class="say2">先给你看个正在吵的问题——两个答主的做法正好相反，都有一百多个赞同。</div>
+
+        <div class="scene">
+          <div class="sh">问题 · 128 个回答 · 1.7 万人关注</div>
+          <div class="st">细分曲面，应该先加细分还是先调形？</div>
+          <div class="routes">
+            <div class="r"><span class="n">1</span><b>先加再调</b><span class="by">@拓扑老张</span></div>
+            <div class="r"><span class="n">2</span><b>先调再加</b><span class="by">@硬表面小林</span></div>
+            <div class="r"><span class="n">3</span><b>只在副本上试</b><span class="by">@加班狐狸</span></div>
           </div>
-          <div class="pvi">
-            <div class="pvt">细分曲面，应该先加细分还是先调形？</div>
-            <div class="pvs">128 个回答 · 3 条做法 · 2 处分歧</div>
-          </div>
+          <div class="forkline">①② 在版本上冲突，不是谁对</div>
+          <button class="cta" id="peek">看看他们怎么吵 ›</button>
         </div>
-        <div class="note">选中后只用于取内容，不上传、不外发。随时可取消关注。</div>
+
+        <div class="note">不用注册，也不用配置。数据只留在你电脑上。</div>
+        <div class="altline">换个话题：<button data-topic>装修避坑</button><button data-topic>数码选购</button></div>
+      </div>
+    </div>
+
+    <!-- 点进去：现场 -->
+    <div class="body" id="v-chat" style="display:none">
+      <div class="chathead"><button id="backHome">‹</button><span>问题 · 128 个回答</span></div>
+
+      <div class="cmsg">
+        <div class="ctxt">这两条正好相反，差别不在谁对，在版本。</div>
+        <div class="ctxt2">你这版是 4.2，先加会把大形锁死。</div>
+      </div>
+
+      <div class="author">
+        <div class="top"><span class="avatar-c a1">林</span><span class="nm">硬表面小林</span><span class="bdg">优秀回答者</span></div>
+        <div class="quote">“4.2 之后先加细分会把大形锁死，我都是先把大形调准，再上修改器。”</div>
+        <div class="meta"><span>编辑于 2025-02</span><span>·</span><span class="hot">赞同 1.2k</span><span>·</span><span class="hot">评论 86</span><span>·</span><span class="real">12 人实践有效</span></div>
+        <button class="minilink" id="toggleCmts">点开看评论区里怎么说 ›</button>
+      </div>
+
+      <div class="cmts" id="cmts" style="display:none">
+        <div class="ch"><span>评论区 86 条 · 按热度</span><span>展开全部 ›</span></div>
+        <div class="cm"><div class="cmh"><span class="mini-av a1">陈</span>陈工 <span class="tag ok">被证实</span></div>4.2 上确实会锁，我上周踩过一次，加完细分再拉就崩面。</div>
+        <div class="cm"><div class="cmh"><span class="mini-av a2">阿</span>阿汤 <span class="tag doubt">存疑</span></div>4.3 好像又改回去了？我这边没复现，可能跟修改器顺序有关。</div>
+      </div>
+
+      <div class="acts"><button class="a p" id="toFork">那两人到底差在哪</button></div>
+      <button class="altline2" id="altBtn">另一种说法：@拓扑老张（4.0–4.2）· 46 人实践有效 ›</button>
+
+      <div class="minifork" id="minifork" style="display:none">
+        <div class="mft">分歧轴：修改器求值顺序</div>
+        <div class="two">
+          <div class="side" data-s="a"><b>先加再调</b>@拓扑老张 · 4.0–4.2<br>密度可控</div>
+          <div class="side hi" data-s="b"><b>先调再加</b>@硬表面小林 · 4.2+<br>先加会锁死</div>
+        </div>
+        <div class="ver"><button data-v="4.0">4.0</button><button class="on" data-v="4.2">4.2</button><button data-v="4.3">4.3</button></div>
       </div>
     </div>
 
@@ -225,7 +317,7 @@
 
 <aside class="panel">
   <h2>问题从哪来</h2>
-  <p class="sub">首页三态可以切换，看看没有问题时长什么样</p>
+  <p class="sub">切到“首次”点蓝色按钮，看它怎么从一句话进到现场</p>
 
   <div class="switch">
     <button class="on" data-v="full">有内容</button>
@@ -240,6 +332,13 @@
     <div><b>场景</b>你在用的软件 + 选中的东西</div>
     <div><b>热点</b>你关注话题下的新问题</div>
   </div>
+
+  <h3>首次为什么不做引导</h3>
+  <ul class="rules">
+    <li><b>配置不是价值。</b>让用户勾话题、选模型，是在替产品干活。</li>
+    <li><b>先给一个现场。</b>一屏只做一件事：让他看到“有人吵、有分歧”。</li>
+    <li><b>关注放到之后。</b>等他想“以后还有吗”，再问要不要关注。</li>
+  </ul>
 
   <h3>空状态三条原则</h3>
   <ul class="rules">
@@ -261,7 +360,7 @@
 </aside>
 
 <script>
-const views={full:document.getElementById('v-full'),empty:document.getElementById('v-empty'),first:document.getElementById('v-first')};
+const views={full:document.getElementById('v-full'),empty:document.getElementById('v-empty'),first:document.getElementById('v-first'),chat:document.getElementById('v-chat')};
 document.querySelectorAll('.switch button').forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll('.switch button').forEach(x=>x.classList.remove('on'));
@@ -284,6 +383,43 @@ document.querySelectorAll('[data-go]').forEach(el=>{
   };
 });
 
+/* 首次 → 现场 */
+document.getElementById('peek').onclick=()=>{
+  views.full.style.display='none'; views.empty.style.display='none'; views.first.style.display='none';
+  views.chat.style.display='block'; document.getElementById('st').textContent='正在看回答';
+};
+document.getElementById('backHome').onclick=()=>{
+  views.chat.style.display='none'; views.first.style.display='block'; document.getElementById('st').textContent='待机';
+};
+document.getElementById('toggleCmts').onclick=()=>{
+  const c=document.getElementById('cmts');
+  c.style.display = c.style.display==='none' ? 'block' : 'none';
+  document.getElementById('toggleCmts').textContent = c.style.display==='none' ? '点开看评论区里怎么说 ›' : '收起评论区 ‹';
+};
+document.getElementById('altBtn').onclick=()=>{
+  const b=document.getElementById('altBtn'); b.remove();
+  const c=document.createElement('div'); c.className='author'; c.style.marginTop='8px';
+  c.innerHTML='<div class="top"><span class="avatar-c a2">张</span><span class="nm">拓扑老张</span><span class="bdg">话题贡献者</span></div>'+
+    '<div class="quote">“我一般是先加一级，看着密度调形，不然拉完大形再细分，面全乱了。”</div>'+
+    '<div class="meta"><span>编辑于 2024-06</span><span>·</span><span class="hot">赞同 2.4k</span><span>·</span><span class="hot">评论 132</span><span>·</span><span class="real">46 人实践有效</span></div>';
+  document.getElementById('v-chat').insertBefore(c, document.getElementById('minifork'));
+};
+document.getElementById('toFork').onclick=()=>{
+  const f=document.getElementById('minifork');
+  f.style.display = f.style.display==='none' ? 'block' : 'none';
+};
+document.querySelectorAll('#minifork [data-v]').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#minifork [data-v]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    const a=document.querySelector('#minifork [data-s="a"]'), c=document.querySelector('#minifork [data-s="b"]');
+    a.classList.toggle('hi', b.dataset.v==='4.0'); c.classList.toggle('hi', b.dataset.v!=='4.0');
+  };
+});
+document.querySelectorAll('[data-topic]').forEach(b=>{
+  b.onclick=()=>{ document.getElementById('st').textContent='换话题：'+b.textContent; };
+});
+
 /* 关注话题 */
 document.querySelectorAll('#picks button').forEach(b=>{
   b.onclick=()=>{
@@ -301,9 +437,9 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElemen
 
 /* 直达 */
 const h=location.hash.replace('#','');
-if(['full','empty','first'].includes(h)){
-  const b=[...document.querySelectorAll('.switch button')].find(x=>x.dataset.v===h);
-  if(b) b.click();
+if(['full','empty','first','chat'].includes(h)){
+  if(h==='chat'){ document.getElementById('peek').click(); }
+  else { const b=[...document.querySelectorAll('.switch button')].find(x=>x.dataset.v===h); if(b) b.click(); }
 }
 </script>
 </body>
