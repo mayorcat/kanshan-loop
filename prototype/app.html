@@ -235,6 +235,38 @@
   .lv.ro{color:#1B5FAE;background:#EAF2FE}
   .lv.st{color:var(--gray);background:#F2F4F8}
 
+  /* 工作台 */
+  .wbhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+  .wbhead .wt{flex:1}
+  .wbhead .wt h2{font-size:18px;margin:0 0 4px;font-weight:700;line-height:1.4}
+  .wbhead .wt .wm{font-size:10.5px;color:var(--gray)}
+  .pill{font-size:10.5px;border-radius:11px;padding:3px 10px;background:#F2F4F8;color:#5A616B;flex:0 0 auto}
+  .pill.run{background:#E8F3FF;color:#14508F}
+  .pill.ok{background:var(--green-bg);color:var(--green)}
+  .wbgrid{display:grid;grid-template-columns:1.25fr .95fr;gap:18px}
+  .st2{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid #F4F6F9}
+  .st2:last-child{border-bottom:none}
+  .st2 i{width:19px;height:19px;border-radius:10px;background:#F1F3F7;color:#5A616B;font-size:9.5px;font-style:normal;display:grid;place-items:center;flex:0 0 auto;margin-top:1px}
+  .st2 b{display:block;font-size:12.5px;font-weight:600;margin-bottom:2px}
+  .st2 span{font-size:10.5px;color:var(--gray)}
+  .st2.done i{background:var(--green);color:#fff}
+  .st2.run i{background:var(--zhihu);color:#fff}
+  .st2.run b{color:#14508F}
+  .log{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#FBFCFE;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.9;color:#5A616B;max-height:150px;overflow-y:auto}
+  .log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card2{border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:11.5px;line-height:1.7;color:#333;margin-bottom:10px}
+  .card2 .k{color:var(--gray);font-size:10px;display:block;margin-bottom:3px}
+  .card2 b{font-weight:600}
+  .card2 .ok{color:var(--green)}
+  .wbresult{margin-top:14px;border:1px solid #CFEBDE;background:#F4FBF7;border-radius:10px;padding:12px 13px}
+  .wbresult b{font-size:13px;color:#0F7B4F;display:block;margin-bottom:4px}
+  .wbresult .d{font-size:11.5px;color:#3F6B57;line-height:1.6;margin-bottom:9px}
+  .wbresult .a{display:flex;gap:7px;flex-wrap:wrap}
+  .draftcard{margin-top:10px;border:1px solid #DCE9FA;background:#F7FBFF;border-radius:9px;padding:11px 12px;display:none}
+  .draftcard .dh{font-size:10px;color:#3178C6;margin-bottom:7px}
+  .draftcard .df{font-size:11.5px;line-height:1.7;color:#2A2F37;margin-bottom:4px}
+  .draftcard .df b{font-weight:600;color:#1B4C93}
+
   /* 角色与气泡 */
   .fox{position:fixed;right:34px;bottom:52px;width:58px;height:58px;border-radius:16px;background:linear-gradient(160deg,#FFF,#EEF2F8);
     border:1px solid #D8DFEA;box-shadow:0 12px 28px rgba(0,0,0,.35);cursor:pointer;display:grid;place-items:center;z-index:30}
@@ -546,6 +578,79 @@
           </div>
         </section>
 
+        <!-- ============ 工作台 ============ -->
+        <section class="view" data-view="workbench">
+          <div class="wbhead">
+            <div class="wt">
+              <h2>沿 X 轴复制 5 个，间距 2 m</h2>
+              <div class="wm">来自圆桌「建模：拓扑、UV 与导出」 · 依据 @硬表面小林 的经验卡 · 项目：角色_04</div>
+            </div>
+            <span class="pill" id="wbState">待确认</span>
+          </div>
+
+          <div class="wbgrid">
+            <div>
+              <div class="sech" style="margin-top:0"><h3>执行计划</h3><span>4 步 · 每步可核对</span></div>
+              <div class="card" style="padding:4px 14px" id="wbSteps">
+                <div class="st2 done"><i>1</i><div><b>读取选中对象</b><span>1 个对象 · 已确认</span></div></div>
+                <div class="st2 done"><i>2</i><div><b>核对场景指纹</b><span>a3f2… 与预览一致</span></div></div>
+                <div class="st2"><i>3</i><div><b>复制 5 个 · 间距 2 m</b><span>等待执行</span></div></div>
+                <div class="st2"><i>4</i><div><b>核对前后差异</b><span>—</span></div></div>
+              </div>
+
+              <div class="sech"><h3>日志</h3><span>只记录本机操作</span></div>
+              <div class="log" id="wbLog">
+                <div>01:12:03  已连接 Blender 插件（4.2.1）</div>
+                <div>01:12:03  读取选中对象：1 个</div>
+                <div>01:12:04  场景指纹一致，可以执行</div>
+              </div>
+
+              <div class="wbresult" id="wbResult" style="display:none">
+                <b>5 个副本已创建</b>
+                <div class="d">前后差异：新增 5 个对象；原有对象、集合关系与命名均未变化。</div>
+                <div class="a">
+                  <button class="act" id="wbUndo">撤销这次复制</button>
+                  <button class="act" id="wbDraft">存成回答草稿</button>
+                  <button class="act p" id="wbBack">回到对话</button>
+                </div>
+                <div class="draftcard" id="draftCard">
+                  <div class="dh">回答草稿 · 不会自动发布</div>
+                  <div class="df"><b>标题</b>　Blender 里怎么沿 X 轴等距复制 5 个对象？</div>
+                  <div class="df"><b>做法</b>　先调大形再加细分，复制前确认场景指纹；不改名、不删原件。</div>
+                  <div class="df"><b>引用</b>　@硬表面小林 · 4.2+ · 12 人实践有效</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="sech" style="margin-top:0"><h3>参数</h3></div>
+              <div class="card2">
+                <span class="k">方向 / 数量 / 间距</span>沿 X 轴 · 5 个 · 2 m<br />
+                <span class="k" style="margin-top:6px">对象</span>选中的 1 个<br />
+                <span class="k" style="margin-top:6px">不做什么</span>不改名、不删除、不自动保存
+              </div>
+
+              <div class="sech"><h3>依据</h3></div>
+              <div class="card2">
+                <span class="k">经验卡</span>先调大形，再加细分 · @硬表面小林 · 4.2+<br />
+                <span class="k" style="margin-top:6px">记忆</span>这个项目「不改拓扑」→ 只在副本上操作
+              </div>
+
+              <div class="sech"><h3>权限</h3></div>
+              <div class="card2">
+                <span class="ok">✓</span> 读取当前场景（只读）<br />
+                <span class="ok">✓</span> 创建与删除本次复制的对象<br />
+                <span class="k" style="margin-top:6px">可随时在设置里收回</span>
+              </div>
+
+              <div class="acts" id="wbActions">
+                <button class="act p" id="wbRun">确认执行</button>
+                <button class="act" id="wbCancel">取消任务</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- ============ 收藏 ============ -->
         <section class="view" data-view="saved">
           <h2 class="vh">我的收藏</h2>
@@ -698,15 +803,15 @@ const pathEl=document.getElementById('path');
 const titlebar=document.getElementById('titlebar');
 const bubble=document.getElementById('bubble');
 
-const LABEL={discover:'发现',topics:'话题',topic:'话题 · Blender',small:'话题 · Blender 快捷键',table:'圆桌',chat:'对话',saved:'收藏',settings:'设置'};
+const LABEL={discover:'发现',topics:'话题',topic:'话题 · Blender',small:'话题 · Blender 快捷键',table:'圆桌',chat:'对话',workbench:'工作台',saved:'收藏',settings:'设置'};
 let navStack=[];
 
 function go(name, push=true){
   views.forEach(v=>v.classList.toggle('on', v.dataset.view===name));
-  const railMap={discover:'discover',topics:'topics',topic:'topics',small:'topics',table:'topics',chat:'topics',saved:'saved',settings:'settings'};
+  const railMap={discover:'discover',topics:'topics',topic:'topics',small:'topics',table:'topics',chat:'topics',workbench:'wb',saved:'saved',settings:'settings'};
   document.querySelectorAll('.rail button').forEach(b=>b.classList.toggle('on', b.dataset.go===railMap[name]));
   pathEl.textContent=LABEL[name]||name;
-  titlebar.classList.toggle('on-detail', ['topic','small','table','chat'].includes(name));
+  titlebar.classList.toggle('on-detail', ['topic','small','table','chat','workbench'].includes(name));
   document.getElementById('content').scrollTop=0;
   if(push && navStack[navStack.length-1]!==name) navStack.push(name);
   bubble.classList.remove('on'); document.getElementById('foxDot').style.display='block';
@@ -784,18 +889,7 @@ document.getElementById('goEnable').onclick=()=>{
 };
 
 /* 执行复制 */
-document.getElementById('copyBtn').onclick=function(){
-  const box=this.closest('.acts').parentElement;
-  this.closest('.acts').remove();
-  const ex=document.createElement('div'); ex.className='exec';
-  ex.innerHTML='<div class="r"><span>方向</span><span>沿 X 轴</span></div>'+
-    '<div class="r"><span>数量</span><span>5 个</span></div>'+
-    '<div class="r"><span>间距</span><span>2 m</span></div>'+
-    '<div class="note">不改名、不删除、不自动保存。执行前会再核对场景。</div>'+
-    '<div class="steps"><div class="step ok"><span class="c">✓</span>连接 Blender 插件</div><div class="step ok"><span class="c">✓</span>校验场景与选中对象</div><div class="step ok"><span class="c">✓</span>复制 5 个 · 间距 2 m</div></div>';
-  box.appendChild(ex);
-  toast('5 个副本好了，原来的没动');
-};
+document.getElementById('copyBtn').onclick=()=>{ go('workbench'); };
 
 /* 升格 */
 document.getElementById('upgradeBtn').onclick=()=>{
@@ -811,10 +905,75 @@ function toast(msg){
   clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('on'),2000);
 }
 
+/* ================= 工作台 ================= */
+const wbState=document.getElementById('wbState');
+const wbSteps=document.getElementById('wbSteps');
+const wbLog=document.getElementById('wbLog');
+const wbResult=document.getElementById('wbResult');
+const wbActions=document.getElementById('wbActions');
+
+function logLine(t){
+  const d=document.createElement('div');
+  const now=new Date();
+  const hh=String(now.getHours()).padStart(2,'0'), mm=String(now.getMinutes()).padStart(2,'0'), ss=String(now.getSeconds()).padStart(2,'0');
+  d.textContent=`${hh}:${mm}:${ss}  ${t}`;
+  wbLog.appendChild(d); wbLog.scrollTop=wbLog.scrollHeight;
+}
+
+document.getElementById('wbRun').onclick=async ()=>{
+  const steps=[...wbSteps.querySelectorAll('.st2')];
+  wbState.textContent='执行中'; wbState.className='pill run';
+  wbActions.style.display='none';
+  steps[2].className='st2 run';
+  logLine('开始复制：沿 X 轴 5 个 · 间距 2 m');
+  await new Promise(r=>setTimeout(r,600));
+  steps[2].className='st2 done';
+  steps[2].querySelector('span').textContent='5 个对象 · 间距 2.000 m';
+  logLine('已创建 5 个对象，间距 2.000 m');
+  steps[3].className='st2 run';
+  await new Promise(r=>setTimeout(r,500));
+  steps[3].className='st2 done';
+  steps[3].querySelector('span').textContent='差异一致，原有对象未变化';
+  logLine('前后差异核对一致：原有对象未变化');
+  wbState.textContent='已完成'; wbState.className='pill ok';
+  wbResult.style.display='block';
+  toast('5 个副本好了，原来的没动');
+};
+
+document.getElementById('wbCancel').onclick=()=>{
+  wbState.textContent='已取消'; wbState.className='pill';
+  logLine('用户取消，未产生任何写入');
+  wbActions.style.display='none';
+  toast('已取消，场景未改动');
+};
+
+document.getElementById('wbUndo').onclick=()=>{
+  wbState.textContent='已撤销'; wbState.className='pill';
+  logLine('撤销：删除本次创建的 5 个对象');
+  document.getElementById('wbResult').style.display='none';
+  toast('已移回，场景和之前一致');
+};
+
+document.getElementById('wbDraft').onclick=()=>{
+  const d=document.getElementById('draftCard');
+  d.style.display = d.style.display==='none' ? 'block' : 'none';
+  if(d.style.display==='block') toast('草稿已生成，由你决定是否发布');
+};
+
+document.getElementById('wbBack').onclick=()=>{
+  const box=document.querySelector('[data-view="chat"] .chatw');
+  const msg=document.createElement('div');
+  msg.className='msg';
+  msg.innerHTML='<span class="ava"><svg viewBox="0 0 48 48"><path d="M10 14l7-8 3 9z" fill="#F0A24B"/><path d="M38 14l-7-8-3 9z" fill="#F0A24B"/><path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/><circle cx="19" cy="26" r="2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2" fill="#2B2B2B"/></svg></span><div class="b"><div class="t">5 个副本好了，原来的没动，也没改名。\n要撤销的话，随时说一声。</div></div>';
+  box.appendChild(msg);
+  go('chat');
+};
+
 /* 路由 */
 const h=location.hash.replace('#','');
-const map={discover:'discover',topics:'topics',topic:'topic',small:'small',table:'table',chat:'chat',saved:'saved',settings:'settings'};
+const map={discover:'discover',topics:'topics',topic:'topic',small:'small',table:'table',chat:'chat',workbench:'workbench',saved:'saved',settings:'settings'};
 go(map[h]||'discover');
+if(h==='workbench-run'){ go('workbench'); setTimeout(()=>document.getElementById('wbRun').click(),250); }
 if(!h){ bubble.classList.add('on'); document.getElementById('foxDot').style.display='none'; }
 </script>
 </body>
