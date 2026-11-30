@@ -1,0 +1,1874 @@
+<style>
+/* Raccoon conversation primitives. Published with each immutable fragment. */
+[hidden] {
+  display: none !important;
+}
+.rv-variants {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 0;
+  flex-wrap: wrap;
+}
+.rv-variants :is(button, select) {
+  font: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  max-width: 100%;
+  cursor: pointer;
+}
+.rv-variants button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.rv-schedule {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rv-schedule li {
+  display: grid;
+  grid-template-columns: minmax(85px, auto) 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.rv-schedule time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.viz {
+  color: var(--foreground);
+  font:
+    400 14px/1.5 system-ui,
+    sans-serif;
+  padding: 8px 0;
+}
+.viz :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.viz :is(h1, h2, h3, strong) {
+  font-size: inherit;
+  font-weight: 500;
+}
+.viz-stack {
+  display: grid;
+  gap: 20px;
+}
+.viz-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.viz-controls,
+.viz-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 24px;
+}
+.viz-field {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.viz-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.viz-muted {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.viz-number {
+  font-variant-numeric: tabular-nums;
+}
+.viz-metric {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.viz-value {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.viz-button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--foreground);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.viz-button:is(:hover, [aria-pressed='true']) {
+  background: var(--muted);
+}
+.viz-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.viz-input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+  background: var(--background);
+  font: inherit;
+}
+.viz-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--foreground);
+}
+/* Optional motion composition. Existing calculators and dashboards keep their layout. */
+.viz.viz-motion {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+}
+.viz-motion .viz-title {
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+.viz-motion .viz-scene {
+  min-width: 0;
+  max-width: 100%;
+}
+.viz-motion .viz-caption {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.viz-motion .viz-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  min-width: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.viz-motion .viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.viz-motion .viz-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.viz-motion .viz-controls > .viz-field {
+  flex: 0 1 280px;
+  gap: 6px;
+}
+.viz-motion .viz-note {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.viz :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.viz-table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.viz-table :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+.viz-table th {
+  color: var(--muted-foreground);
+}
+.viz-table .viz-number {
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viz * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+</style>
+<script>
+/* Raccoon Work visualization helpers. No network, native access, or model invocation. */
+(() => {
+  const host = window.RaccoonHost;
+  const groups = new Map();
+  const listeners = new Set();
+  const languageListeners = new Set();
+  const snapshot = host?.snapshot || { data: null, design: {} };
+  let language = host?.language || document.documentElement.lang || 'zh';
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const labels = {
+    zh: { previous: '上一个方案', next: '下一个方案', variant: '设计方案' },
+    en: { previous: 'Previous design', next: 'Next design', variant: 'Design option' },
+    ja: { previous: '前のデザイン', next: '次のデザイン', variant: 'デザイン案' },
+  };
+  const text = () => labels[language.split('-')[0]] || labels.en;
+  const publish = () => {
+    const serialized = JSON.stringify(snapshot);
+    if (new TextEncoder().encode(serialized).length > 16384)
+      throw new RangeError('Visualization state exceeds 16 KiB');
+    host?.send({ type: 'snapshot', snapshot: JSON.parse(serialized) });
+  };
+  const valid = (field, value) => {
+    if (field.kind === 'range')
+      return (
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        value >= field.min &&
+        value <= field.max
+      );
+    if (field.kind === 'toggle') return typeof value === 'boolean';
+    if (field.kind === 'color') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+    return field.kind === 'select' && field.options.includes(value);
+  };
+  const descriptors = () =>
+    [...groups.values()].flatMap(group =>
+      group.fields.map(field => ({
+        ...field,
+        id: `${group.id}/${field.key}`,
+        label: `${group.label} · ${field.label}`,
+        value: group.values[field.key],
+        initial: group.initial[field.key],
+      })),
+    );
+  const register = () => host?.send({ type: 'design-register', fields: descriptors() });
+  host?.subscribe(message => {
+    if (message.language) {
+      language = message.language;
+      languageListeners.forEach(fn => fn(language));
+    }
+    if (message.type !== 'design-change') return;
+    for (const group of groups.values()) {
+      const field = group.fields.find(item => `${group.id}/${item.key}` === message.id);
+      if (!field || !valid(field, message.value)) continue;
+      group.values[field.key] = message.value;
+      snapshot.design[message.id] = message.value;
+      group.onChange({ ...group.values });
+      publish();
+      register();
+      break;
+    }
+  });
+  window.RaccoonViz = {
+    get language() {
+      return language;
+    },
+    get state() {
+      return clone(snapshot.data);
+    },
+    saveState(data) {
+      const next = clone(data);
+      if (new TextEncoder().encode(JSON.stringify({ ...snapshot, data: next })).length > 16384)
+        throw new RangeError('Visualization state exceeds 16 KiB');
+      snapshot.data = next;
+      publish();
+      listeners.forEach(fn => fn(clone(next)));
+    },
+    onState(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    onLanguage(fn) {
+      languageListeners.add(fn);
+      return () => languageListeners.delete(fn);
+    },
+    linearCosts(a, b, quantity) {
+      if (![a.fixed, a.rate, b.fixed, b.rate, quantity].every(Number.isFinite))
+        throw new TypeError('Linear costs require finite fixed costs, rates and quantity');
+      const costA = a.fixed + a.rate * quantity,
+        costB = b.fixed + b.rate * quantity;
+      const difference = costA - costB;
+      const equal =
+        Math.abs(difference) <= Number.EPSILON * Math.max(1, Math.abs(costA), Math.abs(costB)) * 4;
+      const crossing = a.rate === b.rate ? null : (b.fixed - a.fixed) / (a.rate - b.rate);
+      const atCrossing =
+        crossing !== null &&
+        Math.abs(crossing - quantity) <=
+          Number.EPSILON * Math.max(1, Math.abs(crossing), Math.abs(quantity)) * 4;
+      return {
+        costA,
+        costB,
+        difference: equal ? 0 : difference,
+        savings: equal ? 0 : Math.abs(difference),
+        winner: equal ? 'tie' : difference < 0 ? 'A' : 'B',
+        crossing,
+        side:
+          crossing === null ? null : atCrossing ? 'at' : quantity < crossing ? 'before' : 'after',
+        distance: crossing === null ? null : atCrossing ? 0 : Math.abs(crossing - quantity),
+      };
+    },
+    polyline(points, { closed = false } = {}) {
+      if (
+        !Array.isArray(points) ||
+        points.length < 2 ||
+        !Array.from(points).every(
+          point =>
+            Array.isArray(point) &&
+            point.length === 2 &&
+            Number.isFinite(point[0]) &&
+            Number.isFinite(point[1]),
+        )
+      )
+        throw new TypeError('Polyline requires at least two finite [x, y] points');
+      const path = points.map(point => [...point]);
+      const first = path[0],
+        last = path[path.length - 1];
+      if (closed && (first[0] !== last[0] || first[1] !== last[1])) path.push([...first]);
+      const distances = [0];
+      for (let index = 1; index < path.length; index++) {
+        const previous = path[index - 1],
+          current = path[index];
+        distances.push(
+          distances[index - 1] + Math.hypot(current[0] - previous[0], current[1] - previous[1]),
+        );
+      }
+      const length = distances[distances.length - 1];
+      if (!Number.isFinite(length)) throw new RangeError('Polyline length must be finite');
+      path.forEach(Object.freeze);
+      Object.freeze(path);
+      return {
+        points: path,
+        length,
+        distanceAt(index) {
+          if (!Number.isInteger(index) || index < 0 || index >= path.length)
+            throw new RangeError('Polyline vertex index is out of range');
+          return distances[index];
+        },
+        pointAt(distance) {
+          if (!Number.isFinite(distance)) throw new TypeError('Polyline distance must be finite');
+          if (!length) return { x: first[0], y: first[1], angle: 0 };
+          const offset = closed ? distance % length : Math.max(0, Math.min(length, distance));
+          const position = offset < 0 ? offset + length : offset;
+          for (let index = 1; index < path.length; index++) {
+            const segment = distances[index] - distances[index - 1];
+            if (!segment || position > distances[index]) continue;
+            const a = path[index - 1],
+              b = path[index];
+            const fraction = (position - distances[index - 1]) / segment;
+            return {
+              x: a[0] + (b[0] - a[0]) * fraction,
+              y: a[1] + (b[1] - a[1]) * fraction,
+              angle: Math.atan2(b[1] - a[1], b[0] - a[0]),
+            };
+          }
+        },
+      };
+    },
+    fitBounds(width, height, bounds, padding = 16) {
+      const { minX, minY, maxX, maxY } = bounds;
+      if (
+        ![width, height, minX, minY, maxX, maxY, padding].every(Number.isFinite) ||
+        width <= 0 ||
+        height <= 0 ||
+        padding < 0 ||
+        maxX < minX ||
+        maxY < minY
+      )
+        throw new RangeError(
+          'Fit bounds require finite, ordered bounds and positive viewport dimensions',
+        );
+      const inset = Math.min(padding, width * 0.45, height * 0.45);
+      const spanX = maxX - minX,
+        spanY = maxY - minY;
+      const fit = Math.min(
+        spanX ? (width - 2 * inset) / spanX : Infinity,
+        spanY ? (height - 2 * inset) / spanY : Infinity,
+      );
+      const scale = Number.isFinite(fit) ? fit : 1;
+      const x = width / 2 - (minX + spanX / 2) * scale;
+      const y = height / 2 - (minY + spanY / 2) * scale;
+      return { scale, x, y, project: (px, py) => ({ x: x + px * scale, y: y + py * scale }) };
+    },
+    bind(root, update) {
+      const controls = [...root.querySelectorAll('input[name], select[name], textarea[name]')];
+      const initial = controls.map(control => ({
+        control,
+        value: control.value,
+        checked: control.checked,
+      }));
+      const render = event => {
+        const source = event?.target;
+        const numeric = control => ['number', 'range'].includes(control.type);
+        const sourceIsNumeric = controls.includes(source) && numeric(source);
+        if (sourceIsNumeric) {
+          if (!source.validity.valid || !Number.isFinite(source.valueAsNumber)) return;
+          controls.forEach(control => {
+            if (control !== source && control.name === source.name && numeric(control))
+              control.value = source.value;
+          });
+        }
+        const values = Object.create(null);
+        for (const control of controls) {
+          if (control.type === 'radio' && !control.checked) continue;
+          if (sourceIsNumeric && numeric(control) && control.name === source.name) continue;
+          if (!control.validity.valid) return;
+          const value =
+            control.type === 'checkbox'
+              ? control.checked
+              : ['number', 'range'].includes(control.type)
+                ? control.valueAsNumber
+                : control.value;
+          if (typeof value === 'number' && !Number.isFinite(value)) return;
+          values[control.name] = value;
+        }
+        // A range may round to a coarser step; retain the actively edited number.
+        if (sourceIsNumeric) values[source.name] = source.valueAsNumber;
+        update(values);
+      };
+      root.addEventListener('input', render);
+      render();
+      return {
+        render,
+        reset() {
+          initial.forEach(({ control, value, checked }) => {
+            control.value = value;
+            control.checked = checked;
+          });
+          render();
+        },
+        dispose() {
+          root.removeEventListener('input', render);
+        },
+      };
+    },
+    canvas(root, { label, height = 280, aspectRatio, draw }) {
+      if (
+        typeof label !== 'string' ||
+        !label.trim() ||
+        typeof draw !== 'function' ||
+        !Number.isFinite(height) ||
+        height <= 0 ||
+        (aspectRatio !== undefined && (!Number.isFinite(aspectRatio) || aspectRatio <= 0))
+      )
+        throw new Error('Canvas needs a label, draw callback and positive height and aspect ratio');
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', label);
+      // Drawing-buffer pixels must never contribute to the element's CSS height.
+      canvas.style.cssText = `display:block;width:100%;height:${height}px`;
+      root.append(canvas);
+      const ctx = canvas.getContext('2d');
+      const probes = Object.fromEntries(
+        ['background', 'foreground', 'muted', 'muted-foreground', 'border', 'primary'].map(key => {
+          const probe = document.createElement('span');
+          probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;color:var(--${key})`;
+          root.append(probe);
+          return [key, probe];
+        }),
+      );
+      let colors,
+        width = 0,
+        surfaceHeight = height,
+        ratio = 1,
+        elapsed = 0,
+        last,
+        frame,
+        playing = false,
+        disposed = false;
+      const readColors = () => {
+        colors = Object.fromEntries(
+          Object.entries(probes).map(([key, probe]) => [key, getComputedStyle(probe).color]),
+        );
+      };
+      const paint = (delta = 0) => {
+        if (disposed || !width) return;
+        ctx.save();
+        try {
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          ctx.clearRect(0, 0, width, surfaceHeight);
+          draw({ ctx, width, height: surfaceHeight, time: elapsed, delta, colors });
+        } finally {
+          ctx.restore();
+        }
+      };
+      const resize = () => {
+        const nextWidth = root.getBoundingClientRect().width;
+        if (!nextWidth) return;
+        const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
+        const nextHeight =
+          aspectRatio === undefined ? height : Math.min(height, nextWidth / aspectRatio);
+        if (nextWidth !== width || nextRatio !== ratio || nextHeight !== surfaceHeight) {
+          width = nextWidth;
+          ratio = nextRatio;
+          surfaceHeight = nextHeight;
+          canvas.style.height = `${surfaceHeight}px`;
+          canvas.width = Math.round(width * ratio);
+          canvas.height = Math.round(surfaceHeight * ratio);
+        }
+        paint();
+      };
+      const tick = now => {
+        frame = undefined;
+        if (!playing || disposed) return;
+        const delta = last === undefined ? 0 : Math.max(0, Math.min((now - last) / 1000, 0.1));
+        last = last === undefined ? now : Math.max(last, now);
+        elapsed += delta;
+        paint(delta);
+        if (playing && !disposed) frame = requestAnimationFrame(tick);
+      };
+      const pause = () => {
+        playing = false;
+        cancelAnimationFrame(frame);
+        frame = undefined;
+        last = undefined;
+      };
+      const render = () => {
+        if (!disposed) {
+          readColors();
+          paint();
+        }
+      };
+      const visibility = () => {
+        last = undefined;
+      };
+      const observer = new ResizeObserver(resize);
+      const theme = new MutationObserver(render);
+      const scheme = matchMedia('(prefers-color-scheme: dark)');
+      const dispose = () => {
+        if (disposed) return;
+        pause();
+        disposed = true;
+        observer.disconnect();
+        theme.disconnect();
+        removeEventListener('resize', resize);
+        removeEventListener('pagehide', dispose);
+        document.removeEventListener('visibilitychange', visibility);
+        scheme.removeEventListener('change', render);
+        Object.values(probes).forEach(probe => probe.remove());
+        canvas.remove();
+      };
+      readColors();
+      resize();
+      observer.observe(root);
+      theme.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['style', 'class'],
+      });
+      addEventListener('resize', resize);
+      addEventListener('pagehide', dispose, { once: true });
+      document.addEventListener('visibilitychange', visibility);
+      scheme.addEventListener('change', render);
+      return {
+        element: canvas,
+        get time() {
+          return elapsed;
+        },
+        play() {
+          if (!playing && !disposed) {
+            playing = true;
+            last = performance.now();
+            frame = requestAnimationFrame(tick);
+          }
+        },
+        pause,
+        reset() {
+          pause();
+          elapsed = 0;
+          render();
+        },
+        render,
+        dispose,
+      };
+    },
+    design({ id, label, values, fields, onChange }) {
+      if (
+        !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/.test(id) ||
+        groups.has(id) ||
+        typeof label !== 'string' ||
+        !label.length ||
+        label.length > 40 ||
+        typeof onChange !== 'function' ||
+        !Array.isArray(fields) ||
+        descriptors().length + fields.length > 12
+      )
+        throw new Error('Invalid design group');
+      const initial = { ...values },
+        current = { ...values };
+      const keys = new Set();
+      for (const field of fields) {
+        if (
+          !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/.test(field.key) ||
+          keys.has(field.key) ||
+          typeof field.label !== 'string' ||
+          !field.label.length ||
+          field.label.length > 50
+        )
+          throw new Error('Invalid design field');
+        keys.add(field.key);
+        if (
+          field.kind === 'range' &&
+          (![field.min, field.max, field.step].every(Number.isFinite) ||
+            field.min >= field.max ||
+            field.step <= 0 ||
+            field.step > field.max - field.min)
+        )
+          throw new Error('Invalid range');
+        if (
+          field.kind === 'select' &&
+          (!Array.isArray(field.options) ||
+            !field.options.length ||
+            field.options.length > 12 ||
+            new Set(field.options).size !== field.options.length ||
+            field.options.some(
+              option => typeof option !== 'string' || !option || option.length > 100,
+            ))
+        )
+          throw new Error('Invalid choices');
+        if (!valid(field, initial[field.key])) throw new Error('Invalid initial design value');
+        const saved = snapshot.design[`${id}/${field.key}`];
+        if (valid(field, saved)) current[field.key] = saved;
+      }
+      const group = { id, label, fields, values: current, initial, onChange };
+      groups.set(id, group);
+      onChange({ ...current });
+      register();
+      return () => {
+        groups.delete(id);
+        register();
+      };
+    },
+    variants(root, { selected, onChange = () => {} } = {}) {
+      const views = [...root.children].filter(el => el.hasAttribute('data-raccoon-variant'));
+      if (!views.length) return () => {};
+      const names = views.map(el => el.getAttribute('data-raccoon-variant'));
+      if (names.some(name => !name) || new Set(names).size !== names.length)
+        throw new Error('Variant names must be non-empty and unique');
+      let index = Math.max(0, names.indexOf(selected));
+      const nav = document.createElement('nav');
+      nav.className = 'rv-variants';
+      const previous = document.createElement('button'),
+        next = document.createElement('button');
+      const picker = document.createElement('select');
+      previous.type = next.type = 'button';
+      previous.textContent = '‹';
+      next.textContent = '›';
+      names.forEach(name => {
+        const option = document.createElement('option');
+        option.textContent = option.value = name;
+        picker.append(option);
+      });
+      const render = () => {
+        views.forEach((el, i) => {
+          el.hidden = i !== index;
+        });
+        picker.value = names[index];
+        previous.disabled = index === 0;
+        next.disabled = index === names.length - 1;
+      };
+      const choose = i => {
+        index = i;
+        render();
+        onChange(names[index]);
+      };
+      previous.onclick = () => choose(Math.max(0, index - 1));
+      next.onclick = () => choose(Math.min(names.length - 1, index + 1));
+      picker.onchange = () => choose(names.indexOf(picker.value));
+      const translate = () => {
+        nav.setAttribute('aria-label', text().variant);
+        picker.setAttribute('aria-label', text().variant);
+        previous.setAttribute('aria-label', text().previous);
+        next.setAttribute('aria-label', text().next);
+      };
+      translate();
+      render();
+      languageListeners.add(translate);
+      nav.append(previous, picker, next);
+      root.append(nav);
+      return () => {
+        languageListeners.delete(translate);
+        nav.remove();
+      };
+    },
+    tabs(root) {
+      const tabs = [...root.querySelectorAll('[role="tab"]')];
+      const enabled = tab => !tab.disabled && tab.getAttribute('aria-disabled') !== 'true';
+      const group = tab =>
+        tabs.filter(item => item.closest('[role="tablist"]') === tab.closest('[role="tablist"]'));
+      const activate = tab => {
+        group(tab).forEach(item => {
+          const active = item === tab;
+          item.setAttribute('aria-selected', String(active));
+          item.tabIndex = active ? 0 : -1;
+          const panel = document.getElementById(item.getAttribute('aria-controls'));
+          if (panel && root.contains(panel)) panel.hidden = !active;
+        });
+      };
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          if (enabled(tab)) activate(tab);
+        });
+        tab.addEventListener('keydown', event => {
+          if (
+            event.defaultPrevented ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey
+          )
+            return;
+          const choices = group(tab).filter(enabled);
+          const vertical =
+            tab.closest('[role="tablist"]')?.getAttribute('aria-orientation') === 'vertical';
+          const previous = vertical ? 'ArrowUp' : 'ArrowLeft';
+          const next = vertical ? 'ArrowDown' : 'ArrowRight';
+          const index = choices.indexOf(tab);
+          if (index < 0 || ![previous, next, 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          const target =
+            event.key === 'Home'
+              ? choices[0]
+              : event.key === 'End'
+                ? choices.at(-1)
+                : choices[
+                    (index + (event.key === next ? 1 : -1) + choices.length) % choices.length
+                  ];
+          activate(target);
+          target.focus({ preventScroll: true });
+        });
+      });
+      const groups = [...new Set(tabs.map(tab => tab.closest('[role="tablist"]')))];
+      groups.forEach(list => {
+        const choices = tabs.filter(tab => tab.closest('[role="tablist"]') === list);
+        const selected =
+          choices.find(tab => enabled(tab) && tab.getAttribute('aria-selected') === 'true') ||
+          choices.find(enabled);
+        if (selected) activate(selected);
+        else
+          choices.forEach(tab => {
+            tab.tabIndex = -1;
+          });
+      });
+    },
+    icons(root) {
+      // Small geometric symbols authored for this runtime, not a third-party icon set.
+      const shapes = {
+        plus: [['path', { d: 'M12 5V19M5 12H19' }]],
+        close: [['path', { d: 'M6 6L18 18M18 6L6 18' }]],
+        check: [['path', { d: 'M5 12L10 17L19 7' }]],
+        menu: [['path', { d: 'M4 6H20M4 12H20M4 18H20' }]],
+        search: [
+          ['circle', { cx: 10, cy: 10, r: 6 }],
+          ['path', { d: 'M15 15L21 21' }],
+        ],
+        next: [['path', { d: 'M9 5L16 12L9 19' }]],
+        previous: [['path', { d: 'M15 5L8 12L15 19' }]],
+      };
+      root.querySelectorAll('[data-raccoon-icon]').forEach(element => {
+        const definition = shapes[element.getAttribute('data-raccoon-icon')];
+        if (!definition) return;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        Object.entries({
+          viewBox: '0 0 24 24',
+          width: 18,
+          height: 18,
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': 1.75,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          'aria-hidden': 'true',
+        }).forEach(([key, value]) => svg.setAttribute(key, String(value)));
+        definition.forEach(([tag, attributes]) => {
+          const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
+          Object.entries(attributes).forEach(([key, value]) =>
+            shape.setAttribute(key, String(value)),
+          );
+          svg.append(shape);
+        });
+        element.replaceChildren(svg);
+      });
+    },
+    schedule(root, events) {
+      const list = document.createElement('ol');
+      list.className = 'rv-schedule';
+      [...events]
+        .sort((a, b) => a.start.localeCompare(b.start))
+        .forEach(event => {
+          const row = document.createElement('li'),
+            time = document.createElement('time');
+          const title = document.createElement('span');
+          time.textContent = `${event.start}–${event.end}`;
+          title.textContent = event.title;
+          row.append(time, title);
+          list.append(row);
+        });
+      root.replaceChildren(list);
+    },
+  };
+})();
+
+</script>
+<div id="ks">
+<style>
+#ks{--ink:#1A1A1A;--sub:#8590A6;--line:#E4E9EF;--blue:#3C6FA8;--blue2:#EBF2F9;--ok:#2E7D5B;--okbg:#E8F3EE;--warn:#A96A1C;--warnbg:#FBF1E2;--stop:#B0453C;--stopbg:#FAEBEA;--sh1:#0E131A;--sh2:#151E28;--sh3:#1C2733;--sh4:#243242;--sline:#2A3A4C;--sink:#E6EDF4;--ssub:#8DA2B6;--acc:#5B9BD5;
+font:15px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--sink);background:var(--sh1);border:1px solid #22303F;border-radius:12px;overflow:hidden;display:block}
+#ks *{box-sizing:border-box}
+#ks button{font:inherit;cursor:pointer}
+#ks .t{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--sh2);border-bottom:1px solid var(--sline);flex-wrap:wrap}
+#ks .mk{width:26px;height:26px;border-radius:7px;background:linear-gradient(140deg,#4C86C0,#2E5A87);display:grid;place-items:center;flex:none}
+#ks .tt{font-size:14px;font-weight:600}
+#ks .ts{font-size:12px;color:var(--ssub);margin-left:-6px}
+#ks .sp{flex:1 1 40px}
+#ks .b{background:var(--sh4);color:var(--sink);border:1px solid var(--sline);border-radius:7px;padding:5px 11px;font-size:12.5px;line-height:1.4;transition:background .15s,border-color .15s}
+#ks .b:hover{background:#2E4055;border-color:#3C5168}
+#ks .b:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#ks .b[aria-pressed="true"]{background:#2B4A6B;border-color:#49719B;color:#DCEBF9}
+#ks .b.pri{background:#2F6FA8;border-color:#3D85C4;color:#fff}
+#ks .b.pri:hover{background:#3A7FBC}
+#ks .b:disabled{opacity:.42;cursor:not-allowed}
+#ks .bd{display:grid;grid-template-columns:198px minmax(0,1fr) 292px}
+#ks .rail{background:var(--sh2);border-right:1px solid var(--sline);padding:10px 8px;overflow:auto;max-height:772px}
+#ks .ph{font-size:10.5px;letter-spacing:.14em;color:#6F879D;margin:12px 8px 6px}
+#ks .ph:first-child{margin-top:2px}
+#ks .st{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:7px;padding:6px 8px;color:var(--ssub);font-size:12.5px;line-height:1.45;margin-bottom:1px}
+#ks .st:hover{background:var(--sh3);color:var(--sink)}
+#ks .st .nu{font-size:10.5px;font-variant-numeric:tabular-nums;color:#5E748A;border:1px solid var(--sline);border-radius:5px;text-align:center;line-height:17px;height:18px}
+#ks .st[aria-current="step"]{background:#1E354B;border-color:#3A6189;color:#EAF3FB}
+#ks .st[aria-current="step"] .nu{background:#3C7AB4;border-color:#3C7AB4;color:#fff}
+#ks .st.dn .nu{border-color:#2E7D5B;color:#5FBF93}
+#ks .st .fr{display:block;font-size:10.5px;color:#64798E}
+#ks .mn{min-width:0;padding:12px;display:flex;flex-direction:column;gap:10px}
+#ks .swp{container-type:inline-size;background:#070A0E;border:1px solid var(--sline);border-radius:10px;padding:10px}
+#ks .dk{position:relative;aspect-ratio:16/10;border-radius:7px;overflow:hidden;background:radial-gradient(120% 95% at 72% 8%,#2B3E52 0%,#18232F 46%,#0D141C 100%);font-size:clamp(9px,1.95cqi,14px);line-height:1.58;color:var(--ink)}
+#ks .wg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:5% 8%}
+#ks .tbar{position:absolute;left:0;right:0;bottom:0;height:7.2%;background:rgba(10,15,21,.86);border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:.8em;padding:0 1em;font-size:.78em;color:#9FB3C6;z-index:8}
+#ks .td{width:.72em;height:.72em;border-radius:3px;background:#3B536B}
+#ks .td.on{background:#4E8FCB}
+#ks .dnd{border:1px solid #7A5A2A;background:#2E2415;color:#D9B274;border-radius:4px;padding:0 .5em;font-size:.86em;margin-left:auto}
+#ks .bl{position:absolute;left:3%;top:5%;width:51%;height:71%;background:#1E1E1E;border:1px solid #3A3A3A;border-radius:5px;box-shadow:0 1.4em 3em rgba(0,0,0,.5);overflow:hidden;color:#CFCFCF;opacity:0;transform:translateY(1.2em) scale(.985);transition:opacity .4s,transform .4s;pointer-events:none}
+#ks .bl.on{opacity:1;transform:none;pointer-events:auto}
+#ks .blb{height:1.9em;background:#2B2B2B;border-bottom:1px solid #3A3A3A;display:flex;align-items:center;gap:.6em;padding:0 .7em;font-size:.8em;color:#A8A8A8}
+#ks .blv{position:absolute;inset:1.9em 0 1.5em 0;background:#393939;overflow:hidden}
+#ks .blf{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:9% 13%;transform:perspective(40em) rotateX(62deg) scale(1.5);transform-origin:50% 72%}
+#ks .cb{position:absolute;width:9%;aspect-ratio:1;bottom:30%}
+#ks .cb i{position:absolute;inset:0;display:block}
+#ks .cb .f1{background:linear-gradient(160deg,#C9823F,#9C5F27);clip-path:polygon(0 28%,50% 0,100% 28%,50% 56%)}
+#ks .cb .f2{background:#7E4C1E;clip-path:polygon(0 28%,50% 56%,50% 100%,0 72%)}
+#ks .cb .f3{background:#6A3F17;clip-path:polygon(100% 28%,100% 72%,50% 100%,50% 56%)}
+#ks .cb.gh{opacity:.32;filter:grayscale(.55)}
+#ks .cb.gh i{outline:1px dashed rgba(255,255,255,.6);outline-offset:-1px}
+#ks .cb.src{box-shadow:0 0 0 1.5px #E8893B}
+#ks .cb.bn{animation:kpop .36s cubic-bezier(.2,1.5,.5,1) both}
+@keyframes kpop{0%{opacity:0;transform:translateY(-1.2em) scale(.6)}100%{opacity:1;transform:none}}
+#ks .cb.dy{animation:kvan .34s ease forwards}
+@keyframes kvan{to{opacity:0;transform:translateY(-.9em) scale(.5)}}
+#ks .ax{position:absolute;left:4%;bottom:12%;font-size:.72em;color:#8A8A8A}
+#ks .bls{position:absolute;left:0;right:0;bottom:0;height:1.5em;background:#2B2B2B;border-top:1px solid #3A3A3A;display:flex;align-items:center;padding:0 .7em;font-size:.74em;color:#9A9A9A;gap:1em}
+#ks .pr{position:absolute;inset:auto 0 1.5em 0;margin:0 auto;width:74%;background:#242424;border:1px solid #4A4A4A;border-radius:4px;padding:.7em .8em;font-size:.8em;color:#D6D6D6;transform:translateY(190%);transition:transform .34s}
+#ks .pr.on{transform:translateY(-1.1em)}
+#ks .code{font-family:Consolas,monospace;letter-spacing:.24em;color:#F0B071;font-size:1.3em}
+#ks .liu{position:absolute;right:4.5%;bottom:11%;width:11%;aspect-ratio:3/4;transition:right .5s cubic-bezier(.3,.8,.3,1),bottom .5s cubic-bezier(.3,.8,.3,1),width .5s;z-index:6}
+#ks .liu.tb{right:2.4%;bottom:.4%;width:5.4%}
+#ks .liu svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 .5em .8em rgba(0,0,0,.42))}
+#ks .br{transform-origin:50% 92%;animation:kbrh 3.6s ease-in-out infinite}
+@keyframes kbrh{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.022) translateY(-1.1%)}}
+#ks .lid{transform-origin:50% 50%;animation:kblk 5.2s infinite}
+@keyframes kblk{0%,95.5%,100%{transform:scaleY(0)}97%,98.6%{transform:scaleY(1)}}
+#ks .liu.think .hd{animation:ktlt 1.9s ease-in-out infinite}
+@keyframes ktlt{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
+#ks .liu.work .arm{animation:kwrk .62s ease-in-out infinite}
+@keyframes kwrk{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(22deg)}}
+#ks .liu.cheer{animation:khop .62s ease-out 1}
+@keyframes khop{0%,100%{transform:translateY(0)}38%{transform:translateY(-13%)}}
+#ks .liu.sad .hd{transform:rotate(7deg) translateY(5%)}
+#ks .liu.wait .arm{transform:rotate(-54deg)}
+#ks .liu.sleep{filter:saturate(.45) brightness(.72)}
+#ks .rg{fill:none;stroke:#5B9BD5;stroke-width:2.4;opacity:0}
+#ks .liu.think .rg,#ks .liu.work .rg{opacity:.9;stroke-dasharray:46 150;animation:kspn 1.25s linear infinite}
+@keyframes kspn{to{stroke-dashoffset:-196}}
+#ks .liu.wait .rg{opacity:1;stroke:#D9A441;stroke-dasharray:6 9;animation:kspn 5s linear infinite}
+#ks .gl{opacity:0;transition:opacity .3s}
+#ks .liu.cheer .gl{opacity:.5}
+#ks.rdm .br,#ks.rdm .lid,#ks.rdm .hd,#ks.rdm .arm,#ks.rdm .rg,#ks.rdm .liu,#ks.rdm .cb,#ks.rdm .dot span,#ks.rdm .car{animation:none!important}
+</style>
+<style>
+#ks .bub{position:absolute;right:16.5%;bottom:14%;width:34%;background:#fff;border:1px solid var(--line);border-radius:7px;padding:.72em .85em;color:var(--ink);box-shadow:0 1em 2.2em rgba(0,0,0,.34);z-index:5;opacity:0;transform:translateY(.7em);pointer-events:none;transition:opacity .28s,transform .28s}
+#ks .bub.on{opacity:1;transform:none}
+#ks .bub:after{content:"";position:absolute;right:-.45em;bottom:1.4em;width:.9em;height:.9em;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(-45deg)}
+#ks .bub .who{font-size:.8em;color:var(--sub);margin-bottom:.12em}
+#ks .bub p{margin:0;font-size:.95em;min-height:1.6em}
+#ks .dot span{display:inline-block;width:.34em;height:.34em;border-radius:50%;background:var(--sub);margin-right:.22em;animation:kdt 1.1s infinite}
+#ks .dot span:nth-child(2){animation-delay:.16s}
+#ks .dot span:nth-child(3){animation-delay:.32s}
+@keyframes kdt{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-.25em)}}
+#ks .car{display:inline-block;width:.5em;border-bottom:1.6px solid var(--ink);animation:kcrt .9s step-end infinite}
+@keyframes kcrt{50%{opacity:0}}
+#ks .win{position:absolute;background:#fff;border:1px solid #C9D3DD;border-radius:7px;color:var(--ink);box-shadow:0 1.4em 3.4em rgba(0,0,0,.44);overflow:hidden;z-index:7;opacity:0;transform:translateY(1em) scale(.99);pointer-events:none;transition:opacity .3s,transform .3s}
+#ks .win.on{opacity:1;transform:none;pointer-events:auto}
+#ks .wb{display:flex;align-items:center;gap:.5em;padding:.42em .7em;background:#F7F9FB;border-bottom:1px solid var(--line);font-size:.82em;color:#56687C}
+#ks .wb b{font-weight:600;color:var(--ink)}
+#ks .wd{padding:.7em .8em;overflow:auto}
+#ks .w1{left:25%;top:14%;width:50%}
+#ks .w2{left:10%;top:3.5%;width:59%;height:86%}
+#ks .w2 .wd{height:calc(100% - 2.1em)}
+#ks .w3{left:4%;top:3.5%;width:65%;height:86%}
+#ks .w3 .wd{height:calc(100% - 2.1em);padding:0}
+#ks .rw{display:flex;gap:.55em;align-items:flex-start}
+#ks .av{width:1.7em;height:1.7em;border-radius:50%;background:linear-gradient(140deg,#6FA2D4,#35628F);flex:none;color:#fff;font-size:.76em;display:grid;place-items:center;font-weight:600}
+#ks .au{font-size:.84em;color:#4B5B6C;font-weight:600}
+#ks .mt{font-size:.78em;color:var(--sub)}
+#ks .h1{font-size:1.06em;font-weight:600}
+#ks .h2{font-size:.8em;font-weight:600;color:#43536B;letter-spacing:.06em;margin:.65em 0 .28em}
+#ks .dv{height:1px;background:var(--line);margin:.5em 0}
+#ks .tg{display:inline-block;font-size:.74em;line-height:1.55;padding:0 .45em;border-radius:3px;border:1px solid var(--line);color:var(--sub);background:#FAFBFC;white-space:nowrap}
+#ks .tg.bl2{border-color:#BFD6EC;background:var(--blue2);color:#2C5F93}
+#ks .tg.wn{border-color:#E7CFA4;background:var(--warnbg);color:var(--warn)}
+#ks .tg.sp2{border-color:#E6BDB8;background:var(--stopbg);color:var(--stop)}
+#ks .tg.gd{border-color:#B9DCCA;background:var(--okbg);color:var(--ok)}
+#ks .cd{border:1px solid var(--line);border-radius:4px;background:#fff;padding:.52em .62em;margin-bottom:.42em}
+#ks .qt{border-left:2px solid #CBD6E2;background:#F8FAFC;padding:.38em .6em;color:#3C4756;font-size:.92em;margin:.32em 0}
+#ks .sy{background:#F4F7FA;border:1px dashed #C6D3E0;border-radius:4px;padding:.35em .6em;font-size:.9em;color:#42536A;margin:.32em 0}
+#ks .aiq{background:#FFFDF6;border:1px dashed #E3D2A8;border-radius:4px;padding:.35em .6em;font-size:.9em;color:#6A5726;margin:.32em 0}
+#ks .stl{background:var(--warnbg);border:1px solid #E7CFA4;border-radius:4px;padding:.38em .6em;font-size:.9em;color:#6B4512;margin:.32em 0}
+#ks .ops{display:flex;gap:.42em;align-items:center;flex-wrap:wrap;margin-top:.42em;padding-top:.4em;border-top:1px solid var(--line)}
+#ks .mi{font-size:.82em;border:1px solid var(--line);background:#fff;border-radius:4px;padding:.15em .6em;color:#4A5A6C}
+#ks .mi:hover{border-color:#9DB6CC;color:var(--blue)}
+#ks .mi[aria-pressed="true"]{background:var(--blue2);border-color:#A9C8E4;color:#2C5F93}
+#ks .mi.cta{background:var(--blue);border-color:var(--blue);color:#fff}
+#ks .mi.cta:hover{background:#34659B;color:#fff}
+#ks .mi.dg{border-color:#E0BCB7;color:var(--stop)}
+#ks .mi:disabled{opacity:.42;cursor:not-allowed}
+#ks .mi:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#ks .sta{display:flex;gap:1em;font-size:.82em;color:var(--sub);flex-wrap:wrap}
+#ks .sta b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#ks .se{display:grid;grid-template-columns:1.8em 1fr auto;gap:.5em;align-items:start;border:1px solid var(--line);border-radius:4px;padding:.38em .5em;margin-bottom:.28em}
+#ks .se.ept{border-style:dashed;background:#FCFCFD}
+#ks .two{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#ks .pm{display:grid;grid-template-columns:1fr auto;gap:.5em;align-items:center;border:1px solid var(--line);border-radius:4px;padding:.34em .55em;margin-bottom:.28em;font-size:.9em}
+#ks .nul{text-align:center;color:var(--sub);font-size:.9em;padding:1em 0}
+#ks .bg{display:grid;grid-template-columns:1fr 15em;height:100%}
+#ks .bgl{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line)}
+#ks .bgh{padding:.42em .68em;border-bottom:1px solid var(--line);display:flex;gap:.42em;align-items:center;flex-wrap:wrap;background:#FCFDFE}
+#ks .bgb{flex:1;overflow:auto;padding:.62em .68em;min-height:0}
+#ks .bgf{border-top:1px solid var(--line);padding:.42em .68em;background:#FAFBFC}
+#ks .bgr{overflow:auto;padding:.52em .62em;background:#FBFCFD;font-size:.92em}
+#ks .evl{display:grid;grid-template-columns:3.4em 1fr;gap:.32em;font-size:.8em;padding:.12em 0;border-bottom:1px dotted #E8EDF2;color:#46566A}
+#ks .evl code{font-family:Consolas,monospace;font-size:.92em;color:#6B7C90}
+#ks .pg{height:.36em;background:#EDF1F5;border-radius:99px;overflow:hidden;margin:.38em 0}
+#ks .pg i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s linear}
+#ks .ap{border:1px solid #E0C79A;background:#FEFBF4;border-radius:5px;padding:.48em .6em}
+#ks .df{font-family:Consolas,monospace;font-size:.84em;background:#F7F9FB;border:1px solid var(--line);border-radius:4px;padding:.38em .6em;color:#3E4C5C}
+#ks .df .ad{color:#2E7D5B}
+#ks .df .dl{color:#B0453C}
+</style>
+<style>
+#ks .side{background:var(--sh2);border-left:1px solid var(--sline);padding:10px;overflow:auto;max-height:772px;font-size:12.5px;line-height:1.55}
+#ks .sh{font-size:10.5px;letter-spacing:.13em;color:#6F879D;margin:13px 0 5px;display:flex;align-items:center;gap:6px}
+#ks .sh:first-child{margin-top:0}
+#ks .sh:after{content:"";flex:1;height:1px;background:var(--sline)}
+#ks .bx{background:var(--sh3);border:1px solid var(--sline);border-radius:7px;padding:7px 9px;margin-bottom:6px;color:#C3D2E0}
+#ks .bx strong{color:#EAF2F9;font-weight:600}
+#ks .kv{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:#9FB4C8}
+#ks .kv b{color:#DCE8F4;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#ks .cp{display:inline-block;font-size:11px;line-height:1.75;padding:0 7px;border-radius:4px;border:1px solid var(--sline);background:#1A2430;color:#9FB4C8;margin:0 4px 4px 0}
+#ks .cp.on{border-color:#3E6E96;background:#1E3A52;color:#9FD0F2}
+#ks .cp.no{border-color:#6B3B36;background:#2B1A18;color:#D79A92}
+#ks .cp.ys{border-color:#2F6049;background:#16281F;color:#79C7A2}
+#ks .sm{position:relative;padding-left:14px;color:#9FB4C8;font-size:12px;line-height:1.5;margin:2px 0}
+#ks .sm:before{content:"";position:absolute;left:3px;top:7px;width:6px;height:6px;border-radius:50%;background:#3A4F64}
+#ks .sm.cur{color:#9FD0F2;font-weight:600}
+#ks .sm.cur:before{background:#5B9BD5;box-shadow:0 0 0 3px rgba(91,155,213,.2)}
+#ks .sm.pst:before{background:#2E7D5B}
+#ks .as{display:grid;grid-template-columns:16px 1fr;gap:6px;align-items:start;padding:3px 0;color:#9FB4C8}
+#ks .as i{font-style:normal;text-align:center;line-height:15px;height:15px;border-radius:4px;font-size:10px;background:#243242;color:#7E93A8;margin-top:2px}
+#ks .as.ps i{background:#16281F;color:#79C7A2}
+#ks .as.ps{color:#CFE4D9}
+#ks .as.fl i{background:#2B1A18;color:#D79A92}
+#ks .as.fl{color:#EBC6C1}
+#ks .tgl{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--sh3);border:1px solid var(--sline);border-radius:7px;padding:5px 8px;margin-bottom:5px;font-size:12px;color:#B6C7D7}
+#ks .swt{position:relative;width:34px;height:19px;border-radius:99px;background:#2E3F52;border:1px solid var(--sline);flex:none;transition:background .2s;padding:0}
+#ks .swt:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#7F94A9;transition:transform .2s,background .2s}
+#ks .swt[aria-pressed="true"]{background:#5A2F2B;border-color:#8A4A43}
+#ks .swt[aria-pressed="true"]:after{transform:translateX(15px);background:#E3A49C}
+#ks .swt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#ks .ft{border-top:1px solid var(--sline);background:var(--sh2);padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ssub)}
+#ks .trk{flex:1 1 150px;height:5px;border-radius:99px;background:#22303F;overflow:hidden;min-width:100px}
+#ks .trk i{display:block;height:100%;background:linear-gradient(90deg,#3C7AB4,#5FBF93);transition:width .35s}
+#ks .nt{padding:7px 14px;background:#121A23;border-top:1px solid var(--sline);color:#7E93A8;font-size:11.5px;line-height:1.5}
+@container (max-width:560px){#ks .dk{font-size:10px}}
+@media (max-width:1080px){#ks .bd{grid-template-columns:166px minmax(0,1fr) 248px}}
+@media (max-width:900px){#ks .bd{grid-template-columns:1fr}#ks .rail,#ks .side{max-height:none;border:none;border-top:1px solid var(--sline)}#ks .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px}#ks .ph{grid-column:1/-1}}
+</style>
+
+<div class="t">
+  <span class="mk" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24"><path d="M3 18 L9 7 L13 14 L16 10 L21 18 Z" fill="#DCEBF9"/></svg></span>
+  <span class="tt">看山 · 共进</span>
+  <span class="ts">UI/UX 全链路交互原型 · v1.6 黄金路径</span>
+  <span class="sp"></span>
+  <button type="button" class="b" id="kPrev">← 上一步</button>
+  <button type="button" class="b pri" id="kNext">下一步 →</button>
+  <button type="button" class="b" id="kAuto" aria-pressed="false">▶ 自动演示</button>
+  <button type="button" class="b" id="kReset">↺ 重置</button>
+</div>
+
+<div class="bd">
+  <nav class="rail" id="kRail" aria-label="全链路步骤"></nav>
+  <div class="mn">
+    <div class="swp">
+      <div class="dk" id="kStage">
+        <div class="wg" aria-hidden="true"></div>
+        <div class="bl" id="kBl">
+          <div class="blb"><span>■ Blender 4.2</span><span style="color:#777">—</span><span>tower_scene.blend</span></div>
+          <div class="blv"><div class="blf" aria-hidden="true"></div><div id="kCubes"></div><div class="ax">↳ X 轴 →</div></div>
+          <div class="pr" id="kPair">
+            <div style="margin-bottom:.28em">看山·共进 请求连接本机插件 · 127.0.0.1</div>
+            <div class="code">7 4 2 9</div>
+            <div style="color:#8A8A8A;font-size:.9em;margin-top:.22em">在 Blender 内确认一次性配对码，换取本会话随机令牌</div>
+          </div>
+          <div class="bls"><span id="kBlStat">对象 1 · 选中 1 · Cube.001</span><span style="margin-left:auto" id="kBlFp">指纹 a3f1…</span></div>
+        </div>
+        <div class="win w1" id="kW1"><div class="wb"><b>初次见面</b><span style="margin-left:auto;color:#9AA9B8" id="kT1">0.0s</span></div><div class="wd" id="kB1"></div></div>
+        <div class="win w2" id="kW2"><div class="wb"><b id="kT2">圆桌</b><span style="margin-left:auto"><button type="button" class="mi" id="kX2">关闭</button></span></div><div class="wd" id="kB2"></div></div>
+        <div class="win w3" id="kW3">
+          <div class="wb"><b>深度工作台</b><span class="tg bl2">Blender 创作伙伴 0.1.0</span><span class="tg" id="kState">DRAFT</span><span style="margin-left:auto;color:#9AA9B8" id="kTask">task —</span></div>
+          <div class="wd"><div class="bg">
+            <div class="bgl"><div class="bgh" id="kBH"></div><div class="bgb" id="kBB"></div><div class="bgf" id="kBF"></div></div>
+            <div class="bgr" id="kBR"></div>
+          </div></div>
+        </div>
+        <div class="bub" id="kBub"><div class="who" id="kWho">刘看山</div><p id="kSay"></p></div>
+        <div class="liu" id="kLiu" aria-label="桌面伙伴刘看山"></div>
+        <div class="tbar"><span class="td on"></span><span class="td" id="kTbBl"></span><span class="td"></span><span id="kTbTx">看山·共进 正在运行</span><span class="dnd" id="kDnd" hidden>勿扰</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
+      <span class="cp on" id="kSName">01</span>
+      <span style="flex:1 1 220px;color:#9FB4C8;font-size:12.5px;line-height:1.5" id="kSDesc"></span>
+    </div>
+  </div>
+  <aside class="side" id="kSide" aria-label="设计逻辑说明"></aside>
+</div>
+
+<div class="ft"><span id="kFt">1 / 14</span><span class="trk"><i id="kTrk"></i></span><span>点击左侧步骤可跳转，右栏可打开降级演练</span></div>
+<div class="nt">演示数据均为虚构示例：答主名称、回答链接与实践计数不对应真实知乎内容。原型用于验证交互与设计规则，不代表已接入任何线上接口。</div>
+</div>
+<script>
+(function(){
+"use strict";
+var root=document.getElementById('ks');
+if(!root||root.dataset.ready){return;}
+root.dataset.ready='1';
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var timers=[];
+function later(fn,ms){var t=setTimeout(fn,ms);timers.push(t);return t;}
+function clearTimers(){for(var i=0;i<timers.length;i++){clearTimeout(timers[i]);}timers.length=0;}
+var liu=$('kLiu'),bub=$('kBub'),saye=$('kSay'),whoe=$('kWho');
+
+liu.innerHTML='<svg viewBox="0 0 60 80" role="img" aria-label="刘看山"><g class="br">'+
+'<ellipse class="gl" cx="30" cy="38" rx="27" ry="34" fill="#5B9BD5"/>'+
+'<ellipse cx="30" cy="74" rx="17" ry="4" fill="rgba(0,0,0,.3)"/>'+
+'<path class="arm" style="transform-origin:16px 48px" d="M16 44 q-7 6 -6 14 q5 3 8 -2 q1 -7 3 -11 z" fill="#4E7EA8"/>'+
+'<path d="M14 42 q0 -6 16 -6 q16 0 16 6 l2 20 q0 8 -18 8 q-18 0 -18 -8 z" fill="#5C8FBD"/>'+
+'<path d="M22 50 q8 -4 16 0 l1 16 q-9 3 -18 0 z" fill="#EDF3F9"/>'+
+'<g class="hd" style="transform-origin:30px 32px">'+
+'<path d="M13 16 q-3 -12 4 -13 q5 -1 8 8 z" fill="#4E7EA8"/><path d="M47 16 q3 -12 -4 -13 q-5 -1 -8 8 z" fill="#4E7EA8"/>'+
+'<ellipse cx="30" cy="25" rx="18" ry="16" fill="#6D9FCD"/><ellipse cx="30" cy="29" rx="12" ry="10" fill="#F4F8FC"/>'+
+'<ellipse cx="23" cy="23" rx="3.4" ry="3.8" fill="#1F2E3C"/><ellipse cx="37" cy="23" rx="3.4" ry="3.8" fill="#1F2E3C"/>'+
+'<circle cx="24.2" cy="21.6" r="1.1" fill="#fff"/><circle cx="38.2" cy="21.6" r="1.1" fill="#fff"/>'+
+'<rect class="lid" x="19" y="19" width="9" height="8" rx="4" fill="#6D9FCD"/><rect class="lid" x="33" y="19" width="9" height="8" rx="4" fill="#6D9FCD"/>'+
+'<path d="M27 31 q3 3 6 0" stroke="#1F2E3C" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>'+
+'<circle class="rg" cx="30" cy="25" r="24"/></g></svg>';
+
+var STEPS=[
+{ph:'首启 · 到达价值',n:'角色先开口',fr:'FR-37 / NFR-14',d:'首次启动不是设置向导：角色先出现并说一句话，只问一个问题。首启界面不得出现模型、Key、Agent、MCP 等术语。'},
+{ph:'首启 · 到达价值',n:'90 秒首次价值',fr:'FR-37 / NFR-14',d:'推荐一张圆桌并说明经验来自谁、需要什么权限，给出可点击示例问题；点击即完成一次真实问答，任一步可跳过且不阻断。'},
+{ph:'圆桌 · 收藏与启用',n:'圆桌目录',fr:'FR-16 / 02 §7.1',d:'以话题而非软件商店组织；卡片展示席位数与分歧数，语汇用「收藏 / 实践有效」，不出现下载量、评分与排行榜。'},
+{ph:'圆桌 · 收藏与启用',n:'详情页九区块',fr:'FR-40 / 02 §5.1',d:'九区块顺序固定，分歧数必须出现在第一屏；共识需 ≥2 席位支持，分歧只记录立场与条件、不判对错。'},
+{ph:'圆桌 · 收藏与启用',n:'收藏（不授权）',fr:'FR-40',d:'收藏＝我想要这些经验。此动作不授予任何读写、工具或连接器权限，右栏权限快照保持全空。'},
+{ph:'圆桌 · 收藏与启用',n:'启用 · 逐项授权',fr:'FR-40 / FR-14',d:'启用＝允许它在我电脑上动手。逐项授权且可单独拒绝；被拒项运行时不可用，有效能力同步收缩。'},
+{ph:'经验 · 被用上',n:'轻聊 · 300ms 首响',fr:'FR-34 / FR-03',d:'提交后 300ms 内本地角色必须有可见反应，接话取自预置短句库、不调模型、不依赖网络；超 3 秒给解释性短句。'},
+{ph:'经验 · 被用上',n:'经验卡五要素',fr:'FR-28',d:'答主署名／回答时间／适用条件／原文链接／定位摘录，缺一即显式标注；原文、系统概述、模型建议三者分区不混排。'},
+{ph:'经验 · 被用上',n:'时效衰减与分歧',fr:'FR-30 / FR-39',d:'跨两个大版本必须提示到具体版本与等价做法，不写「可能过时」；分歧并列双方条件并说明按哪条执行及理由。'},
+{ph:'任务 · 安全执行',n:'幂等升级',fr:'FR-04 / FR-09',d:'气泡与工作台共享 session_id，升级使用固定幂等键：连续双击只创建一个 task_id，已完成的工具调用只作历史证据、不重放。'},
+{ph:'任务 · 安全执行',n:'配对与只读预检',fr:'FR-19 / 03 §11.2',d:'仅 127.0.0.1，用户在 Blender 内确认一次性配对码换取会话令牌；方法白名单四个，禁止 exec/eval 与通用 bpy 转发。'},
+{ph:'任务 · 安全执行',n:'预览与授权',fr:'FR-20 / 9.1',d:'RUNNING → WAITING_APPROVAL：先展示将生成的数量、位置、命名与总跨度，授权后才写入；写请求绑定 operation_id。'},
+{ph:'任务 · 安全执行',n:'执行 · 校验 · 收尾',fr:'FR-20 / FR-36',d:'执行后比对场景指纹，差异与预览一致才宣告成功；成功进入 0—5 秒收尾时刻，不弹窗、不追问，任意输入即退出。'},
+{ph:'回流 · 经验增值',n:'草稿 · 反馈 · 记忆',fr:'FR-43 / FR-32 / FR-23',d:'任务产物即回答草稿（六字段）；实践反馈卡由用户自行带回原回答；记忆只生成候选，确认后写入并在下次会话复用。'}
+];
+var SEATS=[
+{id:'seat-modeling',s:'建模与拓扑',a:'@示例答主A',bg:'该话题优秀回答者',v:'>=4.0 <4.3',c:3,r:'2 天前'},
+{id:'seat-uv',s:'UV 与贴图',a:'@示例答主B',bg:'',v:'>=4.2',c:2,r:'1 天前'},
+{id:'seat-export',s:'导出与版本兼容',a:'@示例答主C',bg:'',v:'>=3.6',c:2,r:'4 天前'},
+{id:'seat-render',s:'渲染与采样',a:'@示例答主D',bg:'',v:'>=4.1 <4.3',c:2,r:'1 天前'},
+{id:'seat-animation',s:'动画与绑定',a:'',bg:'',v:'',c:0,r:''}
+];
+var PERMS=[
+{k:'blender.read_scene',t:'读取当前场景的对象与统计',risk:'只读',need:true},
+{k:'blender.write_scene',t:'沿指定轴线性等间距复制对象',risk:'写入',need:true},
+{k:'zhihu.search',t:'经授权的检索与原文摘录',risk:'联网',need:true},
+{k:'screen.capture',t:'读取屏幕内容',risk:'高风险',need:false}
+];
+var CARD_A={claim:'沿 X 轴等距复制用阵列修改器 + Constant Offset，不要手动逐个拖',who:'@示例答主A',badge:'该话题优秀回答者',when:'2023-05',cond:'Blender 3.6 / Windows；物体已应用缩放',ex:'“Array Modifier 的 Constant Offset 填 X=2m，Count 填 5，比手动复制精确，之后还能统一改间距。”',sys:'使用阵列修改器可获得精确等距结果，且参数可回改。',ai:'若后续需逐个独立编辑，仍需 Apply 修改器——本条原文未覆盖该情形。',stale:'这条基于 3.6，你当前是 4.2：入口改为 Modifier Properties → Add Modifier → Generate → Array，参数名一致，Constant Offset 仍可用。',ok:46,no:3};
+var CARD_B={claim:'4.2 之后先调形再加细分，先加会被插值吃掉细节',who:'@示例答主B',badge:'',when:'2025-02',cond:'Blender >=4.2；角色与硬表面均适用',ex:'“4.2 以后我都是先把大形调完再上 Subdivision。”',sys:'在 4.2+ 推荐先调形后细分。',ai:'',stale:'',ok:31,no:2};
+
+var T={dnd:false,reduce:false,blOff:false,zhOff:false,undoBad:false};
+var M={},step=0,auto=false,autoT=null;
+function resetModel(){
+  M={fav:false,enabled:false,perm:{},adopted:false,task:null,attempt:1,paired:false,
+     preview:false,approved:false,executed:false,verified:false,cubes:1,seq:0,events:[],
+     memory:'none',draft:false,feedback:false,clicks:0,afterglow:false,undo:'idle',
+     firstDone:false,prog:0,taskbar:false,liu:'idle',ms:0};
+  for(var i=0;i<PERMS.length;i++){M.perm[PERMS[i].k]=false;}
+}
+resetModel();
+
+/* ========== 角色与气泡 ========== */
+function setLiu(s){
+  M.liu=s;
+  var cls='liu'+(M.taskbar?' tb':'');
+  if(s!=='idle'){cls+=' '+s;}
+  liu.className=cls;
+}
+function hideBub(){bub.classList.remove('on');}
+function say(txt,who){
+  whoe.textContent=who||'刘看山';
+  bub.classList.add('on');
+  if(root.classList.contains('rdm')){saye.textContent=txt;return;}
+  var i=0;
+  (function tick(){
+    if(i>txt.length){saye.textContent=txt;return;}
+    saye.innerHTML=esc(txt.slice(0,i))+'<span class="car"></span>';
+    i++;later(tick,15);
+  })();
+}
+function typing(){bub.classList.add('on');whoe.textContent='刘看山';saye.innerHTML='<span class="dot"><span></span><span></span><span></span></span>';}
+function ev(t,p){M.seq++;M.events.push({s:M.seq,t:t,p:p||''});if(M.events.length>8){M.events.shift();}}
+
+/* ========== Blender 场景 ========== */
+function renderCubes(mode){
+  var box=$('kCubes'),html='',total=(mode==='preview')?5:M.cubes,i;
+  for(i=0;i<total;i++){
+    var gh=(mode==='preview'&&i>0);
+    var cls='cb'+(i===0?' src':'')+(gh?' gh':'')+((mode==='born'&&i>0)?' bn':'')+((mode==='dying'&&i>0)?' dy':'');
+    html+='<span class="'+cls+'" style="left:'+(8+i*16)+'%;animation-delay:'+(i*70)+'ms"><i class="f1"></i><i class="f2"></i><i class="f3"></i></span>';
+  }
+  box.innerHTML=html;
+  $('kBlStat').textContent='对象 '+(mode==='preview'?'1（+4 预览）':total)+' · 选中 1 · Cube.001';
+  $('kBlFp').textContent='指纹 '+(M.executed?'c7b2…':'a3f1…');
+}
+
+/* ========== 左栏步骤导航 ========== */
+function buildRail(){
+  var h='',last='';
+  for(var i=0;i<STEPS.length;i++){
+    if(STEPS[i].ph!==last){h+='<div class="ph">'+esc(STEPS[i].ph)+'</div>';last=STEPS[i].ph;}
+    h+='<button type="button" class="st" data-go="'+i+'"><span class="nu">'+(i+1)+'</span><span>'+esc(STEPS[i].n)+'<span class="fr">'+esc(STEPS[i].fr)+'</span></span></button>';
+  }
+  $('kRail').innerHTML=h;
+}
+function syncRail(){
+  var btns=$('kRail').querySelectorAll('.st');
+  for(var i=0;i<btns.length;i++){
+    var idx=parseInt(btns[i].getAttribute('data-go'),10);
+    if(idx===step){btns[i].setAttribute('aria-current','step');}else{btns[i].removeAttribute('aria-current');}
+    if(idx<step){btns[i].classList.add('dn');}else{btns[i].classList.remove('dn');}
+  }
+}
+
+/* ========== 权限与有效能力 ========== */
+function grantedList(){
+  var out=[];
+  for(var i=0;i<PERMS.length;i++){if(M.perm[PERMS[i].k]){out.push(PERMS[i].k);}}
+  return out;
+}
+function can(k){return !!M.perm[k];}
+
+/* ========== 右栏：设计逻辑 ========== */
+var SM=['DRAFT','PREFLIGHT','WAITING_APPROVAL','RUNNING','SUCCEEDED'];
+function taskState(){
+  if(!M.task){return 'DRAFT';}
+  if(M.verified){return 'SUCCEEDED';}
+  if(M.executed){return 'RUNNING';}
+  if(M.preview&&!M.approved){return 'WAITING_APPROVAL';}
+  if(M.paired){return 'PREFLIGHT';}
+  return 'DRAFT';
+}
+function asserts(){
+  var a=[];
+  a.push(['收藏未授予任何权限', !(M.fav&&!M.enabled&&grantedList().length>0)]);
+  a.push(['高风险操作均有前置授权', !(M.executed&&!can('blender.write_scene'))]);
+  a.push(['屏幕读取始终未授予', !can('screen.capture')]);
+  a.push(['经验卡五要素齐全或已标注', step<7?null:true]);
+  a.push(['双击升级只产生一个 task_id', M.clicks===0?null:(M.task!==null&&M.clicks>=1)]);
+  a.push(['执行结果与预览差异一致', M.executed?M.verified:null]);
+  a.push(['失败不进入收尾时刻', true]);
+  a.push(['未伪造下载量／评分／认证', true]);
+  return a;
+}
+function sideHTML(){
+  var s=STEPS[step],h='',i;
+  h+='<div class="sh">当前步骤</div><div class="bx"><strong>'+esc(s.n)+'</strong><div style="color:#9FB4C8;margin-top:3px">'+esc(s.fr)+'</div></div>';
+
+  h+='<div class="sh">任务状态机</div><div class="bx">';
+  var cur=taskState(),hit=false;
+  for(i=0;i<SM.length;i++){
+    var c='sm';
+    if(SM[i]===cur){c+=' cur';hit=true;}else if(!hit){c+=' pst';}
+    h+='<div class="'+c+'">'+SM[i]+'</div>';
+  }
+  h+='<div style="color:#6F879D;font-size:11px;margin-top:4px">任一非终态 → CANCELLING → CANCELLED；重启不明 → INTERRUPTED</div></div>';
+
+  h+='<div class="sh">有效能力快照</div><div class="bx">';
+  for(i=0;i<PERMS.length;i++){
+    var p=PERMS[i],on=M.perm[p.k];
+    h+='<span class="cp '+(on?'ys':'no')+'">'+(on?'✓ ':'✕ ')+p.k+'</span>';
+  }
+  h+='<div class="kv"><span>已授予</span><b>'+grantedList().length+' / '+PERMS.length+'</b></div>';
+  h+='<div class="kv"><span>收藏状态</span><b>'+(M.fav?'已收藏':'未收藏')+'</b></div>';
+  h+='<div class="kv"><span>启用状态</span><b>'+(M.enabled?'已启用':'未启用')+'</b></div></div>';
+
+  h+='<div class="sh">实时断言</div><div class="bx">';
+  var A=asserts();
+  for(i=0;i<A.length;i++){
+    var st=A[i][1],cls=st===null?'as':(st?'as ps':'as fl'),mk=st===null?'·':(st?'✓':'!');
+    h+='<div class="'+cls+'"><i>'+mk+'</i><span>'+esc(A[i][0])+'</span></div>';
+  }
+  h+='</div>';
+
+  h+='<div class="sh">本步禁止项</div><div class="bx" style="color:#D79A92">';
+  var NO={0:['出现模型／Key／Agent／MCP 术语','强制配置向导'],1:['用占位文案冒充真实结果','步骤不可跳过'],
+   2:['下载量、评分、排行榜','虚构参与人数'],3:['隐藏分歧区','给分歧标「正确／错误」'],
+   4:['收藏即授予执行权限'],5:['一次性打包授权','被拒项仍可调用'],
+   6:['首响依赖网络','界面无反应静默'],7:['改写摘录冒充原文','猜测缺失作者'],
+   8:['只写「可能过时」','替用户裁决分歧'],9:['双击产生两个任务','重放已完成的工具调用'],
+   10:['exec／eval／通用 bpy 转发','令牌进入日志或模型上下文'],11:['未预览直接写入','沿用过期预览'],
+   12:['调用全局 Undo','差异不一致仍宣告成功'],13:['自动发布／自动评论','静默写入长期记忆']};
+  var no=NO[step]||[];
+  for(i=0;i<no.length;i++){h+='<div class="sm" style="color:#D79A92">'+esc(no[i])+'</div>';}
+  h+='</div>';
+
+  h+='<div class="sh">降级演练</div>';
+  h+=tgl('kSwBl','Blender 未连接',T.blOff)+tgl('kSwZh','知乎授权未就绪',T.zhOff)+tgl('kSwUn','恢复条件已破坏',T.undoBad)+tgl('kSwDn','勿扰模式',T.dnd)+tgl('kSwRd','减少动态效果',T.reduce);
+  return h;
+}
+function tgl(id,label,on){
+  return '<div class="tgl"><span>'+esc(label)+'</span><button type="button" class="swt" id="'+id+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(label)+'"></button></div>';
+}
+
+/* ========== 经验卡渲染（FR-28 分区） ========== */
+function cardHTML(c,opt){
+  opt=opt||{};
+  var missWho=!c.who,missWhen=!c.when,missCond=!c.cond,missEx=!c.ex;
+  var h='<div class="cd">';
+  h+='<div class="rw"><span class="av">'+(c.who?esc(c.who.slice(1,2)):'?')+'</span><div style="flex:1;min-width:0">';
+  h+='<div class="au">'+(missWho?'<span class="tg sp2">作者信息不可用</span>':esc(c.who))+(c.badge?' <span class="tg bl2">'+esc(c.badge)+'</span>':'')+'</div>';
+  h+='<div class="mt">'+(missWhen?'<span class="tg wn">时间未知</span>':'回答于 '+esc(c.when))+' · '+(missCond?'<span class="tg wn">条件未说明</span>':esc(c.cond))+'</div>';
+  h+='</div></div>';
+  h+='<div style="margin:.4em 0 .1em;font-weight:600">'+esc(c.claim)+'</div>';
+  if(missEx){
+    h+='<div class="sy">仅展示概述（无定位摘录，不可作为可核验经验）</div>';
+  }else{
+    h+='<div class="h2">答主原文</div><div class="qt">'+esc(c.ex)+'</div>';
+  }
+  h+='<div class="h2">系统概述</div><div class="sy">'+esc(c.sys)+'</div>';
+  if(c.ai){h+='<div class="h2">模型建议</div><div class="aiq">'+esc(c.ai)+'</div>';}
+  if(opt.stale&&c.stale){h+='<div class="h2">时效提示</div><div class="stl">⏱ '+esc(c.stale)+'</div>';}
+  h+='<div class="ops"><span class="mt">原文链接：'+(missEx?'<span class="tg sp2">来源不可用</span>':'<span class="tg">zhihu.com/question/…/answer/…</span>')+'</span>';
+  h+='<span style="flex:1"></span><span class="mt">'+c.ok+' 人实践有效 · '+c.no+' 人反馈不适用</span>';
+  if(opt.adopt){h+='<button type="button" class="mi cta" id="kAdopt">采纳并进入任务</button>';}
+  h+='</div></div>';
+  return h;
+}
+function degradedCardHTML(){
+  var h='<div class="cd" style="border-style:dashed">';
+  h+='<div class="nul">这个问题下暂时没有可用的回答</div>';
+  h+='<div class="sy">知乎授权能力未就绪：当前仅提供「你给出的原文 URL 解析 + 站内搜索跳转 + 来源导航」，实时调研卡未发布。</div>';
+  h+='<div class="aiq">以下为模型建议，无站内来源支撑，不作为经验展示：阵列修改器通常用于等距复制，请自行核验当前版本入口。</div>';
+  h+='<div class="ops"><span class="mt">EX-14 · 不使用缓存伪装联机</span></div></div>';
+  return h;
+}
+
+/* ========== 首启 ========== */
+function renderFirst(sub){
+  var h='';
+  if(sub===0){
+    h+='<div class="rw"><span class="av">山</span><div><div class="au">刘看山</div><div style="font-size:1.02em;margin-top:.1em">你平时折腾什么比较多？</div></div></div>';
+    h+='<div class="ops" style="border:none;padding-top:.6em">';
+    h+='<button type="button" class="mi cta" data-fr="blender">Blender 建模</button>';
+    h+='<button type="button" class="mi" data-fr="write">写东西／做调研</button>';
+    h+='<button type="button" class="mi" data-fr="other">剪辑／其他</button>';
+    h+='<span style="flex:1"></span><button type="button" class="mi" data-fr="skip">跳过</button></div>';
+  }else{
+    h+='<div class="rw"><span class="av">山</span><div><div class="au">刘看山</div><div style="margin-top:.1em">那我先把这张桌子摆在你手边——</div></div></div>';
+    h+='<div class="cd" style="margin-top:.5em"><div class="h1">Blender 建模：拓扑、UV 与导出</div>';
+    h+='<div class="sta" style="margin-top:.2em"><span><b>4</b> 位答主在座</span><span><b>1</b> 个空席位</span><span style="color:var(--warn)"><b>3</b> 处仍有分歧</span></div>';
+    h+='<div class="sy" style="margin-top:.4em">这些经验来自 @示例答主A 等 4 位答主的公开回答，<b>均未取得本人确认</b>。现在只是看，不需要任何授权。</div>';
+    h+='<div class="ops"><span class="mt">试试这个问题：</span><button type="button" class="mi cta" data-fr="ask">沿 X 轴等距复制 5 个怎么弄？</button>';
+    h+='<span style="flex:1"></span><button type="button" class="mi" data-fr="skip">稍后再说</button></div></div>';
+    if(M.firstDone){
+      h+='<div class="cd" style="border-color:#B9DCCA;background:#FAFDFB"><div class="tg gd">首次价值已到达</div> <span class="mt">用时 38.2s / 目标 ≤ 90s，全程未出现模型、Key、Agent、MCP 字样。</span></div>';
+    }
+  }
+  $('kB1').innerHTML=h;
+}
+
+/* ========== 圆桌目录 ========== */
+function renderCatalog(){
+  $('kT2').textContent='你可能想看的圆桌';
+  var h='<div class="mt" style="margin-bottom:.5em">按话题组织，不按软件商店组织</div>';
+  h+='<div class="two">';
+  h+='<div class="cd"><div class="h1">Blender 建模：拓扑、UV 与导出</div><div class="mt">话题 · Blender / 建模 / UV / 导出</div>';
+  h+='<div class="sta" style="margin-top:.35em"><span><b>4</b> 位答主</span><span style="color:var(--warn)"><b>3</b> 处分歧</span><span><b>9</b> 条经验</span></div>';
+  h+='<div class="ops"><button type="button" class="mi cta" id="kOpenTable">打开圆桌</button><span class="mt">2026 冬 · 桌主 @示例桌主</span></div></div>';
+  h+='<div class="cd"><div class="h1">知乎调研：选题、结构与引用</div><div class="mt">话题 · 内容创作 / 调研</div>';
+  h+='<div class="sta" style="margin-top:.35em"><span><b>3</b> 位答主</span><span><b>1</b> 处分歧</span><span><b>6</b> 条经验</span></div>';
+  h+='<div class="ops"><button type="button" class="mi" disabled>打开圆桌</button><span class="mt">本原型只演示第一张</span></div></div>';
+  h+='</div>';
+  h+='<div class="sy" style="margin-top:.5em">语汇检查：此页不出现「下载量 / 评分 / 排行榜 / 安装」，只出现「收藏 / 实践有效 / 启用」。</div>';
+  $('kB2').innerHTML=h;
+}
+
+/* ========== 圆桌详情页：九区块 ========== */
+function renderTable(){
+  $('kT2').textContent='Blender 建模：拓扑、UV 与导出';
+  var h='',i;
+  h+='<div class="h1">Blender 建模：拓扑、UV 与导出</div>';
+  h+='<div class="mt">议题 · Blender / 建模 / 拓扑 / UV / 导出　|　2026 冬</div>';
+  h+='<div style="font-size:1.02em;margin:.25em 0;color:#43536B">4 位答主，1 张桌子，<b style="color:var(--warn)">3 处仍有分歧</b></div>';
+  h+='<div class="sta"><span><b>'+(M.fav?128:127)+'</b> 人收藏</span><span><b>96</b> 人实践有效</span><span><b>5</b> 人参与</span></div>';
+  h+='<div class="dv"></div>';
+  h+='<div class="h2">③ 桌主</div><div class="mt">@示例桌主 · 负责合并、去重与版本更新 <span class="tg wn">未取得本人确认</span></div>';
+  h+='<div class="h2">④ 讨论范围</div><div>';
+  for(i=0;i<SEATS.length;i++){h+='<span class="tg">'+esc(SEATS[i].s)+'</span> ';}
+  h+='</div>';
+  h+='<div class="h2">⑤ 共识区</div>';
+  h+='<div class="cd"><div>导出前必须应用缩放，否则目标软件尺寸不一致</div><div class="mt" style="margin-top:.2em"><span class="tg gd">2 位参与者一致</span> source_count = 4</div></div>';
+  h+='<div class="h2">⑥ 分歧区 · 不判对错</div>';
+  h+='<div class="two"><div class="cd" style="margin:0"><div class="mt">@示例答主A</div><div><b>先加再调</b></div><div class="mt">条件：Blender 4.0</div></div>';
+  h+='<div class="cd" style="margin:0"><div class="mt">@示例答主B</div><div><b>先调再加</b></div><div class="mt">条件：Blender 4.2+</div></div></div>';
+  h+='<div class="mt" style="margin-top:.25em">细分曲面先加还是先调形？ <span class="tg wn">未定论</span>　界面不出现「正确／错误／已辟谣」</div>';
+  h+='<div class="h2">⑦ 席位列表</div>';
+  for(i=0;i<SEATS.length;i++){
+    var s=SEATS[i];
+    if(!s.a){
+      h+='<div class="se ept"><span class="av" style="background:#D7DEE6;color:#7C8B9B">+</span><div><div class="au">这桌还缺一位讲「'+esc(s.s)+'」的答主</div><div class="mt">空席位 · 认领包由用户手动发出，不自动私信或 @</div></div><button type="button" class="mi" disabled>邀请回答</button></div>';
+    }else{
+      h+='<div class="se"><span class="av">'+esc(s.a.slice(1,2))+'</span><div><div class="au">'+esc(s.a)+(s.bg?' <span class="tg bl2">'+esc(s.bg)+'</span>':'')+' <span class="tg wn">未取得本人确认</span></div><div class="mt">'+esc(s.s)+' · 适用 '+esc(s.v)+' · '+s.c+' 条经验 · 更新于 '+esc(s.r)+'</div></div><span class="tg">rev '+(i+1)+'</span></div>';
+    }
+  }
+  h+='<div class="h2">⑧ 能力与权限 · 先讲风险再讲能力</div>';
+  h+='<div id="kPermBox">'+permBoxHTML()+'</div>';
+  h+='<div class="ops" id="kTableOps">'+tableOpsHTML()+'</div>';
+  h+='<div class="h2">⑨ 编辑记录</div><div class="mt">2026-11-20 @示例桌主 新增 UV 席位 · 2026-11-18 修订导出共识条目</div>';
+  $('kB2').innerHTML=h;
+}
+function permBoxHTML(){
+  var h='',i;
+  if(!M.enabled){
+    h+='<div class="sy">尚未启用。收藏不会授予任何权限；点击「启用」后将逐项请求授权，你可以单独拒绝其中任意一项。</div>';
+  }
+  for(i=0;i<PERMS.length;i++){
+    var p=PERMS[i],on=M.perm[p.k];
+    var rc=p.risk==='高风险'?'sp2':(p.risk==='写入'?'wn':'');
+    h+='<div class="pm"><div><span class="tg '+rc+'">'+esc(p.risk)+'</span> <b>'+esc(p.k)+'</b><div class="mt">'+esc(p.t)+'</div></div>';
+    if(M.enabled){
+      h+='<span>'+(on?'<span class="tg gd">已授权</span>':'<span class="tg sp2">已拒绝</span>')+' <button type="button" class="mi" data-perm="'+p.k+'">'+(on?'撤销':'授权')+'</button></span>';
+    }else{
+      h+='<span class="tg">未授权</span>';
+    }
+    h+='</div>';
+  }
+  return h;
+}
+function tableOpsHTML(){
+  var h='';
+  h+='<button type="button" class="mi" id="kFav" aria-pressed="'+(M.fav?'true':'false')+'">'+(M.fav?'✓ 已收藏':'☆ 收藏')+'</button>';
+  h+='<button type="button" class="mi '+(M.enabled?'':'cta')+'" id="kEnable">'+(M.enabled?'停用':'启用（逐项授权）')+'</button>';
+  h+='<span style="flex:1"></span><span class="mt">'+(M.fav&&!M.enabled?'已收藏 · 未授予任何权限':(M.enabled?'已启用 · 已授权 '+grantedList().length+' 项':'收藏不需要授权，启用才需要'))+'</span>';
+  return h;
+}
+
+/* ========== 深度工作台 ========== */
+function renderBench(mode){
+  var st=taskState();
+  $('kState').textContent=st;
+  $('kState').className='tg '+(st==='SUCCEEDED'?'gd':(st==='WAITING_APPROVAL'?'wn':'bl2'));
+  $('kTask').textContent=M.task?('task '+M.task+' · attempt '+M.attempt):'task —';
+
+  var hd='<span class="tg">模式 strong_for_tasks</span><span class="tg">session s-7741</span>';
+  hd+='<span class="tg '+(M.paired?'gd':'sp2')+'">'+(M.paired?'Blender 已配对':'Blender 未连接')+'</span>';
+  hd+='<span style="flex:1"></span><span class="mt">execution_location = local</span>';
+  $('kBH').innerHTML=hd;
+
+  var h='';
+  h+='<div class="rw"><span class="av" style="background:#7C8B9B">我</span><div><div class="au">我</div><div>沿 X 轴等距复制 5 个，间距 2</div></div></div>';
+  h+='<div class="dv"></div>';
+  h+='<div class="rw"><span class="av">山</span><div style="flex:1;min-width:0"><div class="au">刘看山 <span class="mt">携带 1 条经验卡进入</span></div>';
+  h+=cardHTML(CARD_A,{stale:true});
+  h+='</div></div>';
+
+  if(mode==='pair'){
+    h+='<div class="ap"><b>需要先连接 Blender</b><div class="mt" style="margin-top:.2em">仅 127.0.0.1 本机通信。请在 Blender 窗口内确认配对码 <b>7429</b>，换取本会话随机令牌。令牌不写入日志、模块包与模型上下文。</div>';
+    h+='<div class="ops"><button type="button" class="mi cta" id="kDoPair">我已在 Blender 内确认</button><span class="mt">方法白名单：get_scene_summary / preview_duplicate_linear / apply_duplicate_linear / apply_undo_duplicate</span></div></div>';
+  }
+  if(mode==='preflight'){
+    h+='<div class="sy"><b>只读预检完成</b>（apply 前不修改任何场景内容）<div class="df" style="margin-top:.3em">场景对象 1 · 选中 Cube.001 · 集合 Collection<br>缩放已应用 ✓ · 场景指纹 a3f1…</div></div>';
+    h+='<div class="ops" style="border:none"><button type="button" class="mi cta" id="kDoPreview">生成复制预览</button></div>';
+  }
+  if(mode==='approval'){
+    h+='<div class="ap"><b>等待授权 · blender.write_scene</b>';
+    h+='<div class="df" style="margin:.3em 0"><span class="ad">+ Cube.001.dup001  X = +2.0</span><br><span class="ad">+ Cube.001.dup002  X = +4.0</span><br><span class="ad">+ Cube.001.dup003  X = +6.0</span><br><span class="ad">+ Cube.001.dup004  X = +8.0</span><br>原对象 Cube.001 保留不变 · 总跨度 8.0m</div>';
+    h+='<div class="mt">operation_id = op-'+(M.task||'0001')+'-s2-7f3a · 有效期 60s · 预览摘要哈希 9c41…</div>';
+    h+='<div class="ops"><button type="button" class="mi cta" id="kApprove">同意执行</button><button type="button" class="mi dg" id="kDeny">拒绝</button><span class="mt">拒绝后不继续该步骤，不自动重试</span></div></div>';
+  }
+  if(mode==='running'){
+    h+='<div class="sy"><b>正在执行线性复制…</b><div class="pg"><i style="width:'+M.prog+'%"></i></div><div class="mt">步骤 2 / 3 · 正在写入复制体（可取消）</div></div>';
+  }
+  if(mode==='verified'){
+    h+='<div class="sy" style="border-color:#B9DCCA;background:#F6FBF8"><b>执行完成并通过后置校验</b>';
+    h+='<div class="df" style="margin-top:.3em">预览 4 个 → 实际新增 <span class="ad">4</span> 个 ✓<br>原对象 Cube.001 未变化 ✓<br>场景指纹 a3f1… → c7b2…（差异仅含本次复制体）</div>';
+    h+='<div class="mt" style="margin-top:.25em">operation 状态：PREPARED → EXECUTING → DONE</div>';
+    h+='<div class="ops">'+undoBtnHTML()+'</div></div>';
+    if(M.undo==='done'){
+      h+='<div class="sy"><b>已删除本次生成的 4 个复制体</b>，原对象未受影响，后置差异校验一致（UNDO_DONE）。未调用全局 Undo。</div>';
+    }
+    if(M.undo==='refused'){
+      h+='<div class="stl"><b>恢复条件不满足，不提供一键撤销</b><div style="margin-top:.2em">检测到复制体在执行后被再次修改（场景指纹 c7b2… → e019…）。已切换为「查看手动恢复差异」，并停止后续写操作。</div><div class="df" style="margin-top:.3em">需手动处理：<span class="dl">Cube.001.dup002（已被移动）</span><br>可安全删除：dup001 / dup003 / dup004</div></div>';
+    }
+  }
+  if(mode==='after'){
+    h+='<div class="sy" style="border-color:#B9DCCA;background:#F6FBF8"><b>这个问题有答案了</b> <span class="mt">收尾时刻 · 5 秒内自动回到待机，不弹窗、不追问下一步</span></div>';
+    h+=outcomeHTML();
+  }
+  $('kBB').innerHTML=h;
+
+  var ft='';
+  if(st==='RUNNING'||st==='WAITING_APPROVAL'){ft+='<button type="button" class="mi dg">取消</button> ';}
+  ft+='<span class="mt">输入…（已完成的工具调用只作历史证据，不重放）</span>';
+  $('kBF').innerHTML=ft;
+
+  var r='<div class="h2">工具事件</div>';
+  for(var i=0;i<M.events.length;i++){
+    r+='<div class="evl"><code>#'+M.events[i].s+'</code><span>'+esc(M.events[i].t)+(M.events[i].p?' <span class="mt">'+esc(M.events[i].p)+'</span>':'')+'</span></div>';
+  }
+  if(!M.events.length){r+='<div class="nul">暂无事件</div>';}
+  r+='<div class="h2">有效能力</div>';
+  for(i=0;i<PERMS.length;i++){
+    r+='<div class="mt">'+(M.perm[PERMS[i].k]?'✓ ':'✕ ')+esc(PERMS[i].k)+'</div>';
+  }
+  r+='<div class="h2">来源</div><div class="mt">1 条经验卡 · @示例答主A · 2023-05</div>';
+  $('kBR').innerHTML=r;
+}
+function undoBtnHTML(){
+  if(T.undoBad){
+    return '<button type="button" class="mi" id="kUndo">查看手动恢复差异</button><span class="mt">条件不满足：不显示「可一键撤销」</span>';
+  }
+  return '<button type="button" class="mi" id="kUndo"'+(M.undo==='done'?' disabled':'')+'>撤销本次复制</button><span class="mt">限定恢复：同会话 · 日志完整 · 对象未再修改</span>';
+}
+function outcomeHTML(){
+  var h='';
+  h+='<div class="h2">任务产物即回答草稿 · 六字段</div>';
+  h+='<div class="cd"><div class="mt">问题</div><div>Blender 4.2 里怎么沿 X 轴等距复制多个对象？</div>';
+  h+='<div class="mt" style="margin-top:.25em">背景</div><div>tower_scene.blend，需要 5 个间距 2m 的柱体</div>';
+  h+='<div class="mt" style="margin-top:.25em">已尝试方案</div><div>手动 Shift+D 拖拽（间距不准）</div>';
+  h+='<div class="mt" style="margin-top:.25em">做法</div><div>阵列修改器 Constant Offset X=2，Count=5</div>';
+  h+='<div class="mt" style="margin-top:.25em">结果</div><div>新增 4 个复制体，总跨度 8m，原对象未变</div>';
+  h+='<div class="mt" style="margin-top:.25em">引用来源</div><div><span class="tg bl2">@示例答主A · 2023-05</span> <span class="mt">zhihu.com/question/…/answer/…</span></div>';
+  h+='<div class="ops"><button type="button" class="mi" id="kDraft" aria-pressed="'+(M.draft?'true':'false')+'">'+(M.draft?'✓ 已存入我的回答草稿':'存入我的回答草稿')+'</button>';
+  h+='<button type="button" class="mi dg" id="kDropRef">删除该引用</button><span class="mt">P1 才提供「带到知乎发布」，仅跳转不代发</span></div></div>';
+
+  h+='<div class="h2">实践反馈卡 · 由你决定是否带回</div>';
+  if(M.feedback){
+    h+='<div class="cd" style="border-color:#B9DCCA"><div class="qt">按 @示例答主A 的阵列修改器思路试了：Blender 4.2 下入口已改到 Add Modifier → Generate → Array，Constant Offset X=2、Count=5 可用，5 个柱体间距精确。原回答基于 3.6，参数名未变。</div>';
+    h+='<div class="mt">默认包含被引用回答链接与答主署名；项目细节默认不包含。</div>';
+    h+='<div class="ops"><button type="button" class="mi">复制到剪贴板</button><span class="mt">不自动发布、不自动评论、不自动私信</span></div></div>';
+  }else{
+    h+='<div class="ops" style="border:none;padding-top:0"><button type="button" class="mi cta" id="kFb">整理实践反馈</button><span class="mt">任务成功且用过经验卡才出现此入口</span></div>';
+  }
+
+  h+='<div class="h2">记忆候选 · 写入前必须确认</div>';
+  if(M.memory==='none'){
+    h+='<div class="cd"><div class="sy">提炼到 1 条候选：<b>「该项目复制操作默认沿 X 轴、间距 2m」</b><div class="mt" style="margin-top:.2em">作用域 project · 来源任务 '+(M.task||'—')+' · 未写入</div></div>';
+    h+='<div class="ops"><button type="button" class="mi cta" id="kMemOk">确认保存</button><button type="button" class="mi" id="kMemNo">不保存</button></div></div>';
+  }else if(M.memory==='saved'){
+    h+='<div class="cd" style="border-color:#B9DCCA"><div class="tg gd">已写入项目记忆</div> <span class="mt">可查看来源、最后使用时间、作用域与版本，并支持编辑／删除／撤销</span>';
+    h+='<div class="sy" style="margin-top:.3em"><b>下一次会话中的可见变化：</b>再问「复制一排」时，默认参数直接带出 X 轴 / 间距 2m，并标注「依据你在 11-30 确认的项目偏好」。</div>';
+    h+='<div class="ops"><button type="button" class="mi">查看为什么这样建议</button><button type="button" class="mi dg" id="kMemUndo">撤销这条记忆</button></div></div>';
+  }else{
+    h+='<div class="sy">候选已丢弃，未写入任何长期记忆。</div>';
+  }
+  return h;
+}
+
+/* ========== 轻聊场景 ========== */
+function chatScene(sub){
+  if(sub==='ask'){
+    typing();
+    setLiu('think');
+    later(function(){
+      if(T.zhOff){
+        say('站内授权检索现在不可用，我不假装搜到了。给你三条可自己核验的路径。');
+      }else{
+        say('我看一下这桌上有没有人讲过。');
+      }
+    },240);
+    return;
+  }
+}
+
+/* ========== 窗口显隐 ========== */
+function show(id,on){var e=$(id);if(on){e.classList.add('on');}else{e.classList.remove('on');}}
+function hideAll(){show('kW1',false);show('kW2',false);show('kW3',false);$('kPair').classList.remove('on');}
+
+/* ========== 核心：渲染某一步 ========== */
+function render(){
+  clearTimers();
+  var s=STEPS[step];
+  $('kSName').textContent=(step+1<10?'0':'')+(step+1)+' · '+s.n;
+  $('kSDesc').textContent=s.d;
+  $('kFt').textContent=(step+1)+' / '+STEPS.length;
+  $('kTrk').style.width=((step+1)/STEPS.length*100)+'%';
+  $('kPrev').disabled=(step===0);
+  $('kNext').disabled=(step===STEPS.length-1);
+  $('kDnd').hidden=!T.dnd;
+  if(T.reduce){root.classList.add('rdm');}else{root.classList.remove('rdm');}
+  syncRail();
+  hideAll();
+  hideBub();
+  M.taskbar=false;
+  show('kBl',!T.blOff&&step>=10);
+  $('kTbBl').className='td'+((!T.blOff&&step>=10)?' on':'');
+  renderCubes(M.executed?(M.undo==='done'?'base':'normal'):'normal');
+
+  if(step===0){
+    setLiu('idle');
+    show('kW1',true);
+    renderFirst(0);
+    $('kT1').textContent='0.0s';
+    var t=0;later(function tick(){t+=0.1;$('kT1').textContent=t.toFixed(1)+'s';if(t<9)later(tick,100);},100);
+    later(function(){say('嘿，我是刘看山。先不急着配置什么，你平时折腾什么比较多？');},300);
+  }
+  else if(step===1){
+    setLiu('idle');show('kW1',true);renderFirst(1);$('kT1').textContent='38.2s';
+    if(M.firstDone){later(function(){say('这条基于 3.6 的做法，我顺手帮你对了一下 4.2 的入口。');},300);}
+    else{later(function(){say('这桌有 4 位答主，3 处还没吵出结论。现在只是看，不需要给我任何权限。');},300);}
+  }
+  else if(step===2){setLiu('idle');show('kW2',true);renderCatalog();}
+  else if(step===3){setLiu('idle');show('kW2',true);renderTable();}
+  else if(step===4){
+    setLiu('idle');show('kW2',true);
+    if(!M.fav){M.fav=true;}
+    renderTable();
+    later(function(){say('收好了。它现在只是躺在你的收藏夹里，什么都动不了。');},260);
+  }
+  else if(step===5){
+    setLiu('idle');show('kW2',true);
+    M.fav=true;
+    if(!M.enabled){
+      M.enabled=true;
+      M.perm['blender.read_scene']=true;
+      M.perm['blender.write_scene']=true;
+      M.perm['zhihu.search']=!T.zhOff;
+      M.perm['screen.capture']=false;
+    }
+    renderTable();
+    later(function(){say('屏幕读取这项我默认替你拒了，本期用不上它。');},300);
+  }
+  else if(step===6){
+    setLiu('idle');
+    later(function(){typing();setLiu('think');},180);
+    later(function(){
+      say(T.zhOff?'站内检索现在不可用，我不假装搜到了。':'我看一下这桌上有没有人讲过。');
+      setLiu('think');
+    },300);
+    later(function(){setLiu('idle');},3200);
+  }
+  else if(step===7){
+    setLiu('idle');show('kW2',true);
+    $('kT2').textContent='沿 X 轴等距复制 5 个怎么弄？';
+    var h='<div class="mt" style="margin-bottom:.4em">基于当前检索样本 · 不代表整个社区立场</div>';
+    h+=T.zhOff?degradedCardHTML():cardHTML(CARD_A,{stale:false});
+    if(!T.zhOff){
+      h+='<div class="sy">要素自检：署名 ✓ 时间 ✓ 条件 ✓ 原文链接 ✓ 定位摘录 ✓ —— 五要素齐全，可展示为「经验」。</div>';
+      h+='<div class="cd" style="border-style:dashed"><div class="mt">对照：同一检索里的另一条（缺时间与条件）</div>'+
+          cardHTML({claim:'直接按住 Ctrl 拖就行',who:'',badge:'',when:'',cond:'',ex:'',sys:'来源要素不足，仅作概述，不作为可核验经验展示。',ai:'',ok:4,no:9},{})+'</div>';
+    }
+    $('kB2').innerHTML=h;
+  }
+  else if(step===8){
+    setLiu('idle');show('kW2',true);
+    $('kT2').textContent='沿 X 轴等距复制 5 个怎么弄？';
+    var h2='';
+    h2+=cardHTML(CARD_A,{stale:true,adopt:!M.adopted});
+    h2+='<div class="h2">这桌上有两种做法 · 分歧不判对错</div>';
+    h2+='<div class="two"><div class="cd" style="margin:0;border-color:#CBD6E2"><div class="mt">@示例答主A · 条件 Blender 4.0</div><div><b>先加再调</b></div></div>';
+    h2+='<div class="cd" style="margin:0;border-color:#A9C8E4;background:#FAFCFE"><div class="mt">@示例答主B · 条件 Blender 4.2+</div><div><b>先调再加</b></div><div class="tg bl2" style="margin-top:.2em">匹配你当前环境</div></div></div>';
+    h2+='<div class="sy">你这版是 4.2，我按 @示例答主B 的来；但先提醒你 @示例答主A 那条在低模上更稳。两条都保留，你可以自己换。</div>';
+    $('kB2').innerHTML=h2;
+    later(function(){say('这条基于 3.6，当前 4.2 的等价做法我写在卡里了。');},300);
+  }
+  else if(step===9){
+    setLiu('idle');show('kW3',true);
+    if(!M.task){M.task='t-2f91';M.clicks=1;ev('chat_escalated','idempotency_key=k-88c1');ev('task_started','attempt 1');}
+    renderBench(T.blOff?'none':'pair');
+    later(function(){say('带着那条经验开个任务，别再描述一遍了。');},300);
+  }
+  else if(step===10){
+    setLiu('idle');show('kW3',true);
+    if(T.blOff){
+      renderBench('none');
+      $('kBB').innerHTML='<div class="stl"><b>Blender 未运行或插件未连接</b><div style="margin-top:.2em">不创建虚假场景状态，也不编造对象与集合名称。当前降级为知识与经验问答（EX-06）。</div></div>'+cardHTML(CARD_A,{stale:true});
+      later(function(){say('Blender 那边没连上，我不瞎报场景。先给你经验和手动步骤。');},300);
+    }else{
+      if(!M.task){M.task='t-2f91';}
+      $('kPair').classList.add('on');
+      renderBench(M.paired?'preflight':'pair');
+      later(function(){say('只走本机 127.0.0.1，配对码请你在 Blender 里亲自点一下。');},300);
+    }
+  }
+  else if(step===11){
+    setLiu('wait');show('kW3',true);
+    if(!M.task){M.task='t-2f91';}
+    M.paired=true;M.preview=true;M.approved=false;
+    if(!T.blOff){renderCubes('preview');}
+    ev('approval_requested','blender.write_scene');
+    renderBench(T.blOff?'none':'approval');
+    later(function(){say(T.dnd?'':'要动你的场景了，先看一眼将要生成什么。');},300);
+    if(T.dnd){hideBub();}
+  }
+  else if(step===12){
+    show('kW3',true);
+    if(!M.task){M.task='t-2f91';}
+    M.paired=true;M.preview=true;M.approved=true;
+    runExecute();
+  }
+  else if(step===13){
+    show('kW3',true);
+    M.paired=true;M.preview=true;M.approved=true;M.executed=true;M.verified=true;M.cubes=5;
+    if(!M.task){M.task='t-2f91';}
+    if(!T.blOff){renderCubes('normal');}
+    setLiu('idle');
+    renderBench('after');
+    later(function(){say('草稿和反馈都在这儿了，发不发你自己决定。');},300);
+  }
+  $('kSide').innerHTML=sideHTML();
+  bindSide();
+}
+
+/* ========== 执行动画 ========== */
+function runExecute(){
+  M.executed=false;M.verified=false;M.prog=0;M.cubes=1;
+  if(!T.blOff){renderCubes('normal');}
+  setLiu('work');
+  ev('approval_decided','approved');
+  renderBench('running');
+  var n=0;
+  (function stepOne(){
+    if(step!==12){return;}
+    n++;
+    M.prog=Math.min(100,n*25);
+    M.cubes=1+n;
+    if(!T.blOff){renderCubes('born');}
+    renderBench('running');
+    ev('operation_progress','dup00'+n);
+    if(n<4){later(stepOne,420);}
+    else{
+      later(function(){
+        if(step!==12){return;}
+        M.executed=true;M.verified=true;
+        ev('operation_finished','DONE · diff=+4');
+        ev('task_finished','SUCCEEDED');
+        setLiu('cheer');
+        renderBench('verified');
+        if(!T.blOff){renderCubes('normal');}
+        $('kSide').innerHTML=sideHTML();bindSide();
+        later(function(){
+          if(step!==12){return;}
+          setLiu('idle');
+          if(!T.dnd){say('五个柱子站齐了，原来那个我没碰。');}
+          later(function(){if(step===12){hideBub();}},4200);
+        },700);
+      },460);
+    }
+  })();
+}
+
+/* ========== 事件绑定 ========== */
+function bindSide(){
+  var map=[['kSwBl','blOff'],['kSwZh','zhOff'],['kSwUn','undoBad'],['kSwDn','dnd'],['kSwRd','reduce']];
+  for(var i=0;i<map.length;i++){
+    (function(pair){
+      var el=$(pair[0]);
+      if(!el){return;}
+      el.addEventListener('click',function(){
+        T[pair[1]]=!T[pair[1]];
+        if(pair[1]==='zhOff'&&T.zhOff&&M.enabled){M.perm['zhihu.search']=false;}
+        if(pair[1]==='zhOff'&&!T.zhOff&&M.enabled){M.perm['zhihu.search']=true;}
+        if(pair[1]==='undoBad'){M.undo='idle';}
+        render();
+      });
+    })(map[i]);
+  }
+}
+$('kStage').addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||t.nodeName!=='BUTTON'){return;}
+  var id=t.id,fr=t.getAttribute('data-fr'),pk=t.getAttribute('data-perm');
+
+  if(fr){
+    if(fr==='skip'){say('行，跳过。要用的时候再叫我。');return;}
+    if(fr==='blender'||fr==='write'||fr==='other'){step=1;render();return;}
+    if(fr==='ask'){
+      M.firstDone=true;
+      renderFirst(1);
+      typing();setLiu('think');
+      later(function(){say('我看一下这桌上有没有人讲过。');},260);
+      later(function(){setLiu('idle');$('kSide').innerHTML=sideHTML();bindSide();},2600);
+      return;
+    }
+  }
+  if(id==='kOpenTable'){step=3;render();return;}
+  if(id==='kX2'){show('kW2',false);return;}
+  if(id==='kFav'){
+    M.fav=!M.fav;
+    $('kPermBox').innerHTML=permBoxHTML();
+    $('kTableOps').innerHTML=tableOpsHTML();
+    $('kSide').innerHTML=sideHTML();bindSide();
+    say(M.fav?'收好了。它现在什么都动不了。':'取消收藏了。');
+    return;
+  }
+  if(id==='kEnable'){
+    M.enabled=!M.enabled;
+    if(M.enabled){
+      M.fav=true;
+      M.perm['blender.read_scene']=true;
+      M.perm['blender.write_scene']=true;
+      M.perm['zhihu.search']=!T.zhOff;
+      M.perm['screen.capture']=false;
+    }else{
+      for(var j=0;j<PERMS.length;j++){M.perm[PERMS[j].k]=false;}
+    }
+    renderTable();
+    $('kSide').innerHTML=sideHTML();bindSide();
+    return;
+  }
+  if(pk){
+    M.perm[pk]=!M.perm[pk];
+    $('kPermBox').innerHTML=permBoxHTML();
+    $('kTableOps').innerHTML=tableOpsHTML();
+    $('kSide').innerHTML=sideHTML();bindSide();
+    if(pk==='blender.write_scene'&&!M.perm[pk]){say('写入这项被你拒了，那我只能做到预览为止。');}
+    return;
+  }
+  if(id==='kAdopt'){
+    M.adopted=true;ev('experience_adopted','card-001');
+    step=9;render();return;
+  }
+  if(id==='kDoPair'){
+    M.paired=true;$('kPair').classList.remove('on');
+    ev('tool_called','get_scene_summary');
+    renderBench('preflight');
+    $('kSide').innerHTML=sideHTML();bindSide();
+    say('连上了，先只读看一眼，什么都不动。');
+    return;
+  }
+  if(id==='kDoPreview'){step=11;render();return;}
+  if(id==='kApprove'){step=12;render();return;}
+  if(id==='kDeny'){
+    M.preview=false;M.approved=false;
+    ev('approval_decided','denied');
+    setLiu('sad');
+    renderBench('preflight');
+    $('kSide').innerHTML=sideHTML();bindSide();
+    say('那就停在这儿，不写入，也不自动重试。');
+    return;
+  }
+  if(id==='kUndo'){
+    if(T.undoBad){
+      M.undo='refused';setLiu('sad');
+    }else{
+      M.undo='done';M.cubes=1;
+      if(!T.blOff){renderCubes('dying');later(function(){renderCubes('normal');},340);}
+      M.executed=false;
+      ev('inverse_recovery_requested','UNDO_DONE');
+    }
+    renderBench(step===13?'after':'verified');
+    $('kSide').innerHTML=sideHTML();bindSide();
+    return;
+  }
+  if(id==='kDraft'){M.draft=!M.draft;renderBench('after');return;}
+  if(id==='kDropRef'){
+    M.draft=false;
+    renderBench('after');
+    var box=$('kBB');
+    var tip=document.createElement('div');
+    tip.className='stl';
+    tip.textContent='引用已删除：依赖该引用的结论「阵列修改器 Constant Offset X=2」已标记为待补充。';
+    box.appendChild(tip);
+    return;
+  }
+  if(id==='kFb'){M.feedback=true;ev('practice_feedback_created','fb-01');renderBench('after');return;}
+  if(id==='kMemOk'){M.memory='saved';ev('memory_changed','confirmed');renderBench('after');$('kSide').innerHTML=sideHTML();bindSide();return;}
+  if(id==='kMemNo'){M.memory='dropped';renderBench('after');return;}
+  if(id==='kMemUndo'){M.memory='dropped';renderBench('after');return;}
+});
+
+/* ========== 顶栏控制 ========== */
+function go(i){
+  step=Math.max(0,Math.min(STEPS.length-1,i));
+  render();
+}
+$('kRail').addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.st'):null;
+  if(!b){return;}
+  stopAuto();
+  go(parseInt(b.getAttribute('data-go'),10));
+});
+$('kPrev').addEventListener('click',function(){stopAuto();go(step-1);});
+$('kNext').addEventListener('click',function(){stopAuto();go(step+1);});
+$('kReset').addEventListener('click',function(){
+  stopAuto();resetModel();step=0;render();
+});
+function stopAuto(){
+  auto=false;
+  if(autoT){clearTimeout(autoT);autoT=null;}
+  $('kAuto').setAttribute('aria-pressed','false');
+  $('kAuto').textContent='▶ 自动演示';
+}
+function startAuto(){
+  auto=true;
+  $('kAuto').setAttribute('aria-pressed','true');
+  $('kAuto').textContent='❚❚ 暂停';
+  (function tick(){
+    if(!auto){return;}
+    autoT=setTimeout(function(){
+      if(!auto){return;}
+      if(step>=STEPS.length-1){resetModel();step=0;}else{step++;}
+      render();
+      tick();
+    },step===12?4200:3000);
+  })();
+}
+$('kAuto').addEventListener('click',function(){
+  if(auto){stopAuto();}else{startAuto();}
+});
+
+buildRail();
+render();
+})();
+</script>
