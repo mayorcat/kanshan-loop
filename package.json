@@ -9,10 +9,12 @@
     "lint": "eslint .",
     "test": "vitest run",
     "sdd": "python scripts/sdd_check.py",
+    "test:prototype": "node scripts/prototype_check.mjs",
     "gate": "pnpm typecheck && pnpm lint && pnpm test && pnpm sdd"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
+    "@playwright/test": "^1.65.1",
     "eslint": "^9.15.0",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.15.0",

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>看山·共进 — 把知乎经验用进工作</title>
+<style>
+:root {
+  --paper: #f5f4ef;
+  --sheet: #fdfcf8;
+  --surface: #f8f7f2;
+  --ink: #24251f;
+  --muted: #65685f;
+  --faint: #686d63;
+  --line: #dedfd6;
+  --line-strong: #bfc3b8;
+  --blue: #075fb8;
+  --blue-hover: #064f99;
+  --blue-soft: #eaf2f9;
+  --amber: #795014;
+  --amber-soft: #f7efdf;
+  --green: #236344;
+  --green-soft: #eaf2e9;
+  --red: #a13d34;
+  --white: #fffefa;
+  --serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", SimSun, Georgia, serif;
+  --sans: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px;
+  --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+  --text-xs: .75rem; --text-sm: .8125rem; --text-body: .9375rem;
+  --text-md: 1rem; --text-lg: 1.125rem; --text-h2: 1.375rem; --text-h1: 2.25rem;
+  --radius-sm: 5px; --radius-md: 9px; --radius-lg: 14px;
+  --shadow: 0 12px 40px rgba(40, 43, 30, .06);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --fast: 160ms;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: var(--text-body)/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+p, h1, h2, h3, h4 { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+::selection { background: #cfe1ef; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.skip { position: fixed; top: -80px; left: var(--s4); z-index: 600; padding: var(--s3); background: var(--blue); color: var(--white); }
+.skip:focus { top: var(--s4); }
+.icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.shell { height: 100dvh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
+.rail { min-height: 0; padding: var(--s6) var(--s4) var(--s4); border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--paper); }
+.brand { display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s2) var(--s6); }
+.brand img { width: 42px; height: 42px; object-fit: contain; }
+.brand-name { font: 700 1.15rem/1.3 var(--serif); letter-spacing: .05em; }
+.brand-sub { display: block; margin-top: var(--s1); color: var(--muted); font: .625rem/1.3 var(--mono); letter-spacing: .14em; }
+.ask { border: 1px solid var(--ink); border-radius: var(--radius-sm); background: var(--ink); color: var(--white); display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 44px; width: 100%; font-weight: 600; transition: background var(--fast); }
+.ask:hover { background: #3b3e32; }
+.nav { display: grid; gap: var(--s1); margin-top: var(--s6); }
+.nav-label { margin: var(--s5) var(--s3) var(--s2); font-size: var(--text-xs); color: var(--faint); }
+.nav button { position: relative; width: 100%; border: 0; border-radius: var(--radius-sm); background: none; display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: var(--s2) var(--s3); color: var(--muted); text-align: left; transition: background var(--fast), color var(--fast); }
+.nav button:hover { color: var(--ink); background: #eaeae3; }
+.nav button.on { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.nav button.on::before { content: ""; position: absolute; left: -16px; width: 3px; height: 22px; background: var(--blue); }
+.nav button .count { margin-left: auto; font: var(--text-xs) var(--mono); color: var(--faint); }
+.rail-bottom { margin-top: auto; padding-top: var(--s6); }
+.pet { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s4) var(--s2) 0; text-align: left; }
+.pet img { width: 40px; height: 40px; object-fit: contain; }
+.pet strong { display: block; font-size: var(--text-sm); }
+.pet small { display: block; font-size: var(--text-xs); color: var(--muted); }
+.main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.topbar { flex: 0 0 64px; display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s8); border-bottom: 1px solid var(--line); background: var(--sheet); }
+.location { display: flex; gap: var(--s2); align-items: center; min-width: 0; font-size: var(--text-sm); }
+.location .root { color: var(--muted); }
+.location .sep { color: var(--faint); }
+.location strong { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
+.search { min-width: 210px; min-height: 36px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); color: var(--muted); font-size: var(--text-sm); }
+.search kbd { margin-left: auto; font: .6875rem var(--mono); color: var(--faint); }
+.icon-btn { width: 36px; height: 36px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; display: grid; place-items: center; color: var(--muted); }
+.icon-btn:hover { border-color: var(--line); background: var(--surface); color: var(--ink); }
+.demo-label { font-size: var(--text-xs); color: var(--muted); border-left: 1px solid var(--line); padding-left: var(--s4); }
+.workspace { flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
+.page { display: none; min-height: 100%; }
+.page.on { display: block; animation: enter 280ms var(--ease); }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.canvas { max-width: 1300px; margin: 0 auto; padding: var(--s10) var(--s10) 80px; }
+.page-head { display: flex; gap: var(--s6); align-items: flex-start; justify-content: space-between; margin-bottom: var(--s8); }
+.eyebrow { color: var(--blue); font: 600 var(--text-xs)/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: var(--s3); }
+h1 { font: 700 var(--text-h1)/1.35 var(--serif); letter-spacing: -.015em; }
+.page-desc { max-width: 640px; margin-top: var(--s3); color: var(--muted); font-size: var(--text-md); }
+.section { margin-top: var(--s12); }
+.section-head { display: flex; align-items: baseline; gap: var(--s3); padding-bottom: var(--s3); border-bottom: 1px solid var(--ink); margin-bottom: var(--s2); }
+.section-head h2 { font-size: var(--text-md); font-weight: 650; }
+.section-head span { font-size: var(--text-xs); color: var(--muted); }
+.section-head .right { margin-left: auto; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 40px; padding: var(--s2) var(--s4); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--sheet); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; transition: background var(--fast), border-color var(--fast); }
+.btn:hover { background: var(--surface); border-color: var(--muted); }
+.btn.primary { border-color: var(--blue); background: var(--blue); color: var(--white); font-weight: 600; }
+.btn.primary:hover { background: var(--blue-hover); }
+.btn.ghost { border-color: transparent; background: none; color: var(--blue); }
+.btn.subtle { border-color: var(--line); background: var(--surface); }
+.btn.small { min-height: 34px; padding: var(--s1) var(--s3); font-size: var(--text-xs); }
+.link-btn { border: 0; background: none; color: var(--blue); padding: var(--s1) 0; font-size: var(--text-sm); text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+.actions { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s6); }
+.tag { display: inline-flex; align-items: center; gap: var(--s1); width: fit-content; padding: 2px var(--s2); border-radius: 3px; background: var(--surface); color: var(--muted); font-size: var(--text-xs); line-height: 1.6; }
+.tag.blue { background: var(--blue-soft); color: var(--blue); }
+.tag.amber { background: var(--amber-soft); color: var(--amber); }
+.tag.green { background: var(--green-soft); color: var(--green); }
+.tag.outline { border: 1px solid var(--line); background: transparent; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: var(--white); background: #53667a; font-size: var(--text-xs); font-weight: 600; }
+.avatar.orange { background: #a45f33; }
+.avatar.green { background: #4b745e; }
+.avatar.purple { background: #75617d; }
+.avatar.big { width: 56px; height: 56px; font: 700 1.375rem var(--serif); }
+.byline { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; color: var(--muted); font-size: var(--text-sm); }
+.byline strong { color: var(--ink); font-weight: 600; }
+.meta { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; color: var(--muted); font-size: var(--text-xs); }
+.dot { width: 3px; height: 3px; border-radius: 50%; background: var(--line-strong); }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s12); align-items: start; }
+.aside-block { padding-top: var(--s2); }
+.aside-block + .aside-block { border-top: 1px solid var(--line); margin-top: var(--s6); padding-top: var(--s6); }
+.aside-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s3); font-size: var(--text-sm); font-weight: 600; }
+.aside-block p { font-size: var(--text-sm); color: var(--muted); }
+.aside-block .link-btn { margin-top: var(--s2); }
+.context-list { display: grid; gap: var(--s3); }
+.context-item { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--text-sm); }
+.context-item .icon { width: 16px; height: 16px; margin-top: 4px; color: var(--muted); }
+/* 首页：工作先行 */
+.today-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, .85fr); gap: var(--s10); }
+.continue { position: relative; border-top: 3px solid var(--ink); border-bottom: 1px solid var(--line); padding: var(--s6) 0 var(--s6); }
+.continue h2 { max-width: 620px; font: 700 clamp(1.65rem, 2.6vw, 2.4rem)/1.4 var(--serif); }
+.continue .summary { margin-top: var(--s4); color: var(--muted); max-width: 640px; }
+.continue .steps-inline { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s5); font-size: var(--text-xs); color: var(--muted); flex-wrap: wrap; }
+.continue .steps-inline .done { color: var(--green); }
+.continue .steps-inline .active { color: var(--blue); font-weight: 600; }
+.continue .steps-inline .icon { width: 14px; height: 14px; }
+.today-aside { border-left: 1px solid var(--line); padding-left: var(--s6); }
+.today-aside .pet-large { width: 104px; height: 104px; object-fit: contain; margin: -12px 0 0 -12px; }
+.today-aside h3 { font: 700 var(--text-h2) var(--serif); margin-bottom: var(--s2); }
+.today-aside p { color: var(--muted); font-size: var(--text-sm); }
+.signal-list { list-style: none; padding: 0; margin: 0; }
+.signal { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: var(--s4); width: 100%; padding: var(--s5) 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
+.signal:hover .signal-title { color: var(--blue); }
+.signal-index { font: var(--text-sm) var(--mono); color: var(--faint); padding-top: 3px; }
+.signal-title { font-size: var(--text-md); font-weight: 600; transition: color var(--fast); }
+.signal-desc { margin-top: var(--s1); color: var(--muted); font-size: var(--text-sm); }
+.signal-meta { margin-top: var(--s2); }
+.signal-arrow { color: var(--faint); padding-top: var(--s1); }
+/* 发现 */
+.search-hero { display: flex; align-items: center; gap: var(--s3); border-bottom: 2px solid var(--ink); padding: 0 0 var(--s3); }
+.search-hero .icon { width: 24px; height: 24px; }
+.search-hero input { width: 100%; min-height: 48px; border: 0; outline: 0; background: none; font-size: var(--text-lg); }
+.search-hero input::placeholder { color: var(--faint); }
+.filters { display: flex; gap: var(--s2); flex-wrap: wrap; margin: var(--s5) 0; }
+.filter { min-height: 36px; border: 1px solid transparent; border-radius: 20px; background: none; padding: var(--s1) var(--s4); color: var(--muted); font-size: var(--text-sm); }
+.filter:hover { background: var(--surface); }
+.filter.on { border-color: var(--line-strong); background: var(--sheet); color: var(--ink); font-weight: 600; }
+.discover-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, .75fr); gap: var(--s10); }
+.feed-item { display: none; padding: var(--s6) 0; border-bottom: 1px solid var(--line); }
+.feed-item.on { display: block; }
+.feed-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); }
+.feed-title { border: 0; background: none; padding: 0; text-align: left; font: 700 var(--text-h2)/1.5 var(--serif); }
+.feed-title:hover { color: var(--blue); }
+.feed-desc { margin-top: var(--s2); color: var(--muted); }
+.feed-bottom { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s4); }
+.why-strip { margin-top: var(--s4); padding: var(--s3); background: var(--surface); font-size: var(--text-xs); color: var(--muted); }
+.collection { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: var(--s5) 0; text-align: left; }
+.collection:last-child { border-bottom: 1px solid var(--line); }
+.collection strong { display: block; font: 700 var(--text-lg) var(--serif); }
+.collection p { margin: var(--s2) 0; font-size: var(--text-sm); color: var(--muted); }
+.collection:hover strong { color: var(--blue); }
+/* 话题 */
+.topic-tabs { display: flex; gap: var(--s6); border-bottom: 1px solid var(--line); margin-bottom: var(--s8); overflow-x: auto; }
+.topic-tab { min-height: 44px; flex: none; border: 0; border-bottom: 2px solid transparent; background: none; padding: 0 0 var(--s3); color: var(--muted); font-size: var(--text-sm); }
+.topic-tab.on { border-bottom-color: var(--blue); color: var(--blue); font-weight: 600; }
+.topic-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s10); }
+.topic-index { border-right: 1px solid var(--line); padding-right: var(--s6); }
+.topic-index h2 { font: 700 var(--text-h2) var(--serif); }
+.topic-index p { margin-top: var(--s3); color: var(--muted); font-size: var(--text-sm); }
+.topic-index .btn { margin-top: var(--s5); }
+.topic-stats { display: flex; gap: var(--s6); margin-top: var(--s6); }
+.topic-stat strong { display: block; font: var(--text-lg) var(--mono); }
+.topic-stat span { color: var(--muted); font-size: var(--text-xs); }
+.topic-content { min-width: 0; }
+.topic-content[hidden] { display: none; }
+.subtopic { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s6); }
+.subtopic h2 { font: 700 var(--text-h2) var(--serif); }
+.subtopic p { margin-top: var(--s1); color: var(--muted); font-size: var(--text-sm); }
+.tip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4); padding: var(--s5) 0; border-top: 1px solid var(--line); }
+.tip-row:last-child { border-bottom: 1px solid var(--line); }
+.tip-row h3 { font-size: var(--text-md); line-height: 1.6; }
+.tip-row p { margin-top: var(--s2); color: var(--muted); font-size: var(--text-sm); }
+.tip-row .meta { margin-top: var(--s3); }
+kbd.key { border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 var(--s1); background: var(--sheet); font: var(--text-xs) var(--mono); }
+.empty-note { padding: var(--s6); background: var(--surface); border-left: 3px solid var(--line-strong); }
+.empty-note h3 { font: 700 var(--text-lg) var(--serif); }
+.empty-note p { margin-top: var(--s2); color: var(--muted); font-size: var(--text-sm); }
+.empty-note .meta { margin-top: var(--s4); }
+/* 圆桌 */
+.round-head { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--s10); padding-bottom: var(--s8); border-bottom: 1px solid var(--ink); }
+.round-head .byline { margin-top: var(--s4); }
+.round-aside { padding-top: var(--s2); }
+.round-aside p { color: var(--muted); font-size: var(--text-sm); }
+.round-aside .actions { margin-top: var(--s4); }
+.round-meta { display: flex; gap: var(--s6); margin-top: var(--s6); font-size: var(--text-sm); color: var(--muted); flex-wrap: wrap; }
+.round-meta strong { color: var(--ink); font-family: var(--mono); }
+.round-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--s12); margin-top: var(--s8); }
+.round-nav { position: sticky; top: var(--s6); }
+.round-nav a { display: block; padding: var(--s2) 0; color: var(--muted); font-size: var(--text-sm); }
+.round-nav a:hover { color: var(--blue); }
+.round-section { margin-bottom: var(--s12); scroll-margin-top: var(--s6); }
+.round-section h2 { font: 700 var(--text-h2) var(--serif); margin-bottom: var(--s4); }
+.consensus { padding: var(--s5); background: var(--green-soft); border-left: 3px solid var(--green); }
+.consensus h3 { font-size: var(--text-md); }
+.consensus p { margin-top: var(--s2); color: var(--green); font-size: var(--text-sm); }
+.claim { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--s4); padding: var(--s6) 0; border-top: 1px solid var(--line); }
+.claim-number { font: 700 2rem/1 var(--serif); color: #a2a498; }
+.claim h3 { font-size: var(--text-lg); }
+.claim .byline { margin-top: var(--s2); }
+.claim-quote { margin-top: var(--s4); padding-left: var(--s4); border-left: 2px solid var(--line-strong); font-family: var(--serif); font-size: var(--text-md); line-height: 1.85; }
+.claim .meta { margin-top: var(--s3); }
+.conflict { background: var(--amber-soft); padding: var(--s6); margin-top: var(--s4); }
+.conflict-head { display: flex; gap: var(--s3); align-items: center; }
+.conflict-head h3 { font-size: var(--text-md); color: var(--amber); }
+.conflict > p { margin-top: var(--s2); color: var(--amber); font-size: var(--text-sm); }
+.positions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-top: var(--s4); }
+.position { background: var(--sheet); border: 1px solid #dfd0b5; padding: var(--s4); }
+.position.selected { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.position strong { display: block; }
+.position p { margin-top: var(--s2); color: var(--muted); font-size: var(--text-sm); }
+.version-select { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s4); font-size: var(--text-sm); color: var(--amber); flex-wrap: wrap; }
+.version-select select { border: 1px solid #c6af87; background: var(--sheet); border-radius: var(--radius-sm); padding: var(--s2); min-height: 38px; }
+.seat { display: flex; gap: var(--s3); padding: var(--s4) 0; border-top: 1px solid var(--line); }
+.seat-main { flex: 1; min-width: 0; }
+.seat-main strong { font-size: var(--text-sm); }
+.seat-main p { margin-top: var(--s1); color: var(--muted); font-size: var(--text-sm); }
+.seat .meta { margin-top: var(--s2); }
+.permission { display: flex; gap: var(--s3); padding: var(--s4); background: var(--surface); margin-top: var(--s3); }
+.permission .icon { color: var(--green); margin-top: 3px; }
+.permission strong { display: block; font-size: var(--text-sm); }
+.permission p { color: var(--muted); font-size: var(--text-sm); }
+.history { padding: var(--s3) 0; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.history time { font-family: var(--mono); color: var(--muted); margin-right: var(--s4); }
+/* 对话 */
+.chat-page { max-width: 900px; }
+.chat-head { padding-bottom: var(--s6); border-bottom: 1px solid var(--line); }
+.chat-head .meta { margin-top: var(--s3); }
+.thread { padding: var(--s6) 0; }
+.message { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--s4); margin-bottom: var(--s8); }
+.message-mark { width: 36px; height: 36px; object-fit: contain; }
+.message.user { display: flex; justify-content: flex-end; margin: 0 0 var(--s8) 15%; }
+.message.user p { background: var(--blue-soft); padding: var(--s3) var(--s4); border-radius: var(--radius-md) 0 var(--radius-md) var(--radius-md); }
+.message-author { margin-bottom: var(--s2); color: var(--muted); font-size: var(--text-xs); }
+.message-body { font-size: var(--text-md); line-height: 1.8; }
+.memory { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3); margin-top: var(--s4); background: var(--surface); font-size: var(--text-sm); }
+.memory .icon { width: 16px; height: 16px; margin-top: 4px; }
+.memory button { margin-left: auto; }
+.source-card { margin-top: var(--s5); padding: var(--s5) 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.source-card .byline strong { border: 0; background: none; padding: 0; cursor: pointer; }
+.source-card blockquote { margin: var(--s4) 0 0; padding-left: var(--s4); border-left: 2px solid var(--line-strong); font: var(--text-md)/1.85 var(--serif); }
+.source-label { margin-top: var(--s3); color: var(--muted); font-size: var(--text-xs); }
+.comment { padding: var(--s3) 0; border-top: 1px dashed var(--line); font-size: var(--text-sm); }
+.comment .meta { margin-bottom: var(--s1); }
+.plan { margin-top: var(--s6); border: 1px solid var(--line-strong); background: var(--sheet); }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s4); border-bottom: 1px solid var(--line); }
+.plan-head h3 { font-size: var(--text-md); }
+.plan-body { padding: var(--s4); }
+.plan-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--s3); padding: var(--s2) 0; font-size: var(--text-sm); }
+.plan-row dt { color: var(--muted); }
+.plan-row dd { margin: 0; }
+.plan-note { padding: var(--s3) var(--s4); background: var(--surface); color: var(--muted); font-size: var(--text-xs); }
+.plan-actions { display: flex; gap: var(--s3); padding: var(--s4); border-top: 1px solid var(--line); flex-wrap: wrap; }
+.composer-wrap { position: sticky; bottom: 0; padding: var(--s4) 0 var(--s5); background: linear-gradient(transparent, var(--sheet) 20%); }
+.composer { border: 1px solid var(--line-strong); background: var(--sheet); padding: var(--s3) var(--s4); box-shadow: var(--shadow); }
+.composer label { display: block; font-size: var(--text-xs); color: var(--muted); }
+.composer-row { display: flex; gap: var(--s3); align-items: flex-end; }
+.composer textarea { flex: 1; resize: none; min-height: 52px; max-height: 130px; border: 0; outline: 0; background: none; font-size: var(--text-md); line-height: 1.6; }
+.composer-bottom { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2); }
+.composer-hint { margin-left: auto; font-size: var(--text-xs); color: var(--muted); }
+/* 工作台 */
+.workbench { max-width: 1120px; }
+.task-head { display: flex; gap: var(--s6); justify-content: space-between; align-items: flex-start; padding-bottom: var(--s6); border-bottom: 1px solid var(--ink); }
+.task-head .meta { margin-top: var(--s3); }
+.task-stage { display: flex; gap: var(--s2); margin: var(--s6) 0 var(--s8); }
+.stage { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-sm); color: var(--muted); }
+.stage + .stage::before { content: ""; width: 40px; height: 1px; background: var(--line); margin-right: var(--s2); }
+.stage b { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font: var(--text-xs) var(--mono); }
+.stage.active { color: var(--blue); font-weight: 600; }
+.stage.active b { border-color: var(--blue); background: var(--blue); color: var(--white); }
+.stage.done { color: var(--green); }
+.stage.done b { border-color: var(--green); color: var(--green); }
+.task-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .75fr); gap: var(--s8); }
+.task-panel { border-top: 2px solid var(--ink); padding-top: var(--s4); }
+.task-panel h2 { font-size: var(--text-md); margin-bottom: var(--s4); }
+.diff-visual { display: flex; align-items: center; justify-content: center; gap: var(--s4); min-height: 190px; background: #eeeee8; border: 1px solid var(--line); overflow: hidden; }
+.cube { position: relative; width: 40px; height: 40px; background: #bdc5bc; border: 1px solid #788478; transform: rotate(-12deg) skew(4deg); }
+.cube::before { content: ""; position: absolute; inset: -9px 5px auto -5px; height: 8px; background: #d5dbd1; border: 1px solid #788478; transform: skew(-35deg); }
+.cube.new { background: #91b8d6; border-color: var(--blue); }
+.diff-caption { display: flex; justify-content: space-between; margin-top: var(--s2); color: var(--muted); font-size: var(--text-xs); }
+.check-list { list-style: none; padding: 0; margin: var(--s5) 0 0; }
+.check-list li { display: flex; gap: var(--s2); padding: var(--s3) 0; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.check-list .icon { color: var(--green); width: 17px; height: 17px; margin-top: 3px; }
+.confirm-bar { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s6); padding: var(--s4); background: var(--amber-soft); flex-wrap: wrap; }
+.confirm-bar p { flex: 1; min-width: 200px; color: var(--amber); font-size: var(--text-sm); }
+.log { list-style: none; padding: 0; margin: 0; }
+.log li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.log time { color: var(--muted); font: var(--text-xs) var(--mono); }
+.log .pending { color: var(--muted); }
+.result { display: none; margin-top: var(--s6); padding: var(--s5); background: var(--green-soft); border-left: 3px solid var(--green); }
+.result.on { display: block; }
+.result h3 { color: var(--green); font-size: var(--text-md); }
+.result p { margin-top: var(--s2); color: var(--green); font-size: var(--text-sm); }
+.result .actions { margin-top: var(--s4); }
+/* 工坊 */
+.workshop-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s6); padding-bottom: var(--s8); border-bottom: 1px solid var(--ink); }
+.workshop-intro p { max-width: 500px; color: var(--muted); }
+.author-head { display: flex; gap: var(--s5); align-items: center; }
+.author-head h2 { font: 700 var(--text-h1) var(--serif); }
+.author-head .meta { margin-top: var(--s2); }
+.author-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(250px, .7fr); gap: var(--s10); margin-top: var(--s8); }
+.contribution { padding: var(--s5) 0; border-top: 1px solid var(--line); }
+.contribution h3 { font: 700 var(--text-lg) var(--serif); }
+.contribution p { margin-top: var(--s2); color: var(--muted); font-size: var(--text-sm); }
+.contribution .meta { margin-top: var(--s3); }
+.update { padding: var(--s4) 0; border-top: 1px solid var(--line); }
+.update summary { cursor: pointer; font-size: var(--text-sm); font-weight: 600; }
+.update p { margin-top: var(--s3); color: var(--muted); font-size: var(--text-sm); }
+.diff { color: var(--green); }
+.collection-hero { padding: var(--s8); background: #e8ece5; border-top: 3px solid #5d6c59; }
+.collection-hero h2 { font: 700 var(--text-h1) var(--serif); }
+.collection-hero p { max-width: 640px; margin-top: var(--s3); color: var(--muted); }
+.collection-hero .meta { margin-top: var(--s5); }
+.collection-contents { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s10); margin-top: var(--s8); }
+/* 收藏与设置 */
+.library-tabs { display: flex; gap: var(--s6); border-bottom: 1px solid var(--line); margin-bottom: var(--s4); }
+.library-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4); padding: var(--s5) 0; border-bottom: 1px solid var(--line); }
+.library-row h3 { font: 700 var(--text-lg) var(--serif); }
+.library-row p { margin-top: var(--s1); color: var(--muted); font-size: var(--text-sm); }
+.library-row .meta { margin-top: var(--s2); }
+.settings-layout { display: grid; grid-template-columns: 180px minmax(0, 720px); gap: var(--s10); }
+.settings-nav { display: grid; align-content: start; gap: var(--s1); }
+.settings-nav button { min-height: 40px; border: 0; background: none; text-align: left; padding: var(--s2) var(--s3); color: var(--muted); border-radius: var(--radius-sm); }
+.settings-nav button.on { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.setting-panel { display: none; }
+.setting-panel.on { display: block; }
+.setting-panel h2 { font: 700 var(--text-h2) var(--serif); margin-bottom: var(--s3); }
+.setting-panel > p { color: var(--muted); font-size: var(--text-sm); margin-bottom: var(--s5); }
+.setting-row { display: flex; gap: var(--s4); align-items: center; padding: var(--s5) 0; border-top: 1px solid var(--line); }
+.setting-main { flex: 1; min-width: 0; }
+.setting-main strong { display: block; font-size: var(--text-md); }
+.setting-main p { margin-top: var(--s1); color: var(--muted); font-size: var(--text-sm); }
+.switch { position: relative; flex: none; width: 42px; height: 24px; border: 0; border-radius: 14px; background: #c5c8be; padding: 0; }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); transition: transform var(--fast); }
+.switch[aria-checked="true"] { background: var(--blue); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+.cap-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.cap-table th { padding: var(--s3) var(--s2); border-bottom: 1px solid var(--ink); text-align: left; color: var(--muted); font-size: var(--text-xs); font-weight: 500; }
+.cap-table td { padding: var(--s4) var(--s2); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.cap-table select { max-width: 120px; min-height: 36px; border: 1px solid var(--line-strong); background: var(--sheet); border-radius: var(--radius-sm); padding: var(--s1) var(--s2); }
+.memory-row { padding: var(--s4) 0; border-top: 1px solid var(--line); }
+.memory-row strong { font-size: var(--text-md); }
+.memory-row p { margin-top: var(--s1); color: var(--muted); font-size: var(--text-sm); }
+.memory-row .actions { margin-top: var(--s3); }
+/* 对话框与反馈 */
+dialog { width: min(600px, calc(100% - 32px)); max-height: 85dvh; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--sheet); color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .2); }
+dialog::backdrop { background: rgba(28, 30, 24, .4); }
+.dialog-head { display: flex; align-items: center; gap: var(--s4); padding: var(--s5) var(--s6); border-bottom: 1px solid var(--line); }
+.dialog-head h2 { font: 700 var(--text-h2) var(--serif); flex: 1; }
+.dialog-body { padding: var(--s6); overflow-y: auto; }
+.dialog-body > p { color: var(--muted); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--s3); padding: var(--s4) var(--s6); border-top: 1px solid var(--line); }
+.command-input { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; padding: var(--s4); font-size: var(--text-md); outline: 0; }
+.command-list { padding: var(--s2); }
+.command-item { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-sm); background: none; padding: var(--s3); text-align: left; }
+.command-item:hover, .command-item:focus { background: var(--blue-soft); color: var(--blue); }
+.command-item small { margin-left: auto; color: var(--muted); }
+.field { display: grid; gap: var(--s2); margin-top: var(--s4); }
+.field label { font-size: var(--text-sm); font-weight: 600; }
+.field textarea, .field select { width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--white); padding: var(--s3); font-size: var(--text-md); }
+.field textarea { min-height: 190px; resize: vertical; line-height: 1.75; }
+.feedback-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+.feedback-options button { min-height: 44px; border: 1px solid var(--line); background: var(--sheet); border-radius: var(--radius-sm); }
+.feedback-options button.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+.toast { position: fixed; z-index: 500; left: 50%; bottom: var(--s6); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--white); padding: var(--s3) var(--s5); border-radius: var(--radius-sm); box-shadow: var(--shadow); font-size: var(--text-sm); transition: opacity var(--fast), transform var(--fast); }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.mobile-bar { display: none; }
+[hidden] { display: none !important; }
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+@media (min-width: 1500px) { .canvas { padding-inline: 64px; } }
+@media (max-width: 1199px) {
+  .shell { grid-template-columns: 76px minmax(0, 1fr); }
+  .rail { padding-inline: var(--s3); }
+  .brand { justify-content: center; padding-inline: 0; }
+  .brand img { width: 40px; height: 40px; }
+  .brand-text, .nav-label, .nav button span:not(.count), .pet span, .ask span { display: none; }
+  .nav button { justify-content: center; padding-inline: 0; }
+  .nav button.on::before { left: -12px; }
+  .nav button .count { position: absolute; top: 4px; right: 4px; font-size: .625rem; }
+  .pet { justify-content: center; padding-inline: 0; }
+  .canvas { padding: var(--s8) var(--s8) 72px; }
+  .two-col, .round-body { grid-template-columns: minmax(0, 1fr) 220px; gap: var(--s8); }
+  .round-head { grid-template-columns: minmax(0, 1fr) 220px; gap: var(--s8); }
+  .today-grid { gap: var(--s8); }
+  .topic-layout { grid-template-columns: 200px minmax(0, 1fr); gap: var(--s8); }
+}
+@media (max-width: 900px) {
+  .topbar { padding-inline: var(--s5); }
+  .demo-label { display: none; }
+  .two-col, .round-head, .round-body, .today-grid, .discover-grid, .author-grid, .collection-contents, .task-grid { grid-template-columns: 1fr; }
+  .today-aside { border-left: 0; border-top: 1px solid var(--line); padding: var(--s5) 0 0; display: grid; grid-template-columns: 72px 1fr; gap: var(--s4); }
+  .today-aside .pet-large { width: 72px; height: 72px; margin: 0; }
+  .round-nav { display: none; }
+  .topic-layout { grid-template-columns: 1fr; }
+  .topic-index { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 var(--s5); }
+  .topic-index p { max-width: 640px; }
+  .settings-layout { grid-template-columns: 140px minmax(0, 1fr); gap: var(--s6); }
+  .round-aside { border-top: 1px solid var(--line); padding-top: var(--s5); }
+  .search { min-width: 44px; width: 44px; padding: 0; justify-content: center; border-color: transparent; background: none; }
+  .search span, .search kbd { display: none; }
+}
+@media (max-width: 640px) {
+  body { overflow: hidden; }
+  .shell { display: block; height: 100dvh; }
+  .rail { display: none; }
+  .main { height: calc(100dvh - 62px); }
+  .topbar { flex-basis: 56px; padding-inline: var(--s4); }
+  .location .root, .location .sep { display: none; }
+  .canvas { padding: var(--s6) var(--s5) 64px; }
+  h1 { font-size: 1.85rem; }
+  .page-head { display: block; margin-bottom: var(--s6); }
+  .page-head > .btn { margin-top: var(--s4); }
+  .section { margin-top: var(--s10); }
+  .today-aside { display: none; }
+  .continue h2 { font-size: 1.65rem; }
+  .signal { grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--s3); }
+  .feed-bottom { align-items: flex-start; flex-direction: column; }
+  .positions { grid-template-columns: 1fr; }
+  .claim { grid-template-columns: 36px minmax(0, 1fr); gap: var(--s2); }
+  .claim-number { font-size: 1.5rem; }
+  .conflict { padding: var(--s4); }
+  .message { grid-template-columns: 28px minmax(0, 1fr); gap: var(--s3); }
+  .message-mark { width: 28px; height: 28px; }
+  .message.user { margin-left: var(--s8); }
+  .plan-row { grid-template-columns: 80px minmax(0, 1fr); }
+  .task-head { display: block; }
+  .task-head > .tag { margin-top: var(--s3); }
+  .task-stage { gap: var(--s1); }
+  .stage { gap: var(--s1); font-size: var(--text-xs); }
+  .stage + .stage::before { width: 16px; margin-right: var(--s1); }
+  .settings-layout { grid-template-columns: 1fr; gap: var(--s5); }
+  .settings-nav { display: flex; overflow-x: auto; }
+  .settings-nav button { flex: none; }
+  .setting-row { align-items: flex-start; }
+  .cap-table, .cap-table tbody, .cap-table tr, .cap-table td { display: block; width: 100%; }
+  .cap-table thead { display: none; }
+  .cap-table tr { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+  .cap-table td { display: flex; align-items: center; justify-content: space-between; border: 0; padding: var(--s2) 0; }
+  .cap-table td::before { content: attr(data-label); color: var(--muted); }
+  .workshop-intro { display: block; }
+  .workshop-intro p { margin-top: var(--s4); }
+  .author-head { align-items: flex-start; }
+  .author-head h2 { font-size: 1.75rem; }
+  .tip-row { grid-template-columns: 1fr; }
+  .tip-row > .btn { justify-self: start; }
+  .composer-hint { display: none; }
+  .dialog-head, .dialog-body { padding-inline: var(--s4); }
+  .mobile-bar { position: fixed; z-index: 100; bottom: 0; left: 0; right: 0; height: 62px; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--sheet); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .mobile-bar button { border: 0; background: none; display: grid; place-items: center; align-content: center; gap: 2px; color: var(--muted); font-size: .625rem; }
+  .mobile-bar button.on { color: var(--blue); }
+  .mobile-bar .icon { width: 20px; height: 20px; }
+  .toast { bottom: 78px; width: max-content; max-width: calc(100% - 32px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#workspace">跳到主要内容</a>
+<svg class="svg-sprite" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-topic" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><circle cx="8" cy="7" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><path d="M6 14v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2M12 10v4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3v-6a3 3 0 0 1-1-2V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><path d="M4 7h16v12H4zM9 7V4h6v3M4 12h16M10 12v2h4v-2"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.7a7 7 0 0 0-.7-1.7l.9-1.9-2.1-2.1-1.9.9a7 7 0 0 0-1.7-.7L10.5 2h-3l-.7 2a7 7 0 0 0-1.7.7l-1.9-.9-2.1 2.1.9 1.9a7 7 0 0 0-.7 1.7l-2 .7v3l2 .7a7 7 0 0 0 .7 1.7l-.9 1.9 2.1 2.1 1.9-.9a7 7 0 0 0 1.7.7l.7 2h3l.7-2a7 7 0 0 0 1.7-.7l1.9.9 2.1-2.1-.9-1.9a7 7 0 0 0 .7-1.7z" transform="translate(2.5 0) scale(.8)"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 3 5 3 3 0 0 0 5 2V5a3 3 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-3 5 3 3 0 0 1-5 2"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 13v7H4V6h7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V4H4v12h4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M3 10h10a6 6 0 0 1 0 12"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l4-1 11-11a2 2 0 0 0-4-4L4 15z"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="rail" aria-label="主导航">
+    <a class="brand" href="#today" data-go="today" aria-label="看山共进首页">
+      <img src="../assets/kanshan/icon.png" alt="" width="42" height="42">
+      <span class="brand-text"><span class="brand-name">看山·共进</span><span class="brand-sub">经验，一起用上</span></span>
+    </a>
+    <button class="ask" data-action="new-chat"><svg class="icon"><use href="#i-plus"/></svg><span>问看山</span></button>
+    <nav class="nav" id="mainNav">
+      <p class="nav-label">此刻</p>
+      <button class="on" data-go="today" aria-current="page"><svg class="icon"><use href="#i-home"/></svg><span>今天</span></button>
+      <button data-go="chat"><svg class="icon"><use href="#i-chat"/></svg><span>对话</span></button>
+      <button data-go="workbench"><svg class="icon"><use href="#i-work"/></svg><span>工作台</span><span class="count" id="taskCount">1</span></button>
+      <p class="nav-label">经验</p>
+      <button data-go="discover"><svg class="icon"><use href="#i-compass"/></svg><span>发现</span></button>
+      <button data-go="topics"><svg class="icon"><use href="#i-topic"/></svg><span>话题</span></button>
+      <button data-go="roundtable"><svg class="icon"><use href="#i-table"/></svg><span>圆桌</span></button>
+      <button data-go="workshop"><svg class="icon"><use href="#i-table"/></svg><span>共进工坊</span></button>
+      <button data-go="library"><svg class="icon"><use href="#i-bookmark"/></svg><span>我的收藏</span></button>
+    </nav>
+    <div class="rail-bottom">
+      <nav class="nav" aria-label="系统导航"><button data-go="settings"><svg class="icon"><use href="#i-settings"/></svg><span>设置</span></button></nav>
+      <button class="pet" data-action="pet"><img src="../assets/kanshan/gif/idle.gif" alt="" width="40" height="40"><span><strong>看山在这儿</strong><small>不读屏 · 不打扰</small></span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="location"><span class="root">看山·共进</span><span class="sep">/</span><strong id="locationText">今天</strong></div>
+      <div class="top-actions">
+        <button class="search" data-action="command" aria-label="全局搜索"><svg class="icon"><use href="#i-search"/></svg><span>找经验、话题或答主</span><kbd>Ctrl K</kbd></button>
+        <button class="icon-btn" data-action="notifications" aria-label="查看通知"><svg class="icon"><use href="#i-bell"/></svg></button>
+        <span class="demo-label">交互原型 · 演示数据</span>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace" tabindex="-1">
+      <!-- 今天 -->
+      <section class="page on" data-page="today" aria-labelledby="todayTitle">
+        <div class="canvas">
+          <div class="page-head">
+            <div><p class="eyebrow">12 月 1 日 · 星期二</p><h1 id="todayTitle">接着做，不必从头说起。</h1><p class="page-desc">只呈现与你确认过的项目、关注与收藏有关的事。</p></div>
+            <button class="btn" data-go="settings">管理今天</button>
+          </div>
+          <div class="today-grid">
+            <article class="continue">
+              <div class="meta"><span class="tag blue">继续上次</span><span>角色_04.blend</span><span class="dot"></span><span>昨天 22:14</span></div>
+              <h2>沿 X 轴等距复制，<br>还差最后一步。</h2>
+              <p class="summary">上次已选定 Blender 4.2 的做法：保留原模型，在副本上先调大形，再加细分。参数已填好，尚未执行。</p>
+              <div class="steps-inline"><span class="done">✓ 找到经验</span><svg class="icon"><use href="#i-arrow"/></svg><span class="done">✓ 核对版本</span><svg class="icon"><use href="#i-arrow"/></svg><span class="active">03 确认执行</span></div>
+              <div class="actions"><button class="btn primary" data-go="workbench">回到执行单<svg class="icon"><use href="#i-arrow"/></svg></button><button class="btn" data-go="chat">查看对话</button></div>
+            </article>
+            <aside class="today-aside">
+              <img class="pet-large" src="../assets/kanshan/gif/idle.gif" alt="刘看山在安静等待" width="104" height="104">
+              <div><h3>我在，没乱动。</h3><p>你离开时没有任何操作被执行。今天只留了 3 条可能有用的新消息。</p><button class="link-btn" data-action="pet">跟看山说一句 →</button></div>
+            </aside>
+          </div>
+          <section class="section" aria-labelledby="signalsTitle">
+            <div class="section-head"><h2 id="signalsTitle">与你有关的更新</h2><span>来自关注与订阅，不读屏</span><button class="link-btn right" data-go="discover">去发现更多</button></div>
+            <div class="signal-list">
+              <button class="signal" data-go="roundtable"><span class="signal-index">01</span><span><span class="signal-title">Blender 4.3 的修改器顺序，又改回去了？</span><span class="signal-desc">你订阅的圆桌出现一条相反经验。两方都给出版本，但还缺可核验的原文。</span><span class="meta signal-meta"><span class="tag amber">1 处分歧</span><span>建模圆桌 · 2 小时前</span></span></span><svg class="icon signal-arrow"><use href="#i-arrow"/></svg></button>
+              <button class="signal" data-action="word-tip"><span class="signal-index">02</span><span><span class="signal-title">公文正文到底用 12pt 还是 14pt？</span><span class="signal-desc">Word 排版话题新增一条带国标来源的回答；你的 Word 当前仅提供步骤。</span><span class="meta signal-meta"><span class="tag">仅步骤</span><span>关注话题 · 今天 08:40</span></span></span><svg class="icon signal-arrow"><use href="#i-arrow"/></svg></button>
+              <button class="signal" data-go="workshop"><span class="signal-index">03</span><span><span class="signal-title">硬表面小林更新了「从草稿到导出」合集</span><span class="signal-desc">新增 2 条拓扑检查提示。订阅合集不会自动获得任何应用权限。</span><span class="meta signal-meta"><span class="tag green">订阅更新</span><span>昨天 18:20</span></span></span><svg class="icon signal-arrow"><use href="#i-arrow"/></svg></button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- 发现 -->
+      <section class="page" data-page="discover" aria-labelledby="discoverTitle">
+        <div class="canvas">
+          <div class="page-head"><div><p class="eyebrow">DISCOVER / 发现</p><h1 id="discoverTitle">好经验，不该只停在收藏夹。</h1><p class="page-desc">按你的关注、正在做的事与实践记录找经验。每一次曝光都有理由。</p></div></div>
+          <label class="sr-only" for="discoverSearch">搜索知乎经验</label>
+          <div class="search-hero"><svg class="icon"><use href="#i-search"/></svg><input id="discoverSearch" type="search" placeholder="试试“Blender 修改器顺序”或“Word 公文排版”"><button class="btn small" data-action="discover-search">搜索</button></div>
+          <div class="filters" role="group" aria-label="发现内容筛选"><button class="filter on" data-filter="all">为你精选</button><button class="filter" data-filter="table">正在讨论</button><button class="filter" data-filter="tip">小提示</button><button class="filter" data-filter="collection">答主合集</button><button class="filter" data-filter="following">我的关注</button></div>
+          <div class="discover-grid">
+            <div id="feed">
+              <article class="feed-item on" data-kind="table following">
+                <div class="feed-top"><div><div class="meta"><span class="tag blue">圆桌</span><span>Blender · 建模</span></div><button class="feed-title" data-go="roundtable">细分曲面，先加还是先调形？</button></div><button class="icon-btn" data-action="why" aria-label="为什么看到这条"><svg class="icon"><use href="#i-info"/></svg></button></div>
+                <p class="feed-desc">三位答主给出不同路径。区别不是谁更权威，而是你的版本、模型用途与能否接受返工。</p>
+                <div class="feed-bottom"><div class="byline"><span class="avatar orange">林</span><strong>硬表面小林</strong><span>等 3 位答主</span><span class="dot"></span><span>2 处分歧</span></div><button class="btn small" data-go="roundtable">进入圆桌</button></div>
+                <div class="why-strip">因为你订阅了「Blender 建模」且上次停在修改器顺序 · 不是热门排行</div>
+              </article>
+              <article class="feed-item on" data-kind="tip following">
+                <div class="feed-top"><div><div class="meta"><span class="tag">小提示</span><span>Blender · 选择</span></div><button class="feed-title" data-action="save-tip">不隐藏前景，也能选中后面的对象</button></div><button class="icon-btn" data-action="why" aria-label="为什么看到这条"><svg class="icon"><use href="#i-info"/></svg></button></div>
+                <p class="feed-desc"><kbd class="key">Alt</kbd> + 点选可循环选择被遮挡的对象。适用于 Blender 4.x；来自 @加班狐狸 的原回答摘录。</p>
+                <div class="feed-bottom"><div class="byline"><span class="avatar green">狐</span><strong>加班狐狸</strong><span>2026-09 更新</span></div><button class="btn small" data-action="save-tip">收藏这条提示</button></div>
+                <div class="why-strip">因为你上周搜索过“穿透选择” · 3 条本地实践记录，不显示成功率</div>
+              </article>
+              <article class="feed-item on" data-kind="collection">
+                <div class="feed-top"><div><div class="meta"><span class="tag green">答主合集</span><span>Blender · 工作流</span></div><button class="feed-title" data-go="collection">从草稿到导出：硬表面建模的 12 个检查点</button></div><button class="icon-btn" data-action="why" aria-label="为什么看到这条"><svg class="icon"><use href="#i-info"/></svg></button></div>
+                <p class="feed-desc">硬表面小林按实际工作顺序整理，不是内容打包。更新有 diff，订阅不继承执行权限。</p>
+                <div class="feed-bottom"><div class="byline"><span class="avatar orange">林</span><strong>硬表面小林</strong><span>12 条经验 · 3 位参与者</span></div><button class="btn small" data-go="collection">查看合集</button></div>
+                <div class="why-strip">因为你读过这位答主的 2 条经验，并完成了其中 1 次实践</div>
+              </article>
+              <article class="feed-item on" data-kind="table">
+                <div class="feed-top"><div><div class="meta"><span class="tag amber">有缺口</span><span>Blender 4.3 · 几何节点</span></div><button class="feed-title" data-action="question-draft">4.3 的实例旋转，旧版对齐方式还成立吗？</button></div><button class="icon-btn" data-action="why" aria-label="为什么看到这条"><svg class="icon"><use href="#i-info"/></svg></button></div>
+                <p class="feed-desc">目前检索到的说法缺少版本或原文，暂无可验证做法，因此不提供执行按钮。可以把问题问清楚。</p>
+                <div class="feed-bottom"><span class="tag amber">没有可验证的经验</span><button class="btn small" data-action="question-draft">生成提问草稿</button></div>
+                <div class="why-strip">命中 10 条相关内容，均缺版本或可回溯原文 · 不生成结论性建议</div>
+              </article>
+            </div>
+            <aside>
+              <div class="aside-block"><div class="aside-title">正在更新的合集 <button class="link-btn" data-go="workshop">全部</button></div>
+                <button class="collection" data-go="collection"><strong>从草稿到导出</strong><p>硬表面小林 · 12 个检查点</p><span class="tag green">昨天更新 2 条</span></button>
+                <button class="collection" data-go="collection"><strong>让 Word 公文少返工</strong><p>排版阿简 · 8 个排版习惯</p><span class="tag outline">仅步骤</span></button>
+              </div>
+              <div class="aside-block"><div class="aside-title">这不是商店</div><p>没有下载榜、评分和独立评论区。经验是否被看见，看来源、版本与真实实践；作者与原文始终可回溯。</p><button class="link-btn" data-go="workshop">看看工坊怎样运转 →</button></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 话题 -->
+      <section class="page" data-page="topics" aria-labelledby="topicsTitle">
+        <div class="canvas">
+          <div class="page-head"><div><p class="eyebrow">TOPICS / 话题</p><h1 id="topicsTitle">关注一个方向，不是订阅噪音。</h1><p class="page-desc">话题里有具体问题的圆桌，也有拿来就用的小提示。不够成桌，就如实留空。</p></div><button class="btn primary" data-action="follow-topic"><svg class="icon"><use href="#i-plus"/></svg>关注话题</button></div>
+          <div class="topic-tabs" role="tablist" aria-label="已关注话题"><button class="topic-tab on" role="tab" aria-selected="true" data-topic="blender">Blender</button><button class="topic-tab" role="tab" aria-selected="false" data-topic="word">Word 排版</button><button class="topic-tab" role="tab" aria-selected="false" data-topic="ppt">PPT 设计</button><button class="topic-tab" role="tab" aria-selected="false" data-topic="small">脚本小工具</button></div>
+          <div class="topic-layout">
+            <aside class="topic-index"><h2 id="topicName">Blender</h2><p id="topicDescription">建模、拓扑、材质与导出。只接收已关注子话题的更新，不读取当前窗口。</p><button class="btn small" data-action="manage-topic">管理子话题</button><div class="topic-stats"><div class="topic-stat"><strong id="topicAuthors">12</strong><span>位答主</span></div><div class="topic-stat"><strong id="topicTables">3</strong><span>张圆桌</span></div><div class="topic-stat"><strong id="topicTips">28</strong><span>条提示</span></div></div></aside>
+            <div class="topic-content" data-topic-panel="blender">
+              <div class="subtopic"><div><h2>建模：先把分歧摆上桌</h2><p>拓扑、UV 与导出 · 3 位答主 · 2 处未定论</p></div></div>
+              <button class="signal" data-go="roundtable"><span class="signal-index">桌</span><span><span class="signal-title">细分曲面，先加还是先调形？</span><span class="signal-desc">先加一级细分再调 / 先调大形再加 / 只在副本上试。选择版本后查看各自条件。</span><span class="meta signal-meta"><span class="tag amber">2 处分歧</span><span>已订阅 · 席位可独立更新</span></span></span><svg class="icon signal-arrow"><use href="#i-arrow"/></svg></button>
+              <section class="section"><div class="section-head"><h2>不必开桌的小提示</h2><span>单点经验，条件清楚即可</span></div>
+                <article class="tip-row"><div><h3>用 <kbd class="key">Alt</kbd> + 点选，穿透选中遮挡对象</h3><p>不必先隐藏前面的对象。适用 Blender 4.x，不包含任何执行能力。</p><div class="meta"><span class="avatar green">狐</span><span>加班狐狸</span><span>原回答 · 2026-09</span><span class="tag green">3 条本地实践</span></div></div><button class="btn small" data-action="save-tip">收藏</button></article>
+                <article class="tip-row"><div><h3>导出前应用缩放，避免目标软件尺寸不一致</h3><p>适用于 Blender 4.0–4.2；导出到 Unity 与 Unreal 的条件不同。</p><div class="meta"><span class="avatar">张</span><span>拓扑老张</span><span>原回答 · 2025-11</span><span class="tag blue">已并入建模圆桌</span></div></div><button class="btn small" data-go="roundtable">去看共识</button></article>
+              </section>
+            </div>
+            <div class="topic-content" data-topic-panel="word" hidden>
+              <div class="subtopic"><div><h2>公文排版：先把规范说清</h2><p>样式、字体、页边距 · 当前应用能力：仅步骤</p></div><span class="tag outline">未安装 Word 加载项</span></div>
+              <article class="tip-row"><div><h3>公文正文用几号字，要看适用的规范</h3><p>新回答引用了公开国标；系统不把 12pt 或 14pt 当作通用结论。</p><div class="meta"><span class="avatar purple">简</span><span>排版阿简</span><span>2026-11 更新</span><span class="tag">仅步骤</span></div></div><button class="btn small" data-action="word-tip">查看步骤</button></article>
+              <article class="tip-row"><div><h3>用样式统一标题，不逐段刷格式</h3><p>先定义正文、一级标题和二级标题样式，再统一应用。原文已说明 Word 2021。</p><div class="meta"><span class="avatar purple">简</span><span>排版阿简</span><span>原回答 · 2025-08</span></div></div><button class="btn small" data-action="save-tip">收藏</button></article>
+            </div>
+            <div class="topic-content" data-topic-panel="ppt" hidden>
+              <div class="subtopic"><div><h2>PPT 设计：先讲清，再讲美</h2><p>信息层级、演示节奏与可读性 · 只读</p></div><span class="tag blue">只读</span></div>
+              <article class="tip-row"><div><h3>一页只承担一个结论，而不是固定几个要点</h3><p>先确定观众离开后必须记住什么，再决定是否拆分页面。</p><div class="meta"><span class="avatar orange">周</span><span>演示小周</span><span>原回答 · 2026-03</span><span class="tag blue">可读取，不可修改</span></div></div><button class="btn small" data-action="save-tip">收藏</button></article>
+            </div>
+            <div class="topic-content" data-topic-panel="small" hidden>
+              <div class="subtopic"><div><h2>脚本小工具：还没吵起来</h2><p>只有零散提示，不为了看起来丰富而硬造圆桌。</p></div></div>
+              <div class="empty-note"><h3>这里暂时没有圆桌。</h3><p>已有 8 条提示，但彼此并不矛盾。要成为圆桌，还需要 ≥3 条互相矛盾的说法、≥2 位答主，以及 1 位愿意维护的桌主。</p><div class="meta"><span>✓ 2 位答主</span><span>— 尚无矛盾主张</span><span>— 尚无桌主</span></div></div>
+              <article class="tip-row"><div><h3>批量重命名前，先导出原文件名清单</h3><p>条件未说明，因此仅作为个人提示展示，不默认通用。</p><div class="meta"><span class="avatar green">孟</span><span>工具人小孟</span><span>原回答 · 2026-06</span><span class="tag amber">条件未说明</span></div></div><button class="btn small" data-action="save-tip">收藏</button></article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 圆桌 -->
+      <section class="page" data-page="roundtable" aria-labelledby="roundTitle">
+        <div class="canvas">
+          <div class="round-head">
+            <div><p class="eyebrow">BLENDER / 建模圆桌 · 2026 冬</p><h1 id="roundTitle">细分曲面，<br>先加还是先调形？</h1><div class="byline"><span class="avatar orange">林</span><strong>硬表面小林</strong><span class="tag blue">话题优秀回答者</span><span>等 3 位答主 · 桌主 @拓扑老张</span></div><div class="round-meta"><span><strong>46</strong> 人收藏</span><span><strong>12</strong> 条本地实践</span><span><strong>2</strong> 处分歧</span><span>更新于 11-28</span></div></div>
+            <aside class="round-aside"><p>不是把三个回答揉成一个“标准答案”，而是把不同做法与各自条件放在一起。</p><div class="actions"><button class="btn" id="saveTable" data-action="save-table"><svg class="icon"><use href="#i-bookmark"/></svg>收藏</button><button class="btn" id="subscribeTable" data-action="subscribe-table">订阅更新</button><button class="btn primary" data-action="enable-table">启用这张桌</button></div><p class="meta">收藏与订阅不授予权限 · 演示数据</p></aside>
+          </div>
+          <div class="round-body">
+            <div>
+              <section class="round-section" id="consensus"><h2>先说大家都同意的</h2><div class="consensus"><h3>在副本上验证，别直接改原模型。</h3><p>2 位参与者一致 · 4 条来源 · 属于明确共识，而非系统裁决</p></div></section>
+              <section class="round-section" id="claims"><h2>三种主张，各自成立在哪里</h2>
+                <article class="claim"><div class="claim-number">01</div><div><h3>先加一级细分，再按密度调形</h3><div class="byline"><span class="avatar">张</span><strong>拓扑老张</strong><span>Blender 4.0–4.2</span></div><blockquote class="claim-quote">“我一般是先加一级，看着密度调形，不然拉完大形再细分，面全乱了。”</blockquote><div class="meta"><span class="tag green">6 条本地有效记录</span><span>原回答 · 2025-11</span><button class="link-btn" data-action="source">查看来源</button></div></div></article>
+                <article class="claim"><div class="claim-number">02</div><div><h3>先调大形，再加细分</h3><div class="byline"><span class="avatar orange">林</span><strong>硬表面小林</strong><span>Blender 4.2+</span></div><blockquote class="claim-quote">“我先把大形调准，再上修改器。这样做更适合我现在的硬表面流程。”</blockquote><div class="meta"><span class="tag green">5 条本地有效记录</span><span>原回答 · 2025-02</span><button class="link-btn" data-go="author">查看答主</button></div></div></article>
+                <article class="claim"><div class="claim-number">03</div><div><h3>只在副本上试，保留可恢复边界</h3><div class="byline"><span class="avatar green">狐</span><strong>加班狐狸</strong><span>Blender 4.0–4.2</span></div><div class="meta"><span class="tag">1 条本地有效记录</span><span>原回答 · 2026-09</span></div></div></article>
+              </section>
+              <section class="round-section" id="conflicts"><h2>真正需要你做选择的地方</h2><div class="conflict"><div class="conflict-head"><span class="tag amber">未定论</span><h3>分歧轴：修改器求值顺序</h3></div><p>① 与 ② 的路径不同，不判谁对谁错。当前只按你的已确认版本给出匹配。</p><div class="positions"><div class="position" id="positionA"><strong>先加再调</strong><p>Blender 4.0–4.2<br>适合需要尽早观察面密度的流程</p></div><div class="position selected" id="positionB"><strong>先调再加</strong><p>Blender 4.2+<br>适合先把大形调准的硬表面流程</p></div></div><div class="version-select"><label for="versionSelect">你的已确认版本</label><select id="versionSelect"><option value="4.0">Blender 4.0</option><option value="4.2" selected>Blender 4.2</option><option value="4.3">Blender 4.3</option></select><button class="btn small" data-action="use-claim">带着这条去问</button></div><p id="versionNote" class="meta">当前匹配主张 ②；4.3 仍待更多来源核验。</p></div></section>
+              <section class="round-section" id="seats"><h2>这张桌上的答主</h2>
+                <button class="seat" data-go="author"><span class="avatar orange">林</span><span class="seat-main"><strong>硬表面小林</strong><p>硬表面流程与修改器 · 2 条经验卡</p><span class="meta"><span class="tag blue">优秀回答者</span><span>未取得本人确认</span><span>席位 r3</span></span></span><svg class="icon"><use href="#i-arrow"/></svg></button>
+                <div class="seat"><span class="avatar">张</span><span class="seat-main"><strong>拓扑老张 · 桌主</strong><p>拓扑、布线与导出 · 负责合并、去重和版本</p><span class="meta"><span>未取得本人确认</span><span>席位 r5</span></span></span></div>
+                <div class="seat"><span class="avatar green">狐</span><span class="seat-main"><strong>加班狐狸</strong><p>选择技巧与安全实践 · 1 条经验卡</p><span class="meta"><span>未取得本人确认</span><span>席位 r2</span></span></span></div>
+              </section>
+              <section class="round-section" id="permissions"><h2>能力与权限，紧挨着说清楚</h2><div class="permission"><svg class="icon"><use href="#i-shield"/></svg><div><strong>可读可改，但每次修改前都要确认</strong><p>只声明场景摘要读取与线性等距复制；禁止通用 Shell、任意文件访问和全局 Undo。</p></div></div><div class="permission"><svg class="icon"><use href="#i-check"/></svg><div><strong>恢复采用逆向删除复制体</strong><p>仅当场景指纹未变化时可用；席位内容不能为这张桌增加任何权限。</p></div></div><div class="actions"><button class="btn primary" data-action="enable-table">查看权限并启用</button></div></section>
+              <section class="round-section" id="history"><h2>编辑记录</h2><details class="update" open><summary>11-28 · 硬表面小林更新席位 r3</summary><p><span class="diff">+ 补充 Blender 4.2 的适用条件</span><br>− 移除无法回溯原文的快捷键描述<br>这次更新不扩大能力，不需要重新授权。</p></details><div class="history"><time>11-20</time>桌主 @拓扑老张：合并两条重复的缩放提示</div><div class="history"><time>11-16</time>新增「导出前检查」共识，由 2 个席位支持</div></section>
+            </div>
+            <aside class="round-nav" aria-label="圆桌页内导航"><div class="aside-title">这张桌</div><a href="#consensus">01 共识</a><a href="#claims">02 三种主张</a><a href="#conflicts">03 分歧与版本</a><a href="#seats">04 答主席位</a><a href="#permissions">05 能力与权限</a><a href="#history">06 编辑记录</a><div class="aside-block"><div class="aside-title">为什么看到它</div><p>来自你的订阅与当前项目，不依据热度。仅作演示。</p><button class="link-btn" data-action="why">查看完整理由</button></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 对话 -->
+      <section class="page" data-page="chat" aria-labelledby="chatTitle">
+        <div class="canvas chat-page">
+          <div class="chat-head"><p class="eyebrow">SESSION / 角色_04</p><h1 id="chatTitle">把问题说清楚，再决定动不动手。</h1><div class="meta"><span class="tag blue">Blender 4.2</span><span>项目记忆已确认</span><span>经验来自建模圆桌</span></div></div>
+          <div class="thread" id="thread">
+            <div class="message user"><p>沿 X 轴等距复制怎么弄？我用的是 4.2，别动原来的模型。</p></div>
+            <article class="message"><img class="message-mark" src="../assets/kanshan/icon.png" alt="" width="36" height="36"><div><div class="message-author">看山 · 根据 2 条经验与 1 条项目记忆</div><div class="message-body">这桌上有两种顺序。你的版本是 4.2，我先按 @硬表面小林 的“先调大形，再加细分”来；@拓扑老张 的“先加再调”适用于需要尽早观察密度的流程，不把它丢掉。</div><div class="memory"><svg class="icon"><use href="#i-memory"/></svg><span>记得：这个项目不改原模型，只在副本上试。来自昨天会话 · 项目作用域。</span><button class="link-btn" data-action="memory-detail">管理</button></div>
+              <section class="source-card" aria-label="经验来源"><div class="byline"><span class="avatar orange">林</span><button data-go="author"><strong>硬表面小林</strong></button><span class="tag blue">话题优秀回答者</span><span>2025-02</span></div><blockquote>“我先把大形调准，再上修改器。这样做更适合我现在的硬表面流程。”</blockquote><div class="source-label">答主原文摘录 · Blender 4.2+ · 未取得答主本人确认</div><div class="actions"><button class="link-btn" data-action="source">查看原回答与编辑时间</button><span class="tag green">5 条本地有效记录</span><span class="tag amber">评论中有 4.3 存疑</span></div><div class="comment"><div class="meta"><span class="avatar">陈</span><span>陈工 · 实践反馈</span><span class="tag green">4.2 被证实</span></div>4.2 上按这个顺序做过一次，没动原模型。</div><div class="comment"><div class="meta"><span class="avatar purple">汤</span><span>阿汤 · 评论信号</span><span class="tag amber">4.3 存疑</span></div>4.3 好像不一样，但暂时没有官方链接。因此不用于你的 4.2 结论。</div></section>
+              <section class="plan"><div class="plan-head"><h3>如果你要我动手，我只会做这些</h3><span class="tag blue">可读可改</span></div><dl class="plan-body"><div class="plan-row"><dt>操作</dt><dd>沿 X 轴线性等距复制</dd></div><div class="plan-row"><dt>范围</dt><dd>当前选中的 1 个对象 → 新增 5 个副本</dd></div><div class="plan-row"><dt>参数</dt><dd>间距 2.0 m · 不改原模型</dd></div><div class="plan-row"><dt>恢复</dt><dd>场景未再变化时，逆向删除本次 5 个副本</dd></div></dl><div class="plan-note">这是预演，不是已经执行。你确认参数后才会请求 Blender 操作。</div><div class="plan-actions"><button class="btn primary" data-action="to-workbench">核对并生成执行单<svg class="icon"><use href="#i-arrow"/></svg></button><button class="btn" data-go="roundtable">比较其他主张</button></div></section>
+            </div></article>
+          </div>
+          <div class="composer-wrap"><div class="composer"><label for="chatInput">继续问，或修改上面的执行参数</label><div class="composer-row"><textarea id="chatInput" rows="2" placeholder="例如：改成复制 3 个，间距 1.5 米"></textarea><button class="btn primary" data-action="send-chat">发送</button></div><div class="composer-bottom"><span class="tag outline">当前：Blender 4.2</span><span class="tag outline">保留原模型</span><span class="composer-hint">Enter 发送 · Shift + Enter 换行</span></div></div></div>
+        </div>
+      </section>
+
+      <!-- 工作台 -->
+      <section class="page" data-page="workbench" aria-labelledby="workTitle">
+        <div class="canvas workbench">
+          <div class="task-head"><div><p class="eyebrow">TASK / 角色_04.blend</p><h1 id="workTitle">沿 X 轴等距复制 5 个对象</h1><div class="meta"><span>来自同一段对话</span><span class="dot"></span><span>Blender 4.2</span><span class="tag blue">可读可改</span><span>模型：演示模式</span></div></div><span class="tag amber" id="taskStatus">等待你确认</span></div>
+          <div class="task-stage" aria-label="任务阶段"><div class="stage done" id="stagePlan"><b>✓</b>方案与来源</div><div class="stage active" id="stageConfirm"><b>2</b>确认变更</div><div class="stage" id="stageRun"><b>3</b>执行与核对</div><div class="stage" id="stageResult"><b>4</b>实践回流</div></div>
+          <div class="task-grid">
+            <section class="task-panel"><h2>变更预览</h2><div class="diff-visual" id="diffVisual" aria-label="原对象与五个副本的示意图"><div class="cube" title="原对象"></div><svg class="icon"><use href="#i-arrow"/></svg><div class="cube new"></div><div class="cube new"></div><div class="cube new"></div><div class="cube new"></div><div class="cube new"></div></div><div class="diff-caption"><span>原对象保留在原位</span><span id="diffText">+5 个副本 · X 间距 2.0 m</span></div>
+              <dl class="plan-body"><div class="plan-row"><dt>对象</dt><dd>Cube（当前选中）</dd></div><div class="plan-row"><dt>变更</dt><dd id="workbenchChange">新增 5 个副本；位置 X 每次 +2.0 m</dd></div><div class="plan-row"><dt>不变更</dt><dd>原模型、材质、拓扑、场景内其他对象</dd></div><div class="plan-row"><dt>依据</dt><dd><button class="link-btn" data-go="roundtable">硬表面小林等 3 位答主的建模圆桌</button></dd></div></dl>
+              <ul class="check-list"><li><svg class="icon"><use href="#i-check"/></svg>Blender 已连接，场景摘要与执行前指纹一致</li><li><svg class="icon"><use href="#i-check"/></svg>仅使用宿主内置的 linear_duplicate 操作</li><li><svg class="icon"><use href="#i-check"/></svg>不会调用全局 Undo，不会自动保存或导出文件</li></ul>
+              <div class="confirm-bar" id="confirmBar"><p><strong>确认后才执行。</strong><br>本次操作只新增副本，关闭窗口不会重复执行。</p><button class="btn" data-action="cancel-task">取消</button><button class="btn primary" id="executeTask" data-action="execute-task"><svg class="icon"><use href="#i-check"/></svg>确认执行这一次</button></div>
+              <div class="result" id="taskResult"><h3>已新增 5 个副本，原模型未改动。</h3><p>场景指纹已复核。可逆向删除本次副本；没有自动保存文件。</p><div class="actions"><button class="btn" data-action="undo-task"><svg class="icon"><use href="#i-undo"/></svg>逆向恢复</button><button class="btn primary" data-action="feedback">记录这次实践</button><button class="btn ghost" data-action="answer-draft">整理成回答草稿</button></div></div>
+            </section>
+            <aside class="task-panel"><h2>任务记录</h2><ul class="log" id="taskLog"><li><time>10:21</time><span>读取当前选中对象：Cube</span></li><li><time>10:21</time><span>核对 Blender 4.2 与经验适用条件</span></li><li><time>10:22</time><span>生成复制预览，等待用户确认</span></li><li class="pending" id="executeLog"><time>—</time><span>尚未执行任何修改</span></li></ul><div class="aside-block"><div class="aside-title">边界</div><p>只执行这一次，不因切换页面或重开窗口而重放。所有时间、状态与结果在此原型中均为演示。</p></div><div class="aside-block"><div class="aside-title">经验来源</div><p>硬表面小林 · 2025-02<br>适用 Blender 4.2+<br>未取得答主本人确认</p><button class="link-btn" data-action="source">查看原文 →</button></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 工坊 / 作者 -->
+      <section class="page" data-page="workshop" aria-labelledby="workshopTitle">
+        <div class="canvas">
+          <div class="workshop-intro"><div><p class="eyebrow">WORKSHOP / 共进工坊</p><h1 id="workshopTitle">经验被用上，答主被看见。</h1></div><p>像创意工坊一样订阅、更新和沉淀实践，但不做评分、下载榜或独立评论区。讨论回到知乎原回答。</p></div>
+          <section class="section" id="authorProfile"><div class="author-head"><span class="avatar orange big">林</span><div><h2>硬表面小林</h2><div class="meta"><span class="tag blue">Blender 话题优秀回答者</span><span>知乎答主</span><span>未取得本人对能力包的确认</span></div><div class="actions"><button class="btn primary" data-action="follow-author">关注答主</button><button class="btn" data-action="source">去知乎主页<svg class="icon"><use href="#i-external"/></svg></button></div></div></div>
+            <div class="author-grid"><div><div class="section-head"><h3>他贡献的经验</h3><span>按版本与实践相关性排序</span></div><article class="contribution"><h3>先调大形，再加细分</h3><p>不是“权威结论”，而是一条标注了 Blender 4.2+ 的工作路径。已并入建模圆桌。</p><div class="meta"><span class="tag green">5 条本地有效记录</span><span>2025-02 原回答</span><button class="link-btn" data-go="roundtable">进入圆桌</button></div></article><article class="contribution"><h3>从草稿到导出：12 个检查点</h3><p>把回答按工作顺序编成合集。订阅只接收内容更新，不自动启用任何能力。</p><div class="meta"><span class="tag green">昨天更新 2 条</span><span>3 位参与者</span><button class="link-btn" data-go="collection">打开合集</button></div></article></div>
+              <aside><div class="aside-block"><div class="aside-title">为什么推荐这位答主</div><p>你读过他的 2 条经验，完成 1 次实践；他的适用版本与当前项目一致。不依据粉丝数。</p></div><div class="aside-block"><div class="aside-title">最近更新</div><details class="update"><summary>席位 r3 · 11-28</summary><p>补充 Blender 4.2 适用条件。能力无变化，无需重新授权。</p></details><details class="update"><summary>合集 r8 · 11-30</summary><p>新增拓扑检查与导出前缩放提示，可逐条查看 diff。</p></details></div></aside></div>
+          </section>
+          <section class="section"><div class="section-head"><h2>答主合集</h2><span>按实际工作流组织，不是打包下载</span></div><button class="signal" data-go="collection"><span class="signal-index">集</span><span><span class="signal-title">从草稿到导出：硬表面建模的 12 个检查点</span><span class="signal-desc">大形 → 拓扑 → 修改器 → UV → 导出。每次更新都说明改了什么。</span><span class="meta signal-meta"><span class="tag green">2 条新提示</span><span>订阅不继承权限</span></span></span><svg class="icon signal-arrow"><use href="#i-arrow"/></svg></button></section>
+        </div>
+      </section>
+
+      <!-- 合集 -->
+      <section class="page" data-page="collection" aria-labelledby="collectionTitle">
+        <div class="canvas">
+          <div class="page-head"><div><p class="eyebrow">COLLECTION / 答主合集</p></div><button class="btn" data-go="workshop">返回答主页</button></div>
+          <div class="collection-hero"><span class="tag green">2026 冬 · 第 8 版</span><h2 id="collectionTitle">从草稿到导出</h2><p>硬表面建模的 12 个检查点。按你真正做项目的顺序排列，哪些已核验、哪些有分歧、哪些只是提示，一眼看清。</p><div class="meta"><span class="avatar orange">林</span><span>硬表面小林发起</span><span>3 位参与者</span><span>12 条经验</span><span>更新于昨天</span></div><div class="actions"><button class="btn primary" id="subscribeCollection" data-action="subscribe-collection">订阅合集</button><button class="btn" data-action="collection-diff">查看本次更新 diff</button></div></div>
+          <div class="collection-contents"><div><div class="section-head"><h2>工作流中的经验</h2><span>合集只继承订阅，不继承权限</span></div>
+            <article class="library-row"><div><div class="meta"><span class="tag blue">01 / 大形</span><span class="tag amber">有分歧</span></div><h3>细分曲面，先加还是先调形？</h3><p>3 位答主 · 2 种路径 · 按版本选择</p></div><button class="btn small" data-go="roundtable">进入圆桌</button></article>
+            <article class="library-row"><div><div class="meta"><span class="tag blue">02 / 拓扑</span><span class="tag green">有共识</span></div><h3>四边面优先，三角面避开形变位置</h3><p>2 位答主 · 4 条来源 · 各自条件已列明</p></div><button class="btn small" data-go="roundtable">查看主张</button></article>
+            <article class="library-row"><div><div class="meta"><span class="tag blue">03 / 选择</span><span class="tag">小提示</span></div><h3>Alt + 点选，穿透选中遮挡对象</h3><p>Blender 4.x · 不执行任何本机操作</p></div><button class="btn small" data-action="save-tip">收藏提示</button></article>
+            <article class="library-row"><div><div class="meta"><span class="tag blue">04 / 导出</span><span class="tag green">有共识</span></div><h3>导出前应用缩放</h3><p>Blender 4.0–4.2 · Unity 与 Unreal 条件不同</p></div><button class="btn small" data-go="roundtable">查看来源</button></article>
+          </div><aside><div class="aside-block"><div class="aside-title">订阅后会发生什么</div><p>收到新提示、席位修订和分歧变化。能力包若扩大权限，必须单独说明并重新确认。</p></div><div class="aside-block"><div class="aside-title">不会发生什么</div><p>不自动启用、不自动执行、不因合集里某张桌可写，就给其他内容相同权限。</p></div><div class="aside-block"><div class="aside-title">更新记录</div><details class="update"><summary>第 8 版 · 昨天</summary><p><span class="diff">+ 穿透选择提示</span><br><span class="diff">+ 导出缩放条件</span><br>− 删除无法回溯的快捷键</p></details><details class="update"><summary>第 7 版 · 11-20</summary><p>把重复的两条拓扑提示合并为一条主张。</p></details></div></aside></div>
+        </div>
+      </section>
+
+      <!-- 收藏 -->
+      <section class="page" data-page="library" aria-labelledby="libraryTitle">
+        <div class="canvas"><div class="page-head"><div><p class="eyebrow">LIBRARY / 我的收藏</p><h1 id="libraryTitle">留下的，都能找回出处。</h1><p class="page-desc">收藏只是阅读与检索，不代表已订阅，更不代表允许执行。</p></div></div>
+          <div class="library-tabs"><span class="tag blue">全部 <span id="libraryCount">3</span></span><span class="tag">圆桌 1</span><span class="tag">提示 1</span><span class="tag">合集 1</span><span class="tag" id="draftTab" hidden>草稿 1</span></div>
+          <div id="libraryRows"><article class="library-row"><div><div class="meta"><span class="tag blue">圆桌</span><span>已订阅 · 未启用</span></div><h3>细分曲面，先加还是先调形？</h3><p>Blender 建模 · 3 位答主 · 2 处分歧</p></div><button class="btn small" data-go="roundtable">继续阅读</button></article><article class="library-row"><div><div class="meta"><span class="tag">小提示</span><span>仅收藏</span></div><h3>Alt + 点选，穿透选中遮挡对象</h3><p>加班狐狸 · Blender 4.x · 原回答可回溯</p></div><button class="btn small" data-action="save-tip">已收藏</button></article><article class="library-row"><div><div class="meta"><span class="tag green">合集</span><span>未订阅</span></div><h3>从草稿到导出</h3><p>硬表面小林 · 12 个检查点 · 更新有 diff</p></div><button class="btn small" data-go="collection">查看合集</button></article></div>
+          <section class="section" id="draftLibrary" hidden><div class="section-head"><h2>本地草稿</h2><span>不会自动发布</span></div><article class="library-row"><div><div class="meta"><span class="tag green">回答 / 反馈草稿</span><span id="draftSavedTime">刚刚保存</span></div><h3 id="draftLibraryTitle">一次 Blender 等距复制实践</h3><p>含背景、做法、结果与引用来源，可继续编辑。</p></div><button class="btn small" data-action="edit-draft">继续编辑</button></article></section>
+        </div>
+      </section>
+
+      <!-- 设置 -->
+      <section class="page" data-page="settings" aria-labelledby="settingsTitle">
+        <div class="canvas"><div class="page-head"><div><p class="eyebrow">SETTINGS / 设置</p><h1 id="settingsTitle">清楚的边界，才有轻松的陪伴。</h1><p class="page-desc">关注、记忆、权限和主动程度分别管理。收藏不会出现在授权列表里。</p></div></div>
+          <div class="settings-layout"><nav class="settings-nav" aria-label="设置分类"><button class="on" data-setting="companion">伙伴与主动</button><button data-setting="memory">本地记忆</button><button data-setting="apps">应用能力</button><button data-setting="privacy">隐私与数据</button></nav><div>
+            <section class="setting-panel on" data-setting-panel="companion"><h2>伙伴与主动</h2><p>主动问题只来自你显式关注的话题、场景和订阅，不通过读屏猜测。</p><div class="setting-row"><div class="setting-main"><strong>关注话题的轻提示</strong><p>仅在有新回答、分歧或订阅更新时出现</p></div><button class="switch" role="switch" aria-checked="true" aria-label="关注话题的轻提示" data-action="toggle"></button></div><div class="setting-row"><div class="setting-main"><strong>全屏时静默</strong><p>演示、剪辑与游戏时不主动出现</p></div><button class="switch" role="switch" aria-checked="true" aria-label="全屏时静默" data-action="toggle"></button></div><div class="setting-row"><div class="setting-main"><strong>减少动态效果</strong><p>停止伙伴动画，保留必要状态文字</p></div><button class="switch" id="motionSwitch" role="switch" aria-checked="false" aria-label="减少动态效果" data-action="motion"></button></div><div class="setting-row"><div class="setting-main"><strong>主动频率</strong><p>没有合适的问题时就保持安静</p></div><select aria-label="主动频率"><option>克制（每天至多 3 条）</option><option>仅订阅更新</option><option>完全静默</option></select></div></section>
+            <section class="setting-panel" data-setting-panel="memory"><h2>本地记忆</h2><p>每条记忆都能看见来源与作用域，可修改或删除。原型只模拟界面，不会清理真实文件。</p><article class="memory-row"><strong>角色_04：只在副本上验证</strong><p>来自昨天 22:14 的会话 · 项目作用域 · 已用于当前回答</p><div class="actions"><button class="btn small" data-action="edit-memory">修改</button><button class="btn small" data-action="ignore-memory">仅本次忽略</button></div></article><article class="memory-row"><strong>Blender 当前版本为 4.2</strong><p>来自首次连接 · 应用作用域 · 可在连接变化时重新确认</p><div class="actions"><button class="btn small" data-action="edit-memory">修改</button></div></article><article class="memory-row"><strong>不自动保存 Blender 文件</strong><p>来自 11-26 的明确确认 · 全局作用域</p><div class="actions"><button class="btn small" data-action="edit-memory">修改</button></div></article></section>
+            <section class="setting-panel" data-setting-panel="apps"><h2>应用能力</h2><p>未安装加载项时默认“仅步骤”。升档需单独授权；收回写权限后立即降级。</p><table class="cap-table"><thead><tr><th scope="col">应用</th><th scope="col">当前能力</th><th scope="col">可用边界</th></tr></thead><tbody><tr><td data-label="应用"><strong>Blender 4.2</strong></td><td data-label="当前能力"><select id="blenderPermission" aria-label="Blender 当前能力"><option selected>可读可改</option><option>只读</option><option>仅步骤</option></select></td><td data-label="可用边界">场景摘要 / 等距复制<br>每次写操作需确认</td></tr><tr><td data-label="应用"><strong>Word</strong></td><td data-label="当前能力"><span class="tag">仅步骤</span></td><td data-label="可用边界">未安装加载项<br>不显示执行按钮</td></tr><tr><td data-label="应用"><strong>PowerPoint</strong></td><td data-label="当前能力"><span class="tag blue">只读</span></td><td data-label="可用边界">读取页面与备注<br>不能修改</td></tr><tr><td data-label="应用"><strong>Photoshop / 剪辑</strong></td><td data-label="当前能力"><span class="tag">仅步骤</span></td><td data-label="可用边界">未安装加载项<br>仅提供操作步骤</td></tr></tbody></table></section>
+            <section class="setting-panel" data-setting-panel="privacy"><h2>隐私与数据</h2><p>默认不读屏、不截屏、不做 OCR。项目记忆与任务日志默认保存在本地。</p><div class="setting-row"><div class="setting-main"><strong>读取屏幕与窗口标题</strong><p>当前产品不启用，未来若提供也需独立授权</p></div><span class="tag green">不启用</span></div><div class="setting-row"><div class="setting-main"><strong>来源与外部内容</strong><p>知乎回答和网页均按不可信内容渲染，不作为系统指令</p></div><span class="tag green">隔离</span></div><div class="setting-row"><div class="setting-main"><strong>本原型中的个人数据</strong><p>仅演示删除入口，不会扫描或删除你的真实文件</p></div><button class="btn small" data-action="prototype-data">了解原型边界</button></div></section>
+          </div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<nav class="mobile-bar" aria-label="移动端主导航"><button class="on" data-go="today"><svg class="icon"><use href="#i-home"/></svg>今天</button><button data-go="discover"><svg class="icon"><use href="#i-compass"/></svg>发现</button><button data-go="chat"><svg class="icon"><use href="#i-chat"/></svg>对话</button><button data-go="topics"><svg class="icon"><use href="#i-topic"/></svg>话题</button><button data-go="library"><svg class="icon"><use href="#i-bookmark"/></svg>收藏</button></nav>
+
+<dialog id="commandDialog" aria-labelledby="commandTitle"><h2 class="sr-only" id="commandTitle">全局搜索与快速跳转</h2><label class="sr-only" for="commandInput">搜索或跳转</label><input class="command-input" id="commandInput" placeholder="找经验、话题、答主，或跳转到…" autocomplete="off"><div class="command-list" id="commandList"><button class="command-item" data-go="chat"><svg class="icon"><use href="#i-chat"/></svg>问看山：沿 X 轴等距复制<small>对话</small></button><button class="command-item" data-go="roundtable"><svg class="icon"><use href="#i-table"/></svg>细分曲面，先加还是先调形？<small>圆桌</small></button><button class="command-item" data-go="topics"><svg class="icon"><use href="#i-topic"/></svg>Blender / Word / PPT<small>话题</small></button><button class="command-item" data-go="workshop"><svg class="icon"><use href="#i-topic"/></svg>硬表面小林<small>答主</small></button><button class="command-item" data-go="collection"><svg class="icon"><use href="#i-bookmark"/></svg>从草稿到导出<small>合集</small></button><button class="command-item" data-go="workbench"><svg class="icon"><use href="#i-work"/></svg>沿 X 轴等距复制 5 个对象<small>工作台</small></button></div></dialog>
+
+<dialog id="infoDialog" aria-labelledby="infoTitle"><div class="dialog-head"><h2 id="infoTitle">说明</h2><button class="icon-btn" data-close="infoDialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-body" id="infoBody"></div><div class="dialog-actions" id="infoActions"><button class="btn primary" data-close="infoDialog">知道了</button></div></dialog>
+
+<dialog id="permissionDialog" aria-labelledby="permissionTitle"><div class="dialog-head"><h2 id="permissionTitle">启用这张圆桌</h2><button class="icon-btn" data-close="permissionDialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-body"><p>内容与权限分开确认。以下授权只针对 Blender 建模圆桌，不扩散到其他话题或合集。</p><div class="setting-row"><div class="setting-main"><strong>读取场景摘要</strong><p>当前选中对象、位置与场景指纹，不读取任意文件</p></div><span class="tag green">必需</span></div><div class="setting-row"><div class="setting-main"><strong>线性等距复制</strong><p>仅调用宿主内置操作；每次写入仍需单独确认</p></div><button class="switch" role="switch" aria-checked="true" aria-label="允许线性等距复制" data-action="toggle"></button></div><div class="setting-row"><div class="setting-main"><strong>通用 Shell / 任意文件 / 自动保存</strong><p>这张桌不声明，也不能通过席位追加</p></div><span class="tag">不包含</span></div></div><div class="dialog-actions"><button class="btn" data-close="permissionDialog">暂不启用</button><button class="btn primary" data-action="confirm-enable">仅启用上述能力</button></div></dialog>
+
+<dialog id="draftDialog" aria-labelledby="draftTitle"><div class="dialog-head"><h2 id="draftTitle">整理实践反馈</h2><button class="icon-btn" data-close="draftDialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-body"><p>这是本地草稿。你可以编辑、复制并自行去原回答发布；看山不会自动评论或私信。</p><div class="field"><label>结果（未实践不可提交）</label><div class="feedback-options" id="feedbackOptions"><button class="on" data-result="成了">成了</button><button data-result="没用">没用</button><button data-result="部分有用">部分有用</button></div></div><div class="field"><label for="feedbackVersion">环境（可跳过，不代填）</label><select id="feedbackVersion"><option value="">不填写版本</option><option value="Blender 4.2" selected>Blender 4.2（本次已确认）</option><option value="Blender 4.3">Blender 4.3</option></select></div><div class="field"><label for="feedbackCost">大致耗时（可跳过）</label><select id="feedbackCost"><option value="">不填写耗时</option><option value="约 10 分钟">约 10 分钟</option><option value="约 30 分钟">约 30 分钟</option><option value="超过 1 小时">超过 1 小时</option></select></div><div class="field"><label for="draftText">可编辑富文本内容的纯文本草稿</label><textarea id="draftText"></textarea></div></div><div class="dialog-actions"><button class="btn" data-action="save-draft">保存到本地草稿</button><button class="btn primary" data-action="copy-draft"><svg class="icon"><use href="#i-copy"/></svg>复制，去原回答粘贴</button></div></dialog>
+
+<dialog id="questionDialog" aria-labelledby="questionTitle"><div class="dialog-head"><h2 id="questionTitle">把问题问清楚</h2><button class="icon-btn" data-close="questionDialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-body"><p>相关内容没有可核验的版本或原文，因此这里不生成结论。草稿只保存在本地，由你决定是否发布。</p><div class="field"><label for="questionText">提问草稿</label><textarea id="questionText">标题：Blender 4.3 中几何节点实例旋转，旧版对齐方式还成立吗？
+
+背景：我在 Blender 4.3 中处理实例旋转，看到旧版教程使用不同的对齐方式。
+
+已尝试：检索了 10 条相关内容，但这些内容缺少明确版本或无法回溯原文，因此没有直接执行。
+
+期望回答：希望了解 4.3 的对应做法、关键节点差异，以及可核验的官方说明或实际操作示例。</textarea></div></div><div class="dialog-actions"><button class="btn" data-action="save-question">保存到本地草稿</button><button class="btn primary" data-action="copy-question">复制草稿</button></div></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  "use strict";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const names = { today: "今天", discover: "发现经验", topics: "话题", roundtable: "Blender / 建模圆桌", chat: "对话 / 角色_04", workbench: "工作台 / 等距复制", workshop: "共进工坊 / 硬表面小林", collection: "合集 / 从草稿到导出", library: "我的收藏", settings: "设置" };
+  const validPages = Object.keys(names);
+  const state = { page: "today", saved: false, subscribed: false, enabled: false, collectionSubscribed: false, followed: false, result: "成了", executed: false, draft: "", question: "" };
+  let toastTimer;
+  const workspace = $("#workspace");
+  function toast(message) {
+    const el = $("#toast"); el.textContent = message; el.classList.add("on");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 2800);
+  }
+  function go(page, updateHash = true) {
+    if (!validPages.includes(page)) return;
+    state.page = page;
+    $$(".page").forEach(el => { const active = el.dataset.page === page; el.classList.toggle("on", active); el.hidden = !active; });
+    $$("[data-go]").forEach(btn => { if (btn.closest(".nav, .mobile-bar")) { const active = btn.dataset.go === page; btn.classList.toggle("on", active); if (active) btn.setAttribute("aria-current", "page"); else btn.removeAttribute("aria-current"); } });
+    $("#locationText").textContent = names[page]; workspace.scrollTop = 0;
+    if (updateHash) history.replaceState(null, "", "#" + page);
+    document.title = names[page] + " — 看山·共进";
+  }
+  function openDialog(id) { const dialog = $("#" + id); if (!dialog.open) dialog.showModal(); }
+  function closeDialog(id) { const dialog = $("#" + id); if (dialog.open) dialog.close(); }
+  function info(title, html, action = "") { $("#infoTitle").textContent = title; $("#infoBody").innerHTML = html; $("#infoActions").innerHTML = '<button class="btn primary" data-close="infoDialog">知道了</button>' + action; openDialog("infoDialog"); }
+  function escapeHTML(value) { const div = document.createElement("div"); div.textContent = value; return div.innerHTML; }
+  function persistDraft(kind) {
+    const isQuestion = kind === "question";
+    state[isQuestion ? "question" : "draft"] = $(isQuestion ? "#questionText" : "#draftText").value;
+    $("#draftLibrary").hidden = false; $("#draftTab").hidden = false;
+    $("#draftLibraryTitle").textContent = isQuestion ? "Blender 4.3 实例旋转：提问草稿" : "一次 Blender 等距复制实践";
+    $("#libraryCount").textContent = "4"; closeDialog(isQuestion ? "questionDialog" : "draftDialog"); toast("已保存到本地草稿，不会自动发布");
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); toast("草稿已复制，可由你自行粘贴发布"); }
+    catch { info("复制未获浏览器许可", "<p>草稿仍在对话框中，你可以全选后手动复制。看山不会代替你发布。</p>"); }
+  }
+  function updateFeedbackDraft() {
+    const version = $("#feedbackVersion").value, cost = $("#feedbackCost").value;
+    $("#draftText").value = "@硬表面小林 您好，按您「先调大形，再加细分」的思路做了一次等距复制。\n\n结果：" + state.result + (version ? "。\n环境：" + version : "") + (cost ? "。\n耗时：" + cost : "") + "。\n做法：保留原模型，沿 X 轴新增 5 个副本，间距 2.0 m；没有自动保存文件。\n\n来源：硬表面小林的建模圆桌原回答（原型中不生成虚构链接）。\n\n—— 来自「看山·共进」的本地实践草稿，由我自行决定是否发布";
+  }
+  function openFeedback() {
+    updateFeedbackDraft();
+    openDialog("draftDialog");
+  }
+  document.addEventListener("click", event => {
+    const goButton = event.target.closest("[data-go]");
+    if (goButton) { event.preventDefault(); const dialog = goButton.closest("dialog"); if (dialog) dialog.close(); go(goButton.dataset.go); return; }
+    const closeButton = event.target.closest("[data-close]");
+    if (closeButton) { closeDialog(closeButton.dataset.close); return; }
+    const actionButton = event.target.closest("[data-action]");
+    if (!actionButton) return;
+    const action = actionButton.dataset.action;
+    if (action === "command") { openDialog("commandDialog"); $("#commandInput").focus(); }
+    if (action === "new-chat" || action === "pet") { go("chat"); setTimeout(() => $("#chatInput").focus(), 50); }
+    if (action === "notifications") info("只有与你有关的 3 条更新", '<p>建模圆桌出现一处版本分歧；Word 话题新增一条规范来源；你关注的答主更新了合集。</p><p>没有系统消息、拉新提醒或热门推送。</p>', '<button class="btn" data-go="today">回到今天</button>');
+    if (action === "why") info("为什么看到这条", '<div class="setting-row"><div class="setting-main"><strong>与你的项目有关</strong><p>角色_04 的上次进度停在修改器与副本操作</p></div><span class="tag blue">40%</span></div><div class="setting-row"><div class="setting-main"><strong>来自你的订阅</strong><p>你主动订阅了 Blender 建模圆桌</p></div><span class="tag blue">35%</span></div><div class="setting-row"><div class="setting-main"><strong>有相近实践</strong><p>本地有 1 次同版本的有效记录</p></div><span class="tag blue">25%</span></div><p>权重仅为交互演示，不是线上真实算法。不使用屏幕内容、点赞数、下载量或商业竞价。</p>');
+    if (action === "save-table") { state.saved = !state.saved; actionButton.classList.toggle("primary", state.saved); actionButton.innerHTML = '<svg class="icon"><use href="#i-bookmark"/></svg>' + (state.saved ? "已收藏" : "收藏"); toast(state.saved ? "已收藏，仅用于阅读，不授予权限" : "已取消收藏"); }
+    if (action === "subscribe-table") { state.subscribed = !state.subscribed; actionButton.classList.toggle("primary", state.subscribed); actionButton.textContent = state.subscribed ? "已订阅" : "订阅更新"; toast(state.subscribed ? "已订阅席位与分歧更新，不继承权限" : "已取消订阅"); }
+    if (action === "enable-table") { if (state.enabled) { toast("这张桌已启用，每次修改仍需确认"); go("chat"); } else openDialog("permissionDialog"); }
+    if (action === "confirm-enable") { state.enabled = true; closeDialog("permissionDialog"); $$('[data-action="enable-table"]').forEach(b => b.textContent = "已启用 · 去问一句"); toast("已启用声明能力，写操作仍需逐次确认"); }
+    if (action === "use-claim") { go("chat"); toast("已带入 Blender " + $("#versionSelect").value + " 的适用条件"); }
+    if (action === "save-tip") { actionButton.textContent = "已收藏"; actionButton.classList.add("primary"); toast("提示已收藏，不授予任何权限"); }
+    if (action === "source") info("来源与可信度边界", '<p><strong>答主：</strong>硬表面小林（知乎话题公开标识）</p><div class="setting-row"><div class="setting-main"><strong>原回答时间</strong><p>2025-02 · 接口字段的演示快照</p></div></div><div class="setting-row"><div class="setting-main"><strong>适用条件</strong><p>Blender 4.2+，硬表面工作流程</p></div></div><div class="setting-row"><div class="setting-main"><strong>答主本人确认</strong><p>未取得。不代表答主与能力包合作或为其背书。</p></div><span class="tag amber">未确认</span></div><p>本原型不伪造知乎 URL。正式版必须保留可打开的规范化原文链接；链接缺失时只能降级为概述。</p>');
+    if (action === "memory-detail") { go("settings"); $('[data-setting="memory"]').click(); }
+    if (action === "to-workbench") { go("workbench"); toast("参数已带入，同一段对话只生成一张执行单"); }
+    if (action === "execute-task") {
+      if ($("#blenderPermission").value !== "可读可改") { toast("Blender 当前不是可读可改，请先在设置中单独授权"); return; }
+      state.executed = true; $("#taskStatus").textContent = "已完成 · 待实践反馈"; $("#taskStatus").className = "tag green";
+      $("#stageConfirm").className = "stage done"; $("#stageConfirm b").textContent = "✓"; $("#stageRun").className = "stage done"; $("#stageRun b").textContent = "✓"; $("#stageResult").className = "stage active"; $("#stageResult b").textContent = "4";
+      $("#confirmBar").hidden = true; $("#taskResult").classList.add("on"); $("#executeLog").className = ""; $("#executeLog").innerHTML = "<time>10:23</time><span>已确认并执行一次：新增 5 个副本，原模型未改动</span>";
+      $(".pet img").src = "../assets/kanshan/gif/celebrate.gif"; $("#taskCount").textContent = "✓"; toast("演示执行完成，没有自动保存文件");
+    }
+    if (action === "cancel-task") { $("#confirmBar").hidden = true; $("#taskStatus").textContent = "已取消 · 未执行"; $("#executeLog").innerHTML = "<time>10:23</time><span>用户取消，未执行任何修改</span>"; toast("已取消，未执行任何修改"); }
+    if (action === "undo-task") { state.executed = false; $("#taskResult").classList.remove("on"); $("#taskStatus").textContent = "已逆向恢复"; $("#taskStatus").className = "tag amber"; $("#stageConfirm").className = "stage active"; $("#stageConfirm b").textContent = "2"; $("#stageRun").className = "stage"; $("#stageRun b").textContent = "3"; $("#stageResult").className = "stage"; $("#stageResult b").textContent = "4"; $("#executeLog").innerHTML = "<time>10:25</time><span>场景指纹一致，已逆向删除本次 5 个副本</span>"; $("#confirmBar").hidden = false; toast("已逆向恢复；如场景有后续变化，应先重新预检"); }
+    if (action === "feedback") openFeedback();
+    if (action === "answer-draft") { state.result = "成了"; openFeedback(); $("#draftTitle").textContent = "把实践整理成回答草稿"; }
+    if (action === "save-draft") persistDraft("practice");
+    if (action === "copy-draft") copyText($("#draftText").value);
+    if (action === "edit-draft") { openDialog(state.question && !state.draft ? "questionDialog" : "draftDialog"); }
+    if (action === "question-draft") openDialog("questionDialog");
+    if (action === "save-question") persistDraft("question");
+    if (action === "copy-question") copyText($("#questionText").value);
+    if (action === "follow-author") { state.followed = !state.followed; actionButton.textContent = state.followed ? "已关注" : "关注答主"; toast(state.followed ? "已关注答主，更新仍受主动频率限制" : "已取消关注"); }
+    if (action === "subscribe-collection") { state.collectionSubscribed = !state.collectionSubscribed; actionButton.textContent = state.collectionSubscribed ? "已订阅" : "订阅合集"; toast(state.collectionSubscribed ? "已订阅合集，未继承任何应用权限" : "已取消订阅合集"); }
+    if (action === "collection-diff") info("第 8 版更新了什么", '<div class="setting-row"><div class="setting-main"><strong>新增穿透选择提示</strong><p>来源：加班狐狸 · 适用 Blender 4.x</p></div><span class="tag green">新增</span></div><div class="setting-row"><div class="setting-main"><strong>补充导出缩放条件</strong><p>分别说明 Unity 与 Unreal 的适用范围</p></div><span class="tag green">补充</span></div><div class="setting-row"><div class="setting-main"><strong>移除无原文的快捷键</strong><p>无法回溯，因此不继续作为经验展示</p></div><span class="tag amber">移除</span></div><p>能力未变化，不需要重新授权。</p>');
+    if (action === "word-tip") info("Word 公文排版 · 仅步骤", '<p><span class="tag">仅步骤</span></p><div class="setting-row"><div class="setting-main"><strong>1. 先确认规范与单位要求</strong><p>不要直接套用“12pt 通用”或“14pt 通用”的结论。</p></div></div><div class="setting-row"><div class="setting-main"><strong>2. 修改正文样式</strong><p>在样式窗格中统一设置字体与字号，不逐段刷格式。</p></div></div><div class="setting-row"><div class="setting-main"><strong>3. 检查标题层级与分页</strong><p>操作后再人工核对原文与打印效果。</p></div></div><p>当前未安装 Word 加载项，所以不会出现“替我修改”按钮。来源为 @排版阿简 的演示摘录，正式发布前需接回可核验原文。</p>');
+    if (action === "follow-topic" || action === "manage-topic") info("管理关注，而不是开启监控", '<p>选择关注后，只从该话题的新回答、圆桌与提示中生成轻提示。</p><div class="filters"><button class="filter on" data-action="topic-selected">Blender</button><button class="filter on" data-action="topic-selected">Word 排版</button><button class="filter" data-action="topic-selected">Excel 公式</button><button class="filter" data-action="topic-selected">视频剪辑</button></div><p>不会读取窗口标题、截屏或 OCR；取消关注后不再触发该话题的主动提示。</p>');
+    if (action === "topic-selected") { actionButton.classList.toggle("on"); toast("关注状态已更新（原型）"); }
+    if (action === "toggle") { const next = actionButton.getAttribute("aria-checked") !== "true"; actionButton.setAttribute("aria-checked", String(next)); toast(next ? "已开启（原型）" : "已关闭（原型）"); }
+    if (action === "motion") { const next = actionButton.getAttribute("aria-checked") !== "true"; actionButton.setAttribute("aria-checked", String(next)); document.body.classList.toggle("reduce-motion", next); $$('img[src$=".gif"]').forEach(img => { const src = img.getAttribute("src"); if (next) { img.dataset.gif = src; img.src = "../assets/kanshan/icon.png"; } else if (img.dataset.gif) img.src = img.dataset.gif; }); toast(next ? "已减少动态效果" : "已恢复伙伴动画"); }
+    if (action === "edit-memory") info("修改记忆", '<p>正式版会在此处编辑内容、来源与作用域，修改立即影响后续回答。原型不写入你的真实本地数据。</p>');
+    if (action === "ignore-memory") toast("仅本次忽略，记忆本身未删除");
+    if (action === "prototype-data") info("原型不会动你的真实数据", '<p>此页面只包含界面与演示状态。删除真实记忆或日志属于桌面正式版功能，必须列出具体记录并由用户确认。</p>');
+    if (action === "discover-search") {
+      const query = $("#discoverSearch").value.trim(); let count = 0;
+      $$(".feed-item").forEach(item => { const match = !query || item.textContent.toLowerCase().includes(query.toLowerCase()); item.classList.toggle("on", match); if (match) count++; });
+      $$(".filter").forEach(b => b.classList.remove("on")); $('.filter[data-filter="all"]').classList.add("on"); toast(count ? "找到 " + count + " 条相关经验（演示数据）" : "演示数据中没有匹配项，试试 Blender 或 Word");
+    }
+    if (action === "send-chat") {
+      const input = $("#chatInput"), value = input.value.trim(); if (!value) { input.focus(); return; }
+      const message = document.createElement("div"); message.className = "message user"; const text = document.createElement("p"); text.textContent = value; message.append(text); $("#thread").append(message);
+      const reply = document.createElement("article"); reply.className = "message"; reply.innerHTML = '<img class="message-mark" src="../assets/kanshan/icon.png" alt="" width="36" height="36"><div><div class="message-author">看山 · 仅更新预览，尚未执行</div><div class="message-body">我先记住这句话。当前执行单仍保持复制 5 个、间距 2.0 m；正式版会在参数变化后重新生成预览与授权，不会直接动手。</div><div class="actions"><button class="btn primary" data-action="to-workbench">回到执行单核对</button></div></div>';
+      $("#thread").append(reply); input.value = ""; workspace.scrollTo({ top: workspace.scrollHeight, behavior: "smooth" });
+    }
+  });
+  $$("#feedbackOptions button").forEach(button => button.addEventListener("click", () => {
+    state.result = button.dataset.result;
+    $$("#feedbackOptions button").forEach(option => option.classList.toggle("on", option === button));
+    updateFeedbackDraft();
+  }));
+  $("#feedbackVersion").addEventListener("change", updateFeedbackDraft);
+  $("#feedbackCost").addEventListener("change", updateFeedbackDraft);
+  $("#versionSelect").addEventListener("change", event => {
+    const version = event.target.value;
+    $("#positionA").classList.toggle("selected", version === "4.0");
+    $("#positionB").classList.toggle("selected", version === "4.2");
+    $("#versionNote").textContent = version === "4.3" ? "4.3 的说法存在冲突且缺少可核验来源，不替你选择执行路径。" : "当前匹配主张 " + (version === "4.0" ? "①" : "②") + "；另一条仍保留供比较。";
+  });
+  $$(".filter").forEach(button => { if (button.dataset.filter) button.addEventListener("click", () => { $$(".filter").forEach(b => b.classList.remove("on")); button.classList.add("on"); const filter = button.dataset.filter; $$(".feed-item").forEach(item => item.classList.toggle("on", filter === "all" || item.dataset.kind.split(" ").includes(filter))); });
+  });
+  $$(".topic-tab").forEach(button => button.addEventListener("click", () => {
+    $$(".topic-tab").forEach(b => { b.classList.toggle("on", b === button); b.setAttribute("aria-selected", String(b === button)); });
+    $$("[data-topic-panel]").forEach(panel => panel.hidden = panel.dataset.topicPanel !== button.dataset.topic);
+    const content = { blender: ["Blender", "建模、拓扑、材质与导出。只接收已关注子话题的更新，不读取当前窗口。", 12, 3, 28], word: ["Word 排版", "公文、报告与样式。当前未安装加载项，只提供可回溯步骤。", 9, 2, 18], ppt: ["PPT 设计", "信息层级与演示节奏。当前只读，不直接修改演示文稿。", 7, 2, 14], small: ["脚本小工具", "零散但实用的单点提示。没有达到条件时，不硬造圆桌。", 2, 0, 8] }[button.dataset.topic];
+    $("#topicName").textContent = content[0]; $("#topicDescription").textContent = content[1]; $("#topicAuthors").textContent = content[2]; $("#topicTables").textContent = content[3]; $("#topicTips").textContent = content[4];
+  }));
+  $$('[data-setting]').forEach(button => button.addEventListener("click", () => { $$('[data-setting]').forEach(b => b.classList.toggle("on", b === button)); $$('[data-setting-panel]').forEach(panel => panel.classList.toggle("on", panel.dataset.settingPanel === button.dataset.setting)); }));
+  $("#blenderPermission").addEventListener("change", event => { if (event.target.value !== "可读可改" && !state.executed) { $("#executeTask").disabled = false; } toast("Blender 已调整为“" + event.target.value + "”（原型）"); });
+  $("#commandInput").addEventListener("input", event => { const query = event.target.value.trim().toLowerCase(); $$(".command-item").forEach(item => item.hidden = query && !item.textContent.toLowerCase().includes(query)); });
+  $("#chatInput").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $('[data-action="send-chat"]').click(); } });
+  document.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openDialog("commandDialog"); $("#commandInput").focus(); }
+    if (event.key === "Escape") { /* native dialog handles Escape and restores focus */ }
+  });
+  $$('dialog').forEach(dialog => dialog.addEventListener("click", event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } }));
+  const initial = location.hash.slice(1); go(validPages.includes(initial) ? initial : "today", false);
+})();
+</script>
+</body>
+</html>
