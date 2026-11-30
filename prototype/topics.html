@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>话题与圆桌 · 不是市场</title>
+<style>
+  :root{
+    --ink:#121212; --sub:#3F444C; --gray:#8590A6; --line:#EBEDF0;
+    --zhihu:#0084FF; --soft:#E8F3FF; --green:#0F7B4F; --green-bg:#EDF9F3;
+    --amber:#8A5A00; --amber-bg:#FFF8E8; --amber-line:#F2E0BC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#E7EBF1;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    display:flex;gap:22px;justify-content:center;align-items:flex-start;padding:24px 20px 40px;min-height:100vh}
+
+  .app{width:760px;height:660px;background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 22px 55px rgba(18,28,44,.2),0 2px 6px rgba(18,28,44,.08);flex:0 0 auto;position:relative}
+  .top{height:52px;display:flex;align-items:center;gap:9px;padding:0 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.94);backdrop-filter:blur(8px);z-index:3}
+  .top .back{width:28px;height:28px;border-radius:8px;border:none;background:#F2F4F8;color:#5A616B;cursor:pointer;font-size:15px;line-height:1;display:none}
+  .top.on-detail .back{display:block}
+  .top h1{font-size:14.5px;font-weight:650;margin:0}
+  .top .sp{flex:1}
+  .top .ghost{border:1px solid var(--line);background:#fff;border-radius:14px;padding:4px 11px;font-size:11.5px;color:var(--sub);cursor:pointer}
+  .top .follow{background:var(--zhihu);border-color:var(--zhihu);color:#fff}
+
+  .views{flex:1;position:relative;overflow:hidden;background:#FBFCFE}
+  .view{position:absolute;inset:0;overflow-y:auto;opacity:0;transform:translateX(14px);pointer-events:none;
+    transition:opacity .2s,transform .24s cubic-bezier(.22,.61,.36,1)}
+  .view.on{opacity:1;transform:none;pointer-events:auto}
+  .view::-webkit-scrollbar{width:8px}
+  .view::-webkit-scrollbar-thumb{background:#E3E7EE;border-radius:4px}
+
+  /* ============ 话题墙 ============ */
+  .wall{padding:18px 20px 26px}
+  .wall h2{font-size:16px;margin:0 0 3px}
+  .wall .sub{font-size:11.5px;color:var(--gray);margin:0 0 15px}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;
+    transition:border-color .18s,box-shadow .18s,transform .18s}
+  .tcard:hover{border-color:#CCD9EA;box-shadow:0 8px 22px rgba(20,32,52,.08);transform:translateY(-1px)}
+  .cover{height:74px;position:relative;display:flex;align-items:flex-end;padding:10px 12px;overflow:hidden}
+  .cover::after{content:"";position:absolute;inset:0;background:
+    radial-gradient(90% 120% at 85% 0%,rgba(255,255,255,.28),transparent 60%)}
+  .c1{background:linear-gradient(135deg,#E9A05C,#C4713C)}
+  .c2{background:linear-gradient(135deg,#5B8DEF,#3B63B8)}
+  .c3{background:linear-gradient(135deg,#4FA98A,#2F7A64)}
+  .c4{background:linear-gradient(135deg,#8E7BD4,#5F4FA8)}
+  .tname{font-size:15px;font-weight:700;color:#fff;letter-spacing:.3px;z-index:1;text-shadow:0 1px 6px rgba(0,0,0,.18)}
+  .tbody{padding:11px 12px 12px}
+  .tline{font-size:10.5px;color:var(--gray);margin-bottom:7px}
+  .targ{font-size:11.5px;line-height:1.55;color:#333;display:flex;gap:5px;margin-bottom:10px;min-height:34px}
+  .targ i{flex:0 0 auto;font-style:normal;color:var(--amber);background:var(--amber-bg);border-radius:3px;padding:1px 4px;height:17px;font-size:9.5px;line-height:15px}
+  .targ span{flex:1}
+  .tfoot{display:flex;align-items:center;justify-content:space-between}
+  .stack{display:flex}
+  .stack i{width:21px;height:21px;border-radius:11px;border:2px solid #fff;margin-left:-6px;display:grid;place-items:center;
+    font-size:9.5px;color:#fff;font-style:normal;font-weight:600;letter-spacing:0;box-shadow:0 1px 3px rgba(20,30,50,.12)}
+  .stack i:first-child{margin-left:0}
+  .a1{background:#5B8DEF}.a2{background:#C4713C}.a3{background:#4FA98A}.a4{background:#8E7BD4}.a5{background:#D0768C}
+  .more{background:#EEF1F6;color:var(--gray);font-size:9px}
+  .tfoot span{font-size:10px;color:var(--gray)}
+
+  .feed{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .feed li{display:flex;gap:9px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #F3F5F8}
+  .feed li i{width:20px;height:20px;border-radius:10px;display:grid;place-items:center;color:#fff;font-style:normal;font-size:9.5px;font-weight:600;flex:0 0 auto}
+  .feed li div{flex:1;font-size:11.5px;line-height:1.55;color:#333}
+  .feed li b{font-weight:600}
+  .feed li span{display:block;font-size:10px;color:var(--gray);margin-top:2px}
+
+  /* ============ 话题页 ============ */
+  .topic{padding:0 0 26px}
+  .thead{padding:18px 20px 14px;background:linear-gradient(180deg,#FFF9F1,#FBFCFE)}
+  .hrow{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .hrow h2{font-size:21px;margin:0;font-weight:700;letter-spacing:.3px}
+  .hrow .badge{font-size:9.5px;color:var(--zhihu);background:var(--soft);border-radius:4px;padding:2px 6px}
+  .hstat{font-size:11.5px;color:var(--gray);margin-bottom:12px}
+  .hstat b{color:#3F444C;font-weight:600}
+
+  .hot{border:1px solid var(--amber-line);background:var(--amber-bg);border-radius:10px;padding:11px 12px;display:flex;gap:9px;align-items:flex-start}
+  .hot .ic{width:18px;height:18px;border-radius:5px;background:#F1DCB4;color:var(--amber);display:grid;place-items:center;font-size:11px;flex:0 0 auto;margin-top:1px}
+  .hot .c{flex:1}
+  .hot .h1t{font-size:12.5px;font-weight:600;color:#6B4A0B;line-height:1.5;margin-bottom:2px}
+  .hot .h1s{font-size:10.5px;color:#9A7A3E;line-height:1.6}
+  .hot .go{font-size:11px;color:var(--amber);white-space:nowrap;margin-top:2px}
+
+  .sec{padding:16px 20px 0}
+  .sech{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .sech h3{font-size:12px;color:var(--gray);font-weight:500;margin:0;letter-spacing:.4px}
+  .sech .line{flex:1;height:1px;background:var(--line)}
+  .sech .cnt{font-size:10.5px;color:var(--gray)}
+
+  .rt{border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;
+    transition:border-color .18s,box-shadow .18s}
+  .rt:hover{border-color:#CCD9EA;box-shadow:0 8px 22px rgba(20,32,52,.07)}
+  .rth{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+  .rth h4{font-size:14.5px;margin:0;font-weight:650;line-height:1.4;flex:1}
+  .rth .save{border:1px solid var(--line);background:#fff;border-radius:12px;padding:2px 9px;font-size:10.5px;color:var(--sub);cursor:pointer;flex:0 0 auto}
+  .rth .save.on{background:var(--soft);border-color:#CFE4FF;color:#1B5FAE}
+  .rmeta{font-size:10.5px;color:var(--gray);margin-bottom:9px}
+  .rmeta b{color:var(--amber);font-weight:600}
+  .routes{display:flex;flex-direction:column;gap:4px;padding:9px 10px;background:#FAFBFC;border-radius:8px;margin-bottom:10px}
+  .routes div{display:flex;gap:6px;font-size:11.5px;color:#333;line-height:1.5}
+  .routes div b{width:13px;height:13px;border-radius:7px;background:#E9EDF4;color:#5A616B;font-size:8.5px;display:grid;place-items:center;flex:0 0 auto;margin-top:1px;font-weight:600}
+  .routes div span{flex:1}
+  .routes div em{font-style:normal;color:var(--gray);font-size:10px;white-space:nowrap}
+  .rfoot{display:flex;align-items:center;gap:8px}
+  .rfoot .stack i{width:18px;height:18px;font-size:8.5px}
+  .rfoot .upd{font-size:10px;color:var(--gray)}
+  .rfoot .new{margin-left:auto;font-size:10px;color:var(--green);background:var(--green-bg);border-radius:4px;padding:2px 6px}
+
+  /* 右侧说明 */
+  .side{width:306px;background:#fff;border:1px solid #DDE3EC;border-radius:14px;padding:17px;box-shadow:0 10px 30px rgba(22,32,48,.08)}
+  .side h2{font-size:14px;margin:0 0 3px}
+  .side .sub{font-size:10.5px;color:var(--gray);margin:0 0 12px;line-height:1.6}
+  .side table{width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:12px}
+  .side th{text-align:left;color:var(--gray);font-weight:500;padding-bottom:5px;font-size:10px}
+  .side td{padding:5px 0;border-top:1px solid #F3F5F8;color:#333;vertical-align:top}
+  .side td.no{color:#A8AFBA}
+  .side h3{font-size:10.5px;color:var(--gray);font-weight:500;margin:12px 0 6px;letter-spacing:.3px}
+  .side ul{margin:0;padding-left:14px}
+  .side li{font-size:10.5px;line-height:1.7;color:#33383F;margin-bottom:5px}
+  .side li b{font-weight:650}
+  .side .box{margin-top:11px;padding:9px 10px;border-radius:8px;background:var(--soft);border:1px solid #D8E7FF;font-size:10.5px;line-height:1.7;color:#14508F}
+  .side .box b{display:block;margin-bottom:2px}
+  @media (max-width:1100px){body{flex-direction:column;align-items:center}.app{width:100%;max-width:760px}.side{width:100%;max-width:760px}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top" id="top">
+    <button class="back" id="back">‹</button>
+    <h1 id="title">话题</h1>
+    <div class="sp"></div>
+    <button class="ghost" id="ghostBtn">搜圆桌</button>
+    <button class="ghost follow" id="followBtn" style="display:none">关注</button>
+  </div>
+
+  <div class="views">
+    <!-- 话题墙 -->
+    <section class="view on" id="v-wall">
+      <div class="wall">
+        <h2>你关注的</h2>
+        <p class="sub">话题下是人和正在争的问题，不是一个一个的功能包。</p>
+
+        <div class="grid">
+          <article class="tcard" data-t="blender">
+            <div class="cover c1"><span class="tname">Blender</span></div>
+            <div class="tbody">
+              <div class="tline">12 位答主 · 3 张圆桌 · 本周 8 个新回答</div>
+              <div class="targ"><i>正在争</i><span>4.3 的修改器顺序，是不是又改回去了？</span></div>
+              <div class="tfoot">
+                <div class="stack"><i class="a1">张</i><i class="a2">林</i><i class="a3">狐</i><i class="more">+9</i></div>
+                <span>更新于 11-28</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="tcard" data-t="word">
+            <div class="cover c2"><span class="tname">Word 排版</span></div>
+            <div class="tbody">
+              <div class="tline">9 位答主 · 2 张圆桌 · 本周 5 个新回答</div>
+              <div class="targ"><i>正在争</i><span>公文正文到底用 12pt 还是 14pt？</span></div>
+              <div class="tfoot">
+                <div class="stack"><i class="a2">陈</i><i class="a4">周</i><i class="a5">许</i><i class="more">+6</i></div>
+                <span>更新于 11-27</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="tcard" data-t="ppt">
+            <div class="cover c3"><span class="tname">PPT 设计</span></div>
+            <div class="tbody">
+              <div class="tline">7 位答主 · 2 张圆桌 · 本周 3 个新回答</div>
+              <div class="targ"><i>正在争</i><span>一页放几个要点，才算“不挤”？</span></div>
+              <div class="tfoot">
+                <div class="stack"><i class="a3">白</i><i class="a1">李</i><i class="more">+5</i></div>
+                <span>更新于 11-25</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="tcard" data-t="excel">
+            <div class="cover c4"><span class="tname">Excel 公式</span></div>
+            <div class="tbody">
+              <div class="tline">6 位答主 · 1 张圆桌 · 本周 2 个新回答</div>
+              <div class="targ"><i>正在争</i><span>VLOOKUP 该不该全面换成 XLOOKUP？</span></div>
+              <div class="tfoot">
+                <div class="stack"><i class="a4">吴</i><i class="a5">郑</i><i class="more">+4</i></div>
+                <span>更新于 11-24</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+
+        <div class="sech" style="margin-top:18px"><h3>最近有动静</h3><div class="line"></div></div>
+        <ul class="feed">
+          <li><i class="a2">林</i><div><b>硬表面小林</b> 更新了「渲染与采样」里的说法<span>2 小时前 · Blender</span></div></li>
+          <li><i class="a1">张</i><div><b>拓扑老张</b> 在「建模」下补了一条实践：4.2 上确实会锁<span>今天 09:20 · Blender</span></div></li>
+          <li><i class="a4">周</i><div><b>周工</b> 提了个新问题：公文正文到底用 12pt 还是 14pt？<span>昨天 · Word 排版</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 话题页 -->
+    <section class="view" id="v-topic">
+      <div class="topic">
+        <div class="thead">
+          <div class="hrow"><h2>Blender</h2><span class="badge">建模 · 渲染 · 导出</span></div>
+          <div class="hstat"><b>3 张圆桌</b> · 14 条做法 · <b>4 处分歧</b> · 12 位答主在写</div>
+
+          <div class="hot">
+            <div class="ic">！</div>
+            <div class="c">
+              <div class="h1t">本周在争：4.3 的修改器顺序是不是又改回去了？</div>
+              <div class="h1s">2 个新回答，一条说“又改回去”，与 2024 年的说法相反；双方都给不出官方链接。</div>
+            </div>
+            <div class="go">看看 ›</div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sech"><h3>这个月讨论最多的</h3><div class="line"></div><span class="cnt">3 张</span></div>
+
+          <article class="rt" data-go="table">
+            <div class="rth">
+              <h4>建模：拓扑、UV 与导出</h4>
+              <button class="save" data-save>收藏</button>
+            </div>
+            <div class="rmeta">5 位答主 · 3 条做法 · <b>2 处分歧</b> · 最近更新 11-28</div>
+            <div class="routes">
+              <div><b>1</b><span>先加一级细分，再按密度调形</span><em>4.0–4.2</em></div>
+              <div><b>2</b><span>先调大形，再加细分</span><em>4.2+</em></div>
+              <div><b>3</b><span>只在副本上试，别动原模型</span><em>通用</em></div>
+            </div>
+            <div class="rfoot">
+              <div class="stack"><i class="a1">张</i><i class="a2">林</i><i class="a3">狐</i></div>
+              <span class="upd">更新于 11-28</span>
+              <span class="new">本周 +3 条实践</span>
+            </div>
+          </article>
+
+          <article class="rt" data-go="table">
+            <div class="rth">
+              <h4>渲染与采样</h4>
+              <button class="save" data-save>收藏</button>
+            </div>
+            <div class="rmeta">3 位答主 · 2 条做法 · <b>1 处分歧</b> · 最近更新 11-20</div>
+            <div class="routes">
+              <div><b>1</b><span>先用 Eevee 试光，再切 Cycles 出图</span><em>通用</em></div>
+              <div><b>2</b><span>直接 Cycles，靠降噪压时间</span><em>4.1+</em></div>
+            </div>
+            <div class="rfoot">
+              <div class="stack"><i class="a2">林</i><i class="a4">周</i></div>
+              <span class="upd">更新于 11-20</span>
+            </div>
+          </article>
+
+          <article class="rt" data-go="table">
+            <div class="rth">
+              <h4>素材与导出</h4>
+              <button class="save" data-save>收藏</button>
+            </div>
+            <div class="rmeta">4 位答主 · 2 条做法 · 无分歧 · 最近更新 11-12</div>
+            <div class="routes">
+              <div><b>1</b><span>导出前统一应用缩放</span><em>通用</em></div>
+              <div><b>2</b><span>按目标软件分套预设</span><em>通用</em></div>
+            </div>
+            <div class="rfoot">
+              <div class="stack"><i class="a1">张</i><i class="a5">许</i></div>
+              <span class="upd">更新于 11-12</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<aside class="side">
+  <h2>为什么这不是模块市场</h2>
+  <p class="sub">点一张话题进去看</p>
+
+  <table>
+    <tr><th>模块市场</th><th>话题与圆桌</th></tr>
+    <tr><td class="no">商品网格</td><td>人 + 正在争的问题</td></tr>
+    <tr><td class="no">下载量 / 评分</td><td>答主数 / 做法数 / 分歧数</td></tr>
+    <tr><td class="no">安装 / 卸载</td><td>关注话题 / 收藏圆桌</td></tr>
+    <tr><td class="no">功能列表</td><td>三条路 + 适用版本</td></tr>
+    <tr><td class="no">版本号</td><td>更新于 / 本周新增</td></tr>
+  </table>
+
+  <h3>三个刻意的选择</h3>
+  <ul>
+    <li><b>封面用颜色不用图标。</b>图标会变成货架，颜色只是分区。</li>
+    <li><b>列表里直接露三条路。</b>让人一眼看到“有分歧”，而不是“有什么功能”。</li>
+    <li><b>关注话题 ≠ 打开开关。</b>关注是“我想看这儿的讨论”，不是“启用一个模块”。</li>
+  </ul>
+
+  <div class="box">
+    <b>一条内容都不重复</b>
+    话题墙只给“正在争什么”，话题页才展开圆桌，圆桌页才展开席位与评论区。三层各说一件事。
+  </div>
+</aside>
+
+<script>
+const vWall=document.getElementById('v-wall'), vTopic=document.getElementById('v-topic');
+const topbar=document.getElementById('top'), titleEl=document.getElementById('title');
+const followBtn=document.getElementById('followBtn'), backBtn=document.getElementById('back');
+
+function openTopic(){
+  vWall.classList.remove('on'); vTopic.classList.add('on');
+  topbar.classList.add('on-detail'); titleEl.textContent='Blender';
+  followBtn.style.display='block';
+}
+function closeTopic(){
+  vTopic.classList.remove('on'); vWall.classList.add('on');
+  topbar.classList.remove('on-detail'); titleEl.textContent='话题';
+  followBtn.style.display='none';
+}
+document.querySelectorAll('.tcard').forEach(c=>c.onclick=openTopic);
+backBtn.onclick=closeTopic;
+followBtn.onclick=()=>{
+  const on=followBtn.classList.toggle('follow');
+  followBtn.textContent = on ? '关注' : '关注中';
+  followBtn.classList.toggle('follow', on);
+};
+document.querySelectorAll('[data-save]').forEach(b=>{
+  b.onclick=e=>{ e.stopPropagation(); b.classList.toggle('on'); b.textContent=b.classList.contains('on')?'已收藏':'收藏'; };
+});
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>{
+  if(el.tagName==='ARTICLE') window.open('roundtable.html','_blank');
+}));
+
+const h=location.hash.replace('#','');
+if(h==='topic') openTopic();
+</script>
+</body>
+</html>
