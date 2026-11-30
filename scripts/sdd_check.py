@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """SDD 结构自检：需求—场景配对、规格禁技术词、任务可验证。"""
 import re
+import sys
 from pathlib import Path
 
-ROOT = Path(r"C:/Users/24311/Documents/coding/zhihuh")
+ROOT = Path(__file__).resolve().parents[1]
 SPECS = sorted((ROOT / "openspec" / "specs").glob("*/spec.md"))
 BANNED = ["Tauri", "React", "SQLite", "Rust", "vitest", "ESLint", "pnpm", "JSON", "HTTP", "API", "数据库表"]
 
@@ -52,5 +53,6 @@ if problems:
     print("问题：")
     for x in problems:
         print(" -", x)
+    sys.exit(1)
 else:
     print("PASS：结构合规，规格无技术词，任务均可验证")
