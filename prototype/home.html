@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>首页三态 · 问题从哪来</title>
+<style>
+  :root{
+    --ink:#121212; --sub:#444; --gray:#8590A6; --line:#EBEDF0;
+    --zhihu:#0084FF; --zhihu-soft:#E8F3FF; --green:#0F7B4F; --green-bg:#EDF9F3;
+    --amber:#8A5A00; --amber-bg:#FFF8E8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#DFE4EC;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    display:flex;gap:22px;justify-content:center;align-items:flex-start;padding:22px 20px 40px;min-height:100vh}
+
+  .stage{position:relative;width:800px;height:700px;border-radius:14px;overflow:hidden;
+    background:linear-gradient(160deg,#2C3444,#1B2230 55%,#141A25);
+    box-shadow:0 24px 60px rgba(16,22,34,.35);flex:0 0 auto}
+  .win{position:absolute;left:22px;top:20px;right:70px;bottom:64px;background:#22272E;border:1px solid #333B45;border-radius:8px;overflow:hidden}
+  .winbar{height:26px;background:#1B2027;display:flex;align-items:center;gap:7px;padding:0 10px;font-size:11px;color:#7D8896;border-bottom:1px solid #2C333D}
+  .winbar i{width:8px;height:8px;border-radius:4px;background:#3E4A58}
+  .vp{height:calc(100% - 26px);background:
+      linear-gradient(#2A313A 1px,transparent 1px) 0 0/38px 38px,
+      linear-gradient(90deg,#2A313A 1px,transparent 1px) 0 0/38px 38px,
+      radial-gradient(120% 90% at 50% 40%,#2E3742,#232A33 70%)}
+  .taskbar{position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(18,24,34,.92);
+    display:flex;align-items:center;gap:8px;padding:0 12px;border-top:1px solid rgba(255,255,255,.06)}
+  .tb{width:22px;height:22px;border-radius:6px;background:#2A3341;display:grid;place-items:center;font-size:10px;color:#8894A5}
+  .tb.active{background:#33415A;outline:1px solid #4A6FA5}
+  .tbsp{flex:1}.tbt{font-size:10.5px;color:#8B96A6}
+
+  .fox{position:absolute;right:18px;bottom:44px;width:54px;height:54px;border-radius:15px;
+    background:linear-gradient(160deg,#FFF,#EEF2F8);border:1px solid #D8DFEA;box-shadow:0 10px 24px rgba(0,0,0,.3);
+    cursor:pointer;display:grid;place-items:center;z-index:5}
+  .fox svg{width:35px;height:35px}
+  .fox .dot{position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:7px;background:#E5484D;border:2px solid #1B2230}
+  .fox .lbl{position:absolute;left:50%;transform:translateX(-50%);bottom:-18px;white-space:nowrap;font-size:10px;color:#A8B4C6}
+
+  .bubble{position:absolute;right:14px;bottom:104px;width:430px;height:556px;background:#fff;border-radius:14px;
+    box-shadow:0 24px 60px rgba(8,14,24,.45);display:flex;flex-direction:column;overflow:hidden;z-index:7}
+
+  .bhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .bhead .av{width:26px;height:26px;border-radius:8px;background:linear-gradient(160deg,#FFF,#E8EEF8);border:1px solid #DCE3EE;display:grid;place-items:center}
+  .bhead .av svg{width:17px;height:17px}
+  .bhead b{font-size:13.5px}
+  .bhead .st{font-size:11px;color:var(--gray)}
+  .bhead .x{margin-left:auto;border:none;background:#F2F4F8;color:#7A828E;width:24px;height:24px;border-radius:7px;cursor:pointer;font-size:13px}
+
+  .body{flex:1;overflow-y:auto;padding:13px 13px 8px}
+  .body::-webkit-scrollbar{width:0}
+
+  .hello{font-size:14px;line-height:1.6;margin-bottom:3px}
+  .hello b{font-weight:650}
+  .hd-sub{font-size:11.5px;color:var(--gray);margin-bottom:13px}
+
+  /* 卡片 */
+  .item{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:9px;cursor:pointer;
+    transition:border-color .16s,box-shadow .16s;position:relative;background:#fff}
+  .item:hover{border-color:#CCD8E8;box-shadow:0 2px 12px rgba(20,30,50,.06)}
+  .item .tag{position:absolute;right:10px;top:10px;font-size:9.5px;color:var(--gray);background:#F6F7F9;border-radius:4px;padding:1px 5px}
+  .item .tg{font-size:9.5px;border-radius:4px;padding:1px 5px;display:inline-block;margin-bottom:6px}
+  .tg.mem{color:#5B6B85;background:#EFF2F7}
+  .tg.follow{color:var(--zhihu);background:var(--zhihu-soft)}
+  .tg.ctx{color:var(--green);background:var(--green-bg)}
+  .item .t{font-size:13.5px;font-weight:600;line-height:1.45;margin-bottom:4px}
+  .item .s{font-size:11.5px;color:var(--gray);line-height:1.55}
+  .item .s em{font-style:normal;color:var(--amber)}
+  .item .go{font-size:11.5px;color:var(--zhihu);margin-top:7px;display:inline-block}
+
+  /* 空状态 */
+  .empty{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 8px}
+  .empty .big{font-size:15px;font-weight:600;margin-bottom:6px}
+  .empty .txt{font-size:12px;color:var(--gray);line-height:1.7;margin-bottom:16px}
+  .empty .row{display:flex;gap:8px;justify-content:center}
+  .empty .row button{border-radius:18px;padding:7px 16px;font-size:12px;cursor:pointer;border:1px solid var(--line);background:#fff;color:#333}
+  .empty .row button.p{background:var(--zhihu);border-color:var(--zhihu);color:#fff}
+  .wm{width:78px;height:78px;opacity:.13;margin-bottom:12px}
+  .privacy{margin-top:18px;font-size:10.5px;color:#A6ACB8;line-height:1.6}
+
+  /* 首次 */
+  .first{padding:8px 2px}
+  .first .big{font-size:15px;font-weight:650;margin-bottom:4px}
+  .first .txt{font-size:12px;color:var(--gray);line-height:1.7;margin-bottom:12px}
+  .picks{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+  .picks button{border:1px solid #D9E3F2;background:#fff;color:#2F5D9E;border-radius:16px;padding:6px 12px;font-size:12px;cursor:pointer}
+  .picks button.on{background:var(--zhihu);border-color:var(--zhihu);color:#fff}
+  .pv{border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin:6px 0 0;background:#FAFBFC}
+  .pvh{font-size:10.5px;color:var(--gray);margin-bottom:8px}
+  .pvi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-bottom:7px}
+  .pvi:last-child{margin-bottom:0}
+  .pvt{font-size:12px;font-weight:600;line-height:1.4;margin-bottom:2px}
+  .pvs{font-size:10.5px;color:var(--gray)}
+  .first .note{font-size:10.5px;color:#A6ACB8;line-height:1.6;margin-top:10px}
+
+  .composer{display:flex;align-items:flex-end;gap:7px;padding:9px 11px 10px;border-top:1px solid var(--line)}
+  .composer .plus{width:29px;height:29px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#8A9099;font-size:15px;cursor:pointer}
+  .composer .ipt{flex:1;border:1px solid var(--line);background:#F7F8FA;border-radius:9px;padding:7px 9px;font-size:13px;line-height:1.4;outline:none;resize:none;font-family:inherit;color:var(--ink)}
+  .composer .ipt:focus{background:#fff;border-color:#BFD6FA}
+  .composer .send{width:31px;height:31px;border-radius:9px;border:none;background:var(--zhihu);color:#fff;cursor:pointer}
+  .composer .send:disabled{background:#DDE2EA}
+
+  /* 右侧 */
+  .panel{width:340px;background:#fff;border:1px solid #DDE3EC;border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(22,32,48,.08)}
+  .panel h2{font-size:14.5px;margin:0 0 4px}
+  .panel .sub{font-size:11px;color:var(--gray);margin:0 0 12px;line-height:1.6}
+  .switch{display:flex;gap:6px;margin-bottom:14px}
+  .switch button{flex:1;font-size:11.5px;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer}
+  .switch button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+  .panel h3{font-size:12px;color:var(--gray);font-weight:500;margin:14px 0 7px;letter-spacing:.3px}
+  .src{display:flex;flex-direction:column;gap:7px}
+  .src div{font-size:11.5px;line-height:1.6;color:#33383F}
+  .src b{display:inline-block;min-width:52px;color:var(--zhihu);font-weight:600}
+  .rules{margin:0;padding-left:15px}
+  .rules li{font-size:11.5px;line-height:1.72;color:#33383F;margin-bottom:7px}
+  .rules b{font-weight:650}
+  .box{margin-top:12px;padding:10px 11px;border-radius:9px;background:var(--zhihu-soft);border:1px solid #D6E9FF;font-size:11px;line-height:1.7;color:#14508F}
+  .box b{display:block;margin-bottom:2px}
+  .keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .keys span{font-size:10.5px;color:var(--gray);border:1px solid var(--line);border-radius:5px;padding:2px 6px;background:#FAFBFC}
+  @media (max-width:1200px){body{flex-direction:column;align-items:center}.stage{width:100%;max-width:800px;height:650px}.bubble{width:min(430px,94%)}.panel{width:100%;max-width:800px}}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="win">
+    <div class="winbar"><i></i><i></i><i></i><span style="margin-left:5px">场景_角色_04.blend</span></div>
+    <div class="vp"></div>
+  </div>
+
+  <div class="fox" id="fox">
+    <svg viewBox="0 0 48 48" fill="none">
+      <path d="M10 14 L17 6 L20 15 Z" fill="#F0A24B"/><path d="M38 14 L31 6 L28 15 Z" fill="#F0A24B"/>
+      <path d="M10 16 L17 9 L20 17 Z" fill="#FBE3CB"/><path d="M38 16 L31 9 L28 17 Z" fill="#FBE3CB"/>
+      <path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/>
+      <circle cx="19" cy="26" r="2.2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2.2" fill="#2B2B2B"/>
+      <path d="M24 29l-2.4 2.6h4.8L24 29Z" fill="#2B2B2B"/>
+      <path d="M20.5 34.5c2 1.4 5 1.4 7 0" stroke="#2B2B2B" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="dot"></span><span class="lbl">点我</span>
+  </div>
+
+  <div class="taskbar"><div class="tb active">B</div><div class="tb">▣</div><div class="tb">✦</div><div class="tbsp"></div><div class="tbt">00:19</div></div>
+
+  <div class="bubble">
+    <div class="bhead">
+      <span class="av"><svg viewBox="0 0 48 48"><path d="M10 14l7-8 3 9z" fill="#F0A24B"/><path d="M38 14l-7-8-3 9z" fill="#F0A24B"/><path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/><circle cx="19" cy="26" r="2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2" fill="#2B2B2B"/></svg></span>
+      <b>看山</b><span class="st" id="st">待机</span>
+      <button class="x">✕</button>
+    </div>
+
+    <!-- 有内容 -->
+    <div class="body" id="v-full">
+      <div class="hello">晚上好，<b>还有三件事</b>你可能要看。</div>
+      <div class="hd-sub">都来自你自己关注和正在做的事，不读你的屏幕。</div>
+
+      <div class="item" data-go="mem">
+        <span class="tg mem">记忆 · 接着上次</span>
+        <div class="t">角色_04 的拓扑还没定</div>
+        <div class="s">昨天停在“先加细分还是先调形”，你选了 <em>4.2</em> 但还没试。</div>
+        <span class="go">继续 ›</span>
+      </div>
+
+      <div class="item" data-go="follow">
+        <span class="tg follow">关注 · 你关注的问题</span>
+        <div class="t">Blender 4.3 的修改器顺序是不是又改了？</div>
+        <div class="s">2 个新回答，其中一条说 <em>4.3 又改回去了</em>，和昨天那条冲突。</div>
+        <span class="go">看看 ›</span>
+      </div>
+
+      <div class="item" data-go="ctx">
+        <span class="tg ctx">场景 · 你正在做</span>
+        <div class="t">Blender 已打开，选中 1 个对象</div>
+        <div class="s">要不要把它沿 X 轴复制 5 个？间距 2 米，先看预览。</div>
+        <span class="go">复制 5 个 ›</span>
+      </div>
+    </div>
+
+    <!-- 空状态 -->
+    <div class="body" id="v-empty" style="display:none">
+      <div class="empty">
+        <svg class="wm" viewBox="0 0 48 48" fill="none"><path d="M10 14 L17 6 L20 15 Z" fill="#F0A24B"/><path d="M38 14 L31 6 L28 15 Z" fill="#F0A24B"/><path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/><circle cx="19" cy="26" r="2.2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2.2" fill="#2B2B2B"/><path d="M20.5 34.5c2 1.4 5 1.4 7 0" stroke="#2B2B2B" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <div class="big">今天没什么要处理的。</div>
+        <div class="txt">没有新回答，也没有没答完的事。<br />那就先什么都不做。</div>
+        <div class="row">
+          <button class="p" data-go="ask">随便问一句</button>
+          <button data-go="browse">逛圆桌</button>
+        </div>
+        <div class="privacy">我只用你关注的话题和你选中的内容，不读屏幕、不截屏。</div>
+      </div>
+    </div>
+
+    <!-- 首次 -->
+    <div class="body" id="v-first" style="display:none">
+      <div class="first">
+        <div class="big">先告诉我你在折腾什么</div>
+        <div class="txt">关注一个话题，我才知道该给你看哪些问题。</div>
+        <div class="picks" id="picks">
+          <button>Blender</button><button>装修避坑</button><button>数码选购</button><button>职场沟通</button>
+        </div>
+        <div class="pv">
+          <div class="pvh">关注后会看到这样的东西</div>
+          <div class="pvi">
+            <div class="pvt">Blender 4.3 的修改器顺序是不是又改了？</div>
+            <div class="pvs">2 个新回答 · 其中一条说 4.3 又改回去了</div>
+          </div>
+          <div class="pvi">
+            <div class="pvt">细分曲面，应该先加细分还是先调形？</div>
+            <div class="pvs">128 个回答 · 3 条做法 · 2 处分歧</div>
+          </div>
+        </div>
+        <div class="note">选中后只用于取内容，不上传、不外发。随时可取消关注。</div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <button class="plus" title="插入上下文">＋</button>
+      <textarea class="ipt" id="ipt" rows="1" placeholder="问一句，或者让我动手…"></textarea>
+      <button class="send" id="send" disabled>↑</button>
+    </div>
+  </div>
+</div>
+
+<aside class="panel">
+  <h2>问题从哪来</h2>
+  <p class="sub">首页三态可以切换，看看没有问题时长什么样</p>
+
+  <div class="switch">
+    <button class="on" data-v="full">有内容</button>
+    <button data-v="empty">空</button>
+    <button data-v="first">首次</button>
+  </div>
+
+  <h3>四个来源（不读屏幕）</h3>
+  <div class="src">
+    <div><b>记忆</b>上次没答完、没试的</div>
+    <div><b>关注</b>你关注的问题有新回答</div>
+    <div><b>场景</b>你在用的软件 + 选中的东西</div>
+    <div><b>热点</b>你关注话题下的新问题</div>
+  </div>
+
+  <h3>空状态三条原则</h3>
+  <ul class="rules">
+    <li><b>不猜你想问。</b>没内容就说没内容，不硬凑三条“猜你喜欢”。</li>
+    <li><b>不催。</b>不显示红点、不显示“你有 3 条未读”。</li>
+    <li><b>留两个轻出口。</b>问一句，或者逛圆桌，都不强推。</li>
+  </ul>
+
+  <div class="box">
+    <b>每条都标来源</b>
+    “接着上次 / 你关注的 / 你正在做”这三个标签不是装饰——用户随时知道这条为什么出现在这里。
+  </div>
+
+  <h3>更好用的细节</h3>
+  <div class="keys">
+    <span>Enter 发送</span><span>Shift+Enter 换行</span><span>Esc 收起</span><span>↑ 调出上一条</span>
+  </div>
+  <p class="sub" style="margin-top:9px">点右上角 ✕ 只是收起，不退出；下次打开还是这一屏。</p>
+</aside>
+
+<script>
+const views={full:document.getElementById('v-full'),empty:document.getElementById('v-empty'),first:document.getElementById('v-first')};
+document.querySelectorAll('.switch button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.switch button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    Object.entries(views).forEach(([k,el])=>el.style.display = k===b.dataset.v?'block':'none');
+    document.getElementById('st').textContent = b.dataset.v==='empty'?'没什么事':'待机';
+  };
+});
+
+/* 卡片点击 → 简单反馈，说明入口是通的 */
+document.querySelectorAll('[data-go]').forEach(el=>{
+  el.onclick=()=>{
+    const k=el.dataset.go;
+    const st=document.getElementById('st');
+    if(k==='mem') st.textContent='接着上次';
+    if(k==='follow') st.textContent='看新回答';
+    if(k==='ctx') st.textContent='准备预览';
+    if(k==='ask'){ document.getElementById('ipt').focus(); st.textContent='等你开口'; }
+    if(k==='browse') st.textContent='打开圆桌';
+  };
+});
+
+/* 关注话题 */
+document.querySelectorAll('#picks button').forEach(b=>{
+  b.onclick=()=>{
+    b.classList.toggle('on');
+    const n=document.querySelectorAll('#picks button.on').length;
+    document.getElementById('st').textContent = n? `已关注 ${n} 个话题`:'还没关注';
+  };
+});
+
+/* 输入 */
+const ipt=document.getElementById('ipt'), send=document.getElementById('send');
+ipt.addEventListener('input',()=>{ send.disabled=!ipt.value.trim(); });
+ipt.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault(); if(ipt.value.trim()){ document.getElementById('st').textContent='收到'; ipt.value=''; send.disabled=true; } } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('st').textContent='待机'; });
+
+/* 直达 */
+const h=location.hash.replace('#','');
+if(['full','empty','first'].includes(h)){
+  const b=[...document.querySelectorAll('.switch button')].find(x=>x.dataset.v===h);
+  if(b) b.click();
+}
+</script>
+</body>
+</html>
