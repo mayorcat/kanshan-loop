@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>发现与小话题 · 三级粒度</title>
+<style>
+  :root{
+    --ink:#121212; --sub:#3F444C; --gray:#8590A6; --line:#EDEFF3;
+    --zhihu:#0084FF; --soft:#E8F3FF; --green:#0F7B4F; --green-bg:#EDF9F3;
+    --amber:#8A5A00; --amber-bg:#FFF8E8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#E7EBF1;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    display:flex;gap:22px;justify-content:center;align-items:flex-start;padding:24px 20px 40px;min-height:100vh}
+
+  .app{width:772px;height:676px;background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 22px 55px rgba(18,28,44,.2),0 2px 6px rgba(18,28,44,.08);flex:0 0 auto;position:relative}
+  .top{height:50px;display:flex;align-items:center;gap:9px;padding:0 15px;border-bottom:1px solid var(--line);z-index:3}
+  .top .back{width:28px;height:28px;border-radius:8px;border:none;background:#F2F4F8;color:#5A616B;cursor:pointer;font-size:15px;display:none;align-items:center;justify-content:center}
+  .top.on-detail .back{display:flex}
+  .top h1{font-size:14px;font-weight:600;margin:0;color:#2A2F37}
+  .top .sp{flex:1}
+  .top .demo{font-size:9.5px;color:var(--gray);border:1px solid var(--line);border-radius:10px;padding:2px 7px}
+
+  .views{flex:1;position:relative;overflow:hidden}
+  .view{position:absolute;inset:0;overflow-y:auto;opacity:0;transform:translateX(14px);pointer-events:none;
+    transition:opacity .2s,transform .24s cubic-bezier(.22,.61,.36,1)}
+  .view.on{opacity:1;transform:none;pointer-events:auto}
+  .view::-webkit-scrollbar{width:8px}
+  .view::-webkit-scrollbar-thumb{background:#E3E7EE;border-radius:4px}
+
+  /* 搜索 */
+  .search{margin:18px 22px 6px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#F7F9FC;border-radius:10px;padding:9px 12px}
+  .search svg{width:14px;height:14px;flex:0 0 auto}
+  .search input{border:none;background:none;outline:none;font-size:12.5px;flex:1;color:var(--ink);font-family:inherit}
+  .search .k{font-size:9.5px;color:var(--gray);border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:#fff}
+
+  .sec{padding:16px 22px 0}
+  .sech{display:flex;align-items:baseline;gap:8px;margin-bottom:9px}
+  .sech h3{font-size:13px;font-weight:650;margin:0}
+  .sech span{font-size:10.5px;color:var(--gray)}
+
+  /* 本周新增 */
+  .newrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F4F6F9}
+  .newrow .nm2{flex:1;min-width:0}
+  .newrow .nm2 b{font-size:12.5px;font-weight:600;display:block;margin-bottom:2px}
+  .newrow .nm2 span{font-size:10.5px;color:var(--gray)}
+  .fbtn{border:1px solid var(--zhihu);background:#fff;color:var(--zhihu);border-radius:14px;padding:4px 11px;font-size:11px;cursor:pointer;flex:0 0 auto}
+  .fbtn.on{background:var(--zhihu);color:#fff;border-color:var(--zhihu)}
+
+  /* 推荐话题 */
+  .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .tmini{border:1px solid var(--line);border-radius:10px;padding:10px 11px;cursor:pointer;transition:.18s}
+  .tmini:hover{border-color:#D3DFEE;box-shadow:0 6px 16px rgba(20,32,52,.06)}
+  .tmini .th{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+  .tmini .ic{width:22px;height:22px;border-radius:6px;flex:0 0 auto;display:grid;place-items:center}
+  .tmini .ic svg{width:22px;height:22px}
+  .tmini .tn{font-size:12px;font-weight:600;line-height:1.2}
+  .tmini .ts{font-size:10px;color:var(--gray);line-height:1.5;margin-bottom:8px}
+  .tmini .tf{display:flex;align-items:center;justify-content:space-between}
+  .tmini .tiny{font-size:9.5px;color:var(--gray)}
+  .tmini .plus{border:none;background:var(--soft);color:var(--zhihu);border-radius:10px;width:22px;height:20px;font-size:12px;cursor:pointer;line-height:1}
+
+  /* 小技巧 */
+  .tip{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:9px;background:#fff}
+  .tip .tt{font-size:12.5px;line-height:1.6;color:#1F2329;margin-bottom:6px}
+  .tip .tt b{font-weight:650}
+  .tip .tt code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#F4F6F9;border-radius:3px;padding:1px 4px;color:#B23A2F}
+  .tip .tm{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--gray)}
+  .tip .tm i{font-style:normal;color:var(--green);background:var(--green-bg);border-radius:4px;padding:1px 5px}
+  .tip .tm .sv{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:11px;padding:2px 9px;font-size:10px;color:var(--sub);cursor:pointer}
+  .tip .tm .sv.on{background:var(--soft);border-color:#CFE4FF;color:#1B5FAE}
+  .tip .src{display:inline-flex;align-items:center;gap:4px}
+  .dot-av{width:15px;height:15px;border-radius:8px;display:grid;place-items:center;font-size:7.5px;color:#fff;font-style:normal;font-weight:600}
+  .a1{background:linear-gradient(135deg,#6C9BF0,#3F66C0)}
+  .a2{background:linear-gradient(135deg,#D98E58,#B4652F)}
+  .a3{background:linear-gradient(135deg,#5FB79A,#2E7A63)}
+  .a4{background:linear-gradient(135deg,#9A88DC,#6552AE)}
+  .a5{background:linear-gradient(135deg,#D8849A,#B05A72)}
+
+  /* 小话题页 */
+  .shead{padding:18px 22px 0}
+  .shrow{display:flex;align-items:center;gap:11px}
+  .shrow .ic{width:40px;height:40px;border-radius:10px}
+  .shrow .ic svg{width:40px;height:40px}
+  .shmain{flex:1}
+  .shmain h2{font-size:18px;margin:0 0 3px;font-weight:700}
+  .shmain .st{font-size:10.5px;color:var(--gray)}
+  .shmain .st i{font-style:normal;background:#F2F6FC;color:#5B7BA8;border-radius:3px;padding:1px 4px;margin-right:4px}
+
+  .notice{margin:14px 22px 0;border:1px dashed #DCE3EC;background:#FAFBFC;border-radius:9px;padding:10px 12px;font-size:11px;color:#5A616B;line-height:1.65}
+  .notice b{color:#2F343B}
+
+  .promo{margin:12px 22px 0;border:1px solid #D9E8FB;background:#F6FAFF;border-radius:10px;padding:12px 13px}
+  .promo .pt{font-size:12px;color:#1B4C93;line-height:1.6;margin-bottom:8px}
+  .promo .pt b{font-weight:650}
+  .promo .pa{display:flex;gap:7px}
+  .promo .pa button{border:1px solid #CFE1F8;background:#fff;color:#1B5FAE;border-radius:7px;padding:5px 11px;font-size:11px;cursor:pointer}
+  .promo .pa button.p{background:var(--zhihu);border-color:var(--zhihu);color:#fff}
+
+  .up{margin-top:10px;border-top:1px dashed #CFE1F8;padding-top:9px}
+  .ui{font-size:11px;line-height:1.9;color:#5A616B}
+  .ui.ok{color:var(--green)}
+  .ui.no{color:var(--amber)}
+  .ub{margin-top:8px;border:1px solid var(--zhihu);background:var(--zhihu);color:#fff;border-radius:7px;padding:5px 12px;font-size:11px;cursor:pointer}
+  .qrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #F4F6F9}
+  .qrow .qm{width:15px;height:15px;border-radius:4px;background:var(--soft);color:var(--zhihu);font-size:9px;font-weight:700;display:grid;place-items:center;flex:0 0 auto}
+  .qrow .qq{flex:1;font-size:11.5px;color:#2F343B;line-height:1.5}
+  .qrow .qn{font-size:9.5px;color:var(--gray);white-space:nowrap}
+
+  /* 右侧 */
+  .side{width:298px;background:#fff;border:1px solid #DDE3EC;border-radius:14px;padding:17px;box-shadow:0 10px 30px rgba(22,32,48,.08)}
+  .side h2{font-size:13.5px;margin:0 0 3px}
+  .side .sub{font-size:10.5px;color:var(--gray);margin:0 0 12px;line-height:1.6}
+  .side h3{font-size:10.5px;color:var(--gray);font-weight:500;margin:12px 0 6px;letter-spacing:.3px}
+  .side table{width:100%;border-collapse:collapse;font-size:10.5px}
+  .side th{text-align:left;color:var(--gray);font-weight:500;padding-bottom:5px;font-size:10px}
+  .side td{padding:6px 0;border-top:1px solid #F3F5F8;color:#333;vertical-align:top;line-height:1.55}
+  .side td b{font-weight:600}
+  .side ul{margin:0;padding-left:14px}
+  .side li{font-size:10.5px;line-height:1.72;color:#33383F;margin-bottom:5px}
+  .side li b{font-weight:650}
+  .side .box{margin-top:11px;padding:9px 10px;border-radius:8px;background:var(--soft);border:1px solid #D8E7FF;font-size:10.5px;line-height:1.7;color:#14508F}
+  .side .box b{display:block;margin-bottom:2px}
+  @media (max-width:1100px){body{flex-direction:column;align-items:center}.app{width:100%;max-width:772px}.side{width:100%;max-width:772px}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top" id="top">
+    <button class="back" id="back">‹</button>
+    <h1 id="title">发现</h1>
+    <div class="sp"></div>
+    <span class="demo">演示数据</span>
+  </div>
+
+  <div class="views">
+    <!-- 发现 -->
+    <section class="view on" id="v-discover">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#8590A6" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input placeholder="搜话题、问题，或一个小技巧…" />
+        <span class="k">Enter</span>
+      </div>
+
+      <div class="sec">
+        <div class="sech"><h3>本周新出现</h3><span>还没人系统回答过</span></div>
+        <div class="newrow">
+          <div class="nm2"><b>Blender 4.3 修改器顺序</b><span>12 个新问题 · 3 位答主在写</span></div>
+          <button class="fbtn" data-follow>关注</button>
+        </div>
+        <div class="newrow">
+          <div class="nm2"><b>Word 标书排版规范</b><span>8 个新问题 · 2 位答主在写</span></div>
+          <button class="fbtn" data-follow>关注</button>
+        </div>
+        <div class="newrow" style="border-bottom:none">
+          <div class="nm2"><b>PPT 动画顺序</b><span>5 个新问题 · 1 位答主在写</span></div>
+          <button class="fbtn" data-follow>关注</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sech"><h3>小话题</h3><span>不需要圆桌，先攒提示</span></div>
+        <div class="cards">
+          <div class="tmini" data-small>
+            <div class="th">
+              <span class="ic"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#EA7600"/><circle cx="17" cy="13.2" r="5" fill="#fff"/><circle cx="17" cy="23.4" r="2.9" fill="#fff"/><circle cx="11.2" cy="20" r="2.9" fill="#fff"/><circle cx="22.8" cy="20" r="2.9" fill="#fff"/></svg></span>
+              <span class="tn">Blender 快捷键</span>
+            </div>
+            <div class="ts">1,240 关注 · 46 条提示</div>
+            <div class="tf"><span class="tiny">3 处说法冲突</span><button class="plus" data-follow>＋</button></div>
+          </div>
+
+          <div class="tmini" data-small>
+            <div class="th">
+              <span class="ic"><svg viewBox="0 0 34 34"><rect x="2" y="2" width="30" height="30" rx="7" fill="#2B579A"/><text x="17" y="23" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#fff">W</text></svg></span>
+              <span class="tn">Word 域代码</span>
+            </div>
+            <div class="ts">860 关注 · 31 条提示</div>
+            <div class="tf"><span class="tiny">1 处说法冲突</span><button class="plus" data-follow>＋</button></div>
+          </div>
+
+          <div class="tmini" data-small>
+            <div class="th">
+              <span class="ic"><svg viewBox="0 0 34 34"><rect x="2" y="2" width="30" height="30" rx="7" fill="#217346"/><text x="17" y="23" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#fff">X</text></svg></span>
+              <span class="tn">Excel 条件格式</span>
+            </div>
+            <div class="ts">980 关注 · 18 条提示</div>
+            <div class="tf"><span class="tiny">暂无冲突</span><button class="plus" data-follow>＋</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" style="padding-bottom:26px">
+        <div class="sech"><h3>今天的小技巧</h3><span>每天 5 条 · 可收藏</span></div>
+
+        <div class="tip">
+          <div class="tt"><b>穿透选中</b>：<code>Alt</code> + 点选，可以直接选中被遮挡的对象，不用先隐藏前面的。</div>
+          <div class="tm"><span class="src"><i class="dot-av a1">张</i>@拓扑老张</span><span>Blender 4.0+</span><i>3 人实践有效</i><button class="sv" data-save>收藏</button></div>
+        </div>
+
+        <div class="tip">
+          <div class="tt"><b>直接加环切</b>：<code>Ctrl</code>+<code>R</code> 后滚轮，可以增减环切数量，不用先确认再改。</div>
+          <div class="tm"><span class="src"><i class="dot-av a2">林</i>@硬表面小林</span><span>通用</span><i>8 人实践有效</i><button class="sv" data-save>收藏</button></div>
+        </div>
+
+        <div class="tip">
+          <div class="tt"><b>域代码刷新</b>：<code>Ctrl</code>+<code>A</code> 后 <code>F9</code>，可以一次更新全文的目录和页码，不用逐页点。</div>
+          <div class="tm"><span class="src"><i class="dot-av a4">周</i>@周工</span><span>Word 2016+</span><i>5 人实践有效</i><button class="sv" data-save>收藏</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 小话题页 -->
+    <section class="view" id="v-small">
+      <div class="shead">
+        <div class="shrow">
+          <span class="ic"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#EA7600"/><circle cx="17" cy="13.2" r="5" fill="#fff"/><circle cx="17" cy="23.4" r="2.9" fill="#fff"/><circle cx="11.2" cy="20" r="2.9" fill="#fff"/><circle cx="22.8" cy="20" r="2.9" fill="#fff"/></svg></span>
+          <div class="shmain">
+            <h2>Blender 快捷键</h2>
+            <div class="st"><i>小话题</i>1,240 关注 · 46 条提示 · 还没有圆桌</div>
+          </div>
+          <button class="fbtn on" id="sfollow">已关注</button>
+        </div>
+
+        <div class="notice">
+          这里还<strong>没有形成圆桌</strong>——不是缺内容，是这些内容还没吵起来。小话题先攒提示，够了再成桌。
+        </div>
+
+        <div class="promo">
+          <div class="pt">46 条提示里，有 <b>3 处互相矛盾</b>：<br />F9 在 4.3 之后还叫不叫“调整面板”，三种说法都有。</div>
+          <div class="pa"><button class="p" id="upgrade">整理成一张圆桌</button><button id="askBtn">我去问一个</button></div>
+          <div class="up" id="upPanel" style="display:none">
+            <div class="ui ok">✓ 3 处说法互相矛盾</div>
+            <div class="ui ok">✓ 3 位答主参与过</div>
+            <div class="ui no">○ 还缺 1 位愿意维护的桌主</div>
+            <button class="ub" id="inviteBtn">邀请一位桌主</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" style="padding-bottom:26px">
+        <div class="sech"><h3>提示</h3><span>46 条 · 按实践人数排序</span></div>
+
+        <div class="tip">
+          <div class="tt"><b>穿透选中</b>：<code>Alt</code> + 点选，直接选中被遮挡的对象。</div>
+          <div class="tm"><span class="src"><i class="dot-av a1">张</i>@拓扑老张</span><span>4.0+</span><i>12 人实践有效</i><button class="sv" data-save>收藏</button></div>
+        </div>
+
+        <div class="tip">
+          <div class="tt"><b>循环选择</b>：<code>Alt</code> + 点边，一次选中整圈边，比框选快很多。</div>
+          <div class="tm"><span class="src"><i class="dot-av a2">林</i>@硬表面小林</span><span>通用</span><i>9 人实践有效</i><button class="sv" data-save>收藏</button></div>
+        </div>
+
+        <div class="tip">
+          <div class="tt"><b>F9 调整面板</b>：4.3 之后改叫“操作面板”，位置也挪到了左下角。<span style="color:#B23A2F">（另有 2 条说法与此冲突）</span></div>
+          <div class="tm"><span class="src"><i class="dot-av a3">狐</i>@加班狐狸</span><span>4.3+</span><i>2 人实践有效</i><button class="sv" data-save>收藏</button></div>
+        </div>
+
+        <div class="sech" style="margin-top:18px"><h3>还没人系统回答</h3><span>3 个问题 · 0 回答</span></div>
+        <div class="qrow"><span class="qm">问</span><span class="qq">4.3 之后 F9 调整面板去哪儿了？</span><span class="qn">0 回答</span></div>
+        <div class="qrow"><span class="qm">问</span><span class="qq">有没有一份 4.3 的快捷键对照表？</span><span class="qn">0 回答</span></div>
+        <div class="qrow"><span class="qm">问</span><span class="qq">Mac 和 Windows 的快捷键差在哪？</span><span class="qn">1 回答</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<aside class="side">
+  <h2>三级粒度，别再硬塞</h2>
+  <p class="sub">点“Blender 快捷键”看小话题长什么样</p>
+
+  <table>
+    <tr><th>层级</th><th>是什么</th></tr>
+    <tr><td><b>话题</b></td><td>一个方向，如 Blender、Word 排版</td></tr>
+    <tr><td><b>圆桌</b></td><td>一个具体争论，需要 ≥3 条做法</td></tr>
+    <tr><td><b>提示</b></td><td>一条能立刻用的经验，一个作者就够</td></tr>
+  </table>
+
+  <h3>小话题怎么办</h3>
+  <ul>
+    <li><b>不造圆桌。</b>只有一堆零散提示时，就老老实实列提示。</li>
+    <li><b>显示冲突数。</b>“3 处说法矛盾”是升格的信号。</li>
+    <li><b>够了才成桌。</b>3 条矛盾 + 2 位答主 + 1 位桌主，才允许升格。</li>
+  </ul>
+
+  <h3>发现页四块</h3>
+  <ul>
+    <li><b>搜索</b>：话题、问题、提示一起搜</li>
+    <li><b>本周新出现</b>：还没人系统回答的方向</li>
+    <li><b>小话题</b>：可以先关注，攒着</li>
+    <li><b>今日小技巧</b>：每天 5 条，可收藏</li>
+  </ul>
+
+  <div class="box">
+    <b>关注是分层的</b>
+    关注话题＝以后看这里的讨论；收藏提示＝这条我要用；关注问题＝有新回答叫我。三种意图不能混成一个“订阅”。
+  </div>
+</aside>
+
+<script>
+const vD=document.getElementById('v-discover'), vS=document.getElementById('v-small');
+const topbar=document.getElementById('top'), titleEl=document.getElementById('title');
+const backBtn=document.getElementById('back'), sf=document.getElementById('sfollow');
+
+function openSmall(){
+  vD.classList.remove('on'); vS.classList.add('on');
+  topbar.classList.add('on-detail'); titleEl.textContent='Blender 快捷键';
+}
+function closeSmall(){
+  vS.classList.remove('on'); vD.classList.add('on');
+  topbar.classList.remove('on-detail'); titleEl.textContent='发现';
+}
+document.querySelectorAll('[data-small]').forEach(el=>el.onclick=e=>{
+  if(e.target.closest('[data-follow]')) return;
+  openSmall();
+});
+backBtn.onclick=closeSmall;
+
+document.querySelectorAll('[data-follow]').forEach(b=>{
+  b.onclick=e=>{
+    e.stopPropagation();
+    if(b.classList.contains('fbtn')){
+      b.classList.toggle('on');
+      b.textContent = b.classList.contains('on') ? '已关注' : '关注';
+    }else{
+      b.textContent = b.textContent==='＋' ? '✓' : '＋';
+      b.style.background = b.textContent==='✓' ? '#E8F3FF' : '';
+    }
+  };
+});
+sf.onclick=()=>{ sf.classList.toggle('on'); sf.textContent=sf.classList.contains('on')?'已关注':'关注'; };
+
+document.querySelectorAll('[data-save]').forEach(b=>{
+  b.onclick=()=>{ b.classList.toggle('on'); b.textContent=b.classList.contains('on')?'已收藏':'收藏'; };
+});
+
+document.getElementById('upgrade').onclick=()=>{
+  const p=document.getElementById('upPanel');
+  p.style.display = p.style.display==='none' ? 'block' : 'none';
+};
+document.getElementById('inviteBtn').onclick=function(){
+  this.textContent='已生成邀请草稿';
+  this.style.background='#fff'; this.style.color='#1B5FAE';
+};
+document.getElementById('askBtn').onclick=()=>{ titleEl.textContent='提一个问题'; };
+
+const h=location.hash.replace('#','');
+if(h==='small') openSmall();
+</script>
+</body>
+</html>
