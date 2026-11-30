@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>对话交互 · 看山</title>
+<style>
+  :root{
+    --ink:#15181D; --sub:#5A616B; --gray:#8A9099; --line:#E6E9EF;
+    --brand:#1772F6; --brand-soft:#EDF4FF; --green:#0F7B4F; --green-bg:#EDF9F3;
+    --amber:#8A5A00; --amber-bg:#FFF8E8; --amber-line:#FFE2A8; --red:#C0392B;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:#DFE4EC;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    display:flex;gap:24px;justify-content:center;align-items:flex-start;padding:24px 22px 40px;min-height:100vh;
+  }
+
+  /* 桌面 */
+  .stage{position:relative;width:860px;height:700px;border-radius:14px;overflow:hidden;
+    background:linear-gradient(160deg,#2C3444 0%,#1B2230 55%,#141A25 100%);
+    box-shadow:0 24px 60px rgba(16,22,34,.35);flex:0 0 auto}
+  .win{position:absolute;left:26px;top:24px;right:80px;bottom:70px;background:#22272E;border:1px solid #333B45;
+    border-radius:8px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .winbar{height:28px;background:#1B2027;display:flex;align-items:center;gap:7px;padding:0 10px;font-size:11px;color:#7D8896;border-bottom:1px solid #2C333D}
+  .winbar i{width:8px;height:8px;border-radius:4px;background:#3E4A58}
+  .winbody{flex:1;display:flex}
+  .tools{width:32px;background:#1E242B;border-right:1px solid #2C333D;padding:8px 0;display:flex;flex-direction:column;gap:9px;align-items:center}
+  .tools i{width:15px;height:15px;border-radius:3px;background:#333D49}
+  .tools i.on{background:#5B9BD5}
+  .viewport{flex:1;position:relative;background:
+      linear-gradient(#2A313A 1px,transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg,#2A313A 1px,transparent 1px) 0 0/40px 40px,
+      radial-gradient(120% 90% at 50% 40%,#2E3742 0%,#232A33 70%)}
+  .cube{position:absolute;left:46%;top:46%;width:96px;height:96px;transform:translate(-50%,-50%) rotateX(-18deg) rotateY(28deg);transform-style:preserve-3d}
+  .cube span{position:absolute;inset:0;background:#C9A24A;border:1px solid #A8832F}
+  .cube span:nth-child(1){transform:translateZ(48px)}
+  .cube span:nth-child(2){transform:rotateY(90deg) translateZ(48px);background:#B08F3F}
+  .cube span:nth-child(3){transform:rotateX(90deg) translateZ(48px);background:#D8B45C}
+  .taskbar{position:absolute;left:0;right:0;bottom:0;height:38px;background:rgba(18,24,34,.92);
+    display:flex;align-items:center;gap:9px;padding:0 12px;border-top:1px solid rgba(255,255,255,.06)}
+  .tb{width:24px;height:24px;border-radius:6px;background:#2A3341;display:grid;place-items:center;font-size:10px;color:#8894A5}
+  .tb.active{background:#33415A;outline:1px solid #4A6FA5}
+  .tbsp{flex:1}
+  .tbt{font-size:11px;color:#8B96A6}
+
+  /* 角色 */
+  .fox{position:absolute;right:22px;bottom:48px;width:58px;height:58px;border-radius:16px;
+    background:linear-gradient(160deg,#FFF,#EEF2F8);border:1px solid #D8DFEA;box-shadow:0 10px 24px rgba(0,0,0,.3);
+    cursor:pointer;display:grid;place-items:center;z-index:5;transition:transform .18s}
+  .fox:hover{transform:translateY(-3px)}
+  .fox svg{width:38px;height:38px}
+  .fox .dot{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:7px;background:#E5484D;border:2px solid #1B2230}
+  .fox .lbl{position:absolute;left:50%;transform:translateX(-50%);bottom:-20px;white-space:nowrap;font-size:10px;color:#A8B4C6}
+
+  /* 气泡 */
+  .bubble{position:absolute;right:18px;bottom:112px;width:424px;height:492px;background:#FBFCFE;border-radius:16px;
+    box-shadow:0 24px 60px rgba(8,14,24,.42);display:flex;flex-direction:column;overflow:hidden;z-index:7;
+    opacity:0;transform:translateY(14px) scale(.98);pointer-events:none;transform-origin:100% 100%;
+    transition:opacity .2s,transform .24s cubic-bezier(.22,.61,.36,1)}
+  .bubble.on{opacity:1;transform:none;pointer-events:auto}
+
+  .bhead{display:flex;align-items:center;gap:8px;padding:11px 13px;background:#fff;border-bottom:1px solid var(--line)}
+  .bhead .av{width:26px;height:26px;border-radius:8px;background:linear-gradient(160deg,#FFF,#E8EEF8);border:1px solid #DCE3EE;display:grid;place-items:center}
+  .bhead .av svg{width:17px;height:17px}
+  .bhead b{font-size:13.5px;font-weight:650}
+  .bhead .st{font-size:11px;color:var(--gray)}
+  .bhead .st.think{color:var(--brand)}
+  .bhead .x{margin-left:auto;border:none;background:#F2F4F8;color:#7A828E;width:24px;height:24px;border-radius:7px;cursor:pointer;font-size:13px;line-height:1}
+
+  .stream{flex:1;overflow-y:auto;padding:14px 13px 6px}
+  .stream::-webkit-scrollbar{width:0}
+
+  /* 消息 */
+  .msg{margin-bottom:13px;display:flex;gap:8px}
+  .msg .ava{width:22px;height:22px;border-radius:7px;background:#F1F4F9;border:1px solid #E1E7F0;flex:0 0 auto;display:grid;place-items:center;margin-top:2px}
+  .msg .ava svg{width:14px;height:14px}
+  .msg .body{flex:1;min-width:0}
+  .msg .txt{font-size:14.5px;line-height:1.72;color:#22262D;white-space:pre-wrap;word-break:break-word}
+  .msg.me{flex-direction:row-reverse}
+  .msg.me .body{display:flex;justify-content:flex-end}
+  .msg.me .txt{background:var(--brand);color:#fff;padding:8px 12px;border-radius:12px 12px 3px 12px;max-width:86%;font-size:14px;line-height:1.6}
+  .caret{display:inline-block;width:6px;height:15px;background:var(--brand);vertical-align:-2px;animation:bl .8s steps(1) infinite;margin-left:2px}
+  @keyframes bl{50%{opacity:0}}
+  .dots span{display:inline-block;width:5px;height:5px;border-radius:3px;background:#C3C9D2;margin-right:3px;animation:bo 1s infinite}
+  .dots span:nth-child(2){animation-delay:.15s}
+  .dots span:nth-child(3){animation-delay:.3s}
+  @keyframes bo{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-3px);opacity:1}}
+
+  /* 脚注 */
+  .fn{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .fn button{border:none;background:transparent;padding:0;font-size:11px;color:var(--gray);cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+  .fn button:hover{color:var(--brand)}
+  .fn .sup{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:4px;background:#EEF1F6;font-size:9.5px;color:#6B7480}
+  .fn button:hover .sup{background:var(--brand-soft);color:var(--brand)}
+
+  /* 内联卡 */
+  .icard{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 12px;margin-top:9px}
+  .icard .h{font-size:12px;color:var(--gray);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .icard .q{font-size:12.5px;line-height:1.68;color:#3B414A;border-left:2px solid #DCE3EE;padding-left:9px}
+  .icard .src{font-size:11px;color:var(--gray);margin-top:7px}
+  .icard .prac{display:flex;gap:6px;margin-top:8px}
+  .icard .prac button{font-size:11px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--sub)}
+  .icard .prac button.on{border-color:#BFE3D2;background:var(--green-bg);color:var(--green)}
+
+  /* 岔口卡 */
+  .fork{border:1px solid #F0DFBE;background:#FFFDF7;border-radius:10px;padding:11px 12px;margin-top:9px}
+  .fork .t{font-size:12px;color:var(--amber);margin-bottom:8px}
+  .fork .two{display:flex;gap:8px}
+  .fork .side{flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 9px}
+  .fork .side.hi{border-color:#BBD6FF;box-shadow:0 0 0 2px var(--brand-soft)}
+  .fork .side b{display:block;font-size:12.5px;margin-bottom:2px}
+  .fork .side span{font-size:10.5px;color:var(--gray);line-height:1.5}
+  .fork .ver{display:flex;gap:5px;margin-top:8px}
+  .fork .ver button{flex:1;font-size:10.5px;padding:4px 0;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer}
+  .fork .ver button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  /* 动作 */
+  .acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+  .act{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .act.p{background:var(--brand);border-color:var(--brand);color:#fff}
+  .act.ghost{background:transparent;color:var(--gray);font-weight:400}
+  .stop{margin:5px 0 0;font-size:11px;color:var(--gray);background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px 8px;cursor:pointer}
+
+  /* 执行卡 */
+  .exec{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 12px;margin-top:9px}
+  .exec .row{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;color:#3B414A}
+  .exec .row span:last-child{color:var(--gray)}
+  .exec .note{font-size:11px;color:var(--gray);margin-top:6px;line-height:1.6}
+  .steps{margin-top:8px}
+  .step{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--gray);padding:3px 0}
+  .step .c{width:12px;height:12px;border-radius:6px;border:1.5px solid #D3D9E2;display:grid;place-items:center;font-size:8px;color:transparent}
+  .step.run .c{border-color:var(--brand);border-top-color:transparent;animation:sp .7s linear infinite}
+  .step.ok .c{background:var(--green);border-color:var(--green);color:#fff}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* 输入 */
+  .composer{display:flex;align-items:flex-end;gap:7px;padding:9px 11px 11px;background:#fff;border-top:1px solid var(--line)}
+  .composer .plus{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#8A9099;font-size:16px;cursor:pointer;flex:0 0 auto}
+  .composer .ipt{flex:1;border:1px solid var(--line);background:#F7F9FC;border-radius:9px;padding:7px 10px;font-size:13px;line-height:1.4;outline:none;resize:none;max-height:76px;font-family:inherit;color:var(--ink)}
+  .composer .ipt:focus{background:#fff;border-color:#BFD6FA}
+  .composer .send{width:32px;height:32px;border-radius:9px;border:none;background:var(--brand);color:#fff;font-size:15px;cursor:pointer;flex:0 0 auto}
+  .composer .send:disabled{background:#DDE2EA;cursor:default}
+
+  /* 建议 chips */
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .chips button{border:1px solid #D9E3F2;background:#fff;color:#2F5D9E;border-radius:14px;padding:5px 10px;font-size:11.5px;cursor:pointer}
+  .chips button:hover{background:var(--brand-soft)}
+
+  /* 右侧说明 */
+  .panel{width:326px;background:#fff;border:1px solid #DDE3EC;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(22,32,48,.08)}
+  .panel h2{font-size:15px;margin:0 0 2px;font-weight:700}
+  .panel .sub{font-size:11.5px;color:var(--gray);margin:0 0 14px}
+  .panel ol{margin:0;padding-left:17px}
+  .panel li{font-size:12.5px;line-height:1.75;color:#33383F;margin-bottom:10px}
+  .panel li b{font-weight:650}
+  .panel .box{margin-top:14px;padding:11px 12px;border-radius:10px;background:var(--brand-soft);border:1px solid #D8E7FF;font-size:11.5px;line-height:1.7;color:#1B4C93}
+  .panel .box b{display:block;margin-bottom:3px}
+  .panel .bad{margin-top:10px;padding:10px 11px;border-radius:10px;background:#FDF3F2;border:1px solid #F5D9D6;font-size:11.5px;line-height:1.7;color:#9B3A2F}
+  @media (max-width:1268px){body{flex-direction:column;align-items:center}.stage{width:100%;max-width:860px;height:660px}.bubble{width:min(424px,94%)}.panel{width:100%;max-width:860px}}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="win">
+    <div class="winbar"><i></i><i></i><i></i><span style="margin-left:5px">场景_角色_04.blend</span></div>
+    <div class="winbody">
+      <div class="tools"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+      <div class="viewport"><div class="cube"><span></span><span></span><span></span></div></div>
+    </div>
+  </div>
+
+  <div class="fox" id="fox">
+    <svg viewBox="0 0 48 48" fill="none">
+      <path d="M10 14 L17 6 L20 15 Z" fill="#F0A24B"/><path d="M38 14 L31 6 L28 15 Z" fill="#F0A24B"/>
+      <path d="M10 16 L17 9 L20 17 Z" fill="#FBE3CB"/><path d="M38 16 L31 9 L28 17 Z" fill="#FBE3CB"/>
+      <path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/>
+      <circle cx="19" cy="26" r="2.2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2.2" fill="#2B2B2B"/>
+      <path d="M24 29l-2.4 2.6h4.8L24 29Z" fill="#2B2B2B"/>
+      <path d="M20.5 34.5c2 1.4 5 1.4 7 0" stroke="#2B2B2B" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="dot" id="foxDot"></span>
+    <span class="lbl" id="foxLbl">点我</span>
+  </div>
+
+  <div class="taskbar"><div class="tb active">B</div><div class="tb">▣</div><div class="tb">✦</div><div class="tbsp"></div><div class="tbt">21:49</div></div>
+
+  <div class="bubble" id="bubble">
+    <div class="bhead">
+      <span class="av"><svg viewBox="0 0 48 48"><path d="M10 14l7-8 3 9z" fill="#F0A24B"/><path d="M38 14l-7-8-3 9z" fill="#F0A24B"/><path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/><circle cx="19" cy="26" r="2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2" fill="#2B2B2B"/></svg></span>
+      <b>看山</b><span class="st" id="state">待机</span>
+      <button class="x" id="closeB">✕</button>
+    </div>
+    <div class="stream" id="stream"></div>
+    <div class="composer">
+      <button class="plus" title="插入上下文">＋</button>
+      <textarea class="ipt" id="input" rows="1" placeholder="问点什么，或者让我动手…"></textarea>
+      <button class="send" id="send" disabled>↑</button>
+    </div>
+  </div>
+</div>
+
+<aside class="panel">
+  <h2>这版改了什么</h2>
+  <p class="sub">点角色开始，按建议问一句</p>
+  <ol>
+    <li><b>角色先开口。</b>打开就有一句话，用户不用想第一个问题。</li>
+    <li><b>三行以内给结论。</b>第一行是答案，第二行是条件，第三行才是例外。</li>
+    <li><b>来源做成脚注。</b>回答保持干净，点 [1] 才展开原文——不是先甩卡片。</li>
+    <li><b>一次只给一个动作。</b>“看岔口”就只给“看岔口”，不并列三个按钮。</li>
+    <li><b>回答可打断。</b>生成中点“停止”立刻收住，不强迫看完。</li>
+    <li><b>执行前必预览，执行后必收尾。</b>完成后只说一句观察，并留一个撤销口。</li>
+  </ol>
+  <div class="box">
+    <b>为什么去掉卡片列表</b>
+    一上来给三张桌，等于把“我该问什么”又推回给用户。对话应该先接住问题，再在需要时展开结构。
+  </div>
+  <div class="bad">
+    注意：气泡不抢焦点。点角色不会让 Blender 失去当前选择，否则“随时问一句”这件事就不成立。
+  </div>
+</aside>
+
+<script>
+const bubble=document.getElementById('bubble');
+const stream=document.getElementById('stream');
+const input=document.getElementById('input');
+const send=document.getElementById('send');
+const state=document.getElementById('state');
+const foxLbl=document.getElementById('foxLbl');
+const foxDot=document.getElementById('foxDot');
+
+let opened=false, busy=false, timer=null, stopped=false;
+
+const FOX='<svg viewBox="0 0 48 48"><path d="M10 14l7-8 3 9z" fill="#F0A24B"/><path d="M38 14l-7-8-3 9z" fill="#F0A24B"/><path d="M24 12c8 0 14 6 14 14s-6 14-14 14S10 34 10 26s6-14 14-14Z" fill="#F7F2EA"/><circle cx="19" cy="26" r="2" fill="#2B2B2B"/><circle cx="29" cy="26" r="2" fill="#2B2B2B"/></svg>';
+
+document.getElementById('fox').addEventListener('click',()=>{
+  if(opened){ bubble.classList.remove('on'); opened=false; return; }
+  bubble.classList.add('on'); opened=true; foxDot.style.display='none'; foxLbl.textContent='在线';
+  if(!stream.dataset.init){ stream.dataset.init='1'; boot(); }
+});
+
+document.getElementById('closeB').addEventListener('click',()=>{ bubble.classList.remove('on'); opened=false; });
+
+function scroll(){ stream.scrollTop = stream.scrollHeight; }
+
+function aiMsg(){ 
+  const d=document.createElement('div'); d.className='msg';
+  d.innerHTML='<span class="ava">'+FOX+'</span><div class="body"><div class="txt"></div></div>';
+  stream.appendChild(d); scroll();
+  return d.querySelector('.txt');
+}
+function meMsg(text){
+  const d=document.createElement('div'); d.className='msg me';
+  d.innerHTML='<div class="body"><div class="txt"></div></div>';
+  d.querySelector('.txt').textContent=text;
+  stream.appendChild(d); scroll();
+}
+
+/* 打字机：每次调用独立计时，互不干扰 */
+let typingToken = 0;
+function type(el, text, speed=22){
+  const token = ++typingToken;
+  return new Promise(res=>{
+    let i = 0, done = false;
+    const stopBtn=document.createElement('button');
+    stopBtn.className='stop'; stopBtn.textContent='停止';
+    el.parentElement.appendChild(stopBtn);
+    state.textContent='正在想'; state.classList.add('think');
+    function cleanup(){
+      if(done) return;
+      done = true;
+      stopBtn.remove();
+      if(token === typingToken){ state.textContent='待机'; state.classList.remove('think'); }
+      scroll(); res();
+    }
+    stopBtn.onclick = ()=>{ el.textContent = text; cleanup(); };
+    function tick(){
+      if(done) return;
+      if(token !== typingToken){ cleanup(); return; }
+      if(i >= text.length){ cleanup(); return; }
+      el.textContent = text.slice(0, ++i);
+      scroll();
+      setTimeout(tick, speed);
+    }
+    setTimeout(tick, speed);
+  });
+}
+
+function addChips(items){
+  const wrap=document.createElement('div'); wrap.className='chips';
+  items.forEach(t=>{
+    const b=document.createElement('button'); b.textContent=t;
+    b.onclick=()=>{ wrap.remove(); handle(t); };
+    wrap.appendChild(b);
+  });
+  stream.appendChild(wrap); scroll();
+  return wrap;
+}
+
+/* 开场 */
+async function boot(){
+  await new Promise(r=>setTimeout(r,180));
+  const el=aiMsg();
+  await type(el,'你在做 Blender 建模。要不要我看看这版该怎么处理？',18);
+  addChips(['细分曲面先加还是先调？','沿 X 轴复制 5 个','搜一张相关圆桌']);
+}
+
+/* 主入口 */
+function handle(text){
+  if(busy) return;
+  meMsg(text);
+  if(/复制|阵列|等距/.test(text)) return runCopy();
+  if(/圆桌|搜|找/.test(text)) return findTable();
+  return answerSurface();
+}
+
+/* 场景一：小问题 */
+async function answerSurface(){
+  busy=true; state.textContent='正在想';
+  const el=aiMsg();
+  await type(el,'先调大形，再加细分。\n你这版是 4.2，先加会把大形锁死；4.0 才反过来。',20);
+  const box=el.parentElement;
+  const fn=document.createElement('div'); fn.className='fn';
+  fn.innerHTML='<button data-i="1"><span class="sup">1</span>拓扑老张 · 4.0–4.2</button><button data-i="2"><span class="sup">2</span>硬表面小林 · 4.2+</button>';
+  box.appendChild(fn);
+  const acts=document.createElement('div'); acts.className='acts';
+  acts.innerHTML='<button class="act" data-a="fork">看这处分歧</button>';
+  box.appendChild(acts);
+  scroll(); busy=false;
+}
+
+/* 脚注展开 */
+stream.addEventListener('click',e=>{
+  const f=e.target.closest('.fn button');
+  if(f) return showSource(+f.dataset.i);
+  const a=e.target.closest('.act');
+  if(!a) return;
+  if(a.dataset.a==='fork') showFork();
+  if(a.dataset.a==='copy') runCopy();
+  if(a.dataset.a==='undo') undoCopy();
+  if(a.dataset.a==='draft') state.textContent='草稿已生成';
+  if(a.dataset.a==='open') window.open('roundtable.html#fork','_blank');
+});
+
+async function showSource(i){
+  busy=true;
+  const el=aiMsg();
+  await type(el, i===1?'这条是“先加再调”的原始说法：':'这条是“先调再加”的原始说法：',16);
+  const box=el.parentElement;
+  const card=document.createElement('div'); card.className='icard';
+  card.innerHTML = i===1
+    ? '<div class="h">主张 1 · 4.0–4.2 · 46 人实践有效</div><div class="q">“我一般是先加一级，看着密度调形，不然拉完大形再细分，面全乱了。”</div><div class="src">@拓扑老张 · 2024-06 · 原文 ›</div>'
+    : '<div class="h">主张 2 · 4.2+ · 12 人实践有效</div><div class="q">“4.2 之后先加细分会把大形锁死，我都是先调形再上修改器。”</div><div class="src">@硬表面小林 · 2025-02 · 原文 ›</div>';
+  box.appendChild(card);
+  const prac=document.createElement('div'); prac.className='icard'; prac.style.padding='9px 12px';
+  prac.innerHTML='<div class="h" style="margin:0 0 6px">你试过吗</div><div class="prac"><button>有用</button><button>不适用</button></div>';
+  box.appendChild(prac);
+  prac.querySelectorAll('button').forEach(b=>b.onclick=()=>{ prac.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); state.textContent='已记录'; });
+  scroll(); setTimeout(scroll,90); busy=false;
+}
+
+/* 场景二：岔口 */
+async function showFork(){
+  busy=true;
+  const el=aiMsg();
+  await type(el,'这处分歧不在谁对，在版本。',18);
+  const box=el.parentElement;
+  const card=document.createElement('div'); card.className='fork';
+  card.innerHTML='<div class="t">分歧轴：修改器求值顺序</div><div class="two">'+
+    '<div class="side" data-s="a"><b>先加再调</b><span>@拓扑老张 · 4.0–4.2<br>密度可控，返工少</span></div>'+
+    '<div class="side hi" data-s="b"><b>先调再加</b><span>@硬表面小林 · 4.2+<br>先加会锁死大形</span></div></div>'+
+    '<div class="ver"><button data-v="4.0">4.0</button><button class="on" data-v="4.2">4.2</button><button data-v="4.3">4.3</button></div>';
+  box.appendChild(card);
+  card.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+    card.querySelectorAll('[data-v]').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    const v=b.dataset.v;
+    card.querySelector('[data-s="a"]').classList.toggle('hi',v==='4.0');
+    card.querySelector('[data-s="b"]').classList.toggle('hi',v!=='4.0');
+  });
+  const acts=document.createElement('div'); acts.className='acts';
+  acts.innerHTML='<button class="act p" data-a="copy">按这条，复制 5 个</button>';
+  box.appendChild(acts);
+  scroll(); setTimeout(scroll,90); busy=false;
+}
+
+/* 场景三：执行 */
+async function runCopy(){
+  busy=true; state.textContent='准备执行';
+  const el=aiMsg();
+  await type(el,'好，我先给你看一眼要做什么。',18);
+  const box=el.parentElement;
+  const card=document.createElement('div'); card.className='exec';
+  card.innerHTML='<div class="row"><span>方向</span><span>沿 X 轴</span></div>'+
+    '<div class="row"><span>数量</span><span>5 个</span></div>'+
+    '<div class="row"><span>间距</span><span>2 m</span></div>'+
+    '<div class="row"><span>对象</span><span>选中的 1 个</span></div>'+
+    '<div class="note">不改名、不删除、不自动保存。执行前会再核对一次场景。</div>';
+  box.appendChild(card);
+  const acts=document.createElement('div'); acts.className='acts';
+  acts.innerHTML='<button class="act p" data-a="go">确认执行</button><button class="act ghost" data-a="draft">先不动</button>';
+  box.appendChild(acts);
+  acts.querySelector('[data-a="go"]').onclick=()=>execute(box);
+  acts.querySelector('[data-a="draft"]').onclick=()=>{ acts.remove(); state.textContent='待机'; busy=false; };
+  scroll(); setTimeout(scroll,90);
+}
+
+async function execute(box){
+  box.querySelectorAll('.acts').forEach(x=>x.remove());
+  const steps=document.createElement('div'); steps.className='steps';
+  steps.innerHTML='<div class="step run"><span class="c">✓</span>连接 Blender 插件</div>';
+  box.appendChild(steps); scroll();
+  const items=[...steps.children];
+  const seq=['校验场景与选中对象','复制 5 个 · 间距 2 m','核对前后差异'];
+  for(const t of seq){
+    await wait(360);
+    items[items.length-1].className='step ok';
+    const d=document.createElement('div'); d.className='step run'; d.innerHTML='<span class="c">✓</span>'+t;
+    steps.appendChild(d); items.push(d); scroll();
+  }
+  await wait(420);
+  items[items.length-1].className='step ok';
+  state.textContent='待机';
+  const el=aiMsg();
+  await type(el,'5 个副本好了，原来的没动，也没改名。',18);
+  const acts=document.createElement('div'); acts.className='acts';
+  acts.innerHTML='<button class="act" data-a="undo">撤销这次复制</button><button class="act ghost" data-a="draft">存成回答草稿</button>';
+  el.parentElement.appendChild(acts); scroll();
+  busy=false;
+}
+
+async function undoCopy(){
+  meMsg('撤销这次复制');
+  const el=aiMsg();
+  await type(el,'已移回原集合，场景和之前一致。',18);
+  state.textContent='待机';
+}
+
+/* 搜圆桌 */
+async function findTable(){
+  busy=true;
+  const el=aiMsg();
+  await type(el,'有 3 张桌和这个有关，最贴近的是「Blender 建模」。',18);
+  const box=el.parentElement;
+  const card=document.createElement('div'); card.className='icard';
+  card.innerHTML='<div class="h">Blender 建模 · 3 条做法 · 2 处分歧</div><div class="q" style="border:none;padding:0">5 位答主，最近更新 11-28。收藏不授权，启用才装载能力。</div>';
+  box.appendChild(card);
+  const acts=document.createElement('div'); acts.className='acts';
+  acts.innerHTML='<button class="act p" data-a="open">看三条路</button>';
+  box.appendChild(acts); scroll(); setTimeout(scroll,90); busy=false;
+}
+
+function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+/* 输入框 */
+input.addEventListener('input',()=>{
+  send.disabled = input.value.trim()==='';
+  input.style.height='auto'; input.style.height=Math.min(input.scrollHeight,76)+'px';
+});
+input.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); doSend(); }
+});
+send.onclick=doSend;
+function doSend(){
+  const t=input.value.trim(); if(!t) return;
+  input.value=''; input.style.height='auto'; send.disabled=true;
+  handle(t);
+}
+
+/* 直达状态，便于评审 */
+const h=location.hash.replace('#','');
+if(['chat','fork','copy'].includes(h)){
+  bubble.classList.add('on'); opened=true;
+  foxDot.style.display='none'; foxLbl.textContent='在线';
+  stream.dataset.init='1';
+  (async()=>{
+    await boot();
+    if(h==='chat'){ meMsg('细分曲面先加还是先调？'); await answerSurface(); }
+    if(h==='fork'){ meMsg('细分曲面先加还是先调？'); await answerSurface(); await showFork(); }
+    if(h==='copy'){ meMsg('沿 X 轴复制 5 个，间距 2 米'); await runCopy(); }
+  })();
+}
+</script>
+</body>
+</html>
