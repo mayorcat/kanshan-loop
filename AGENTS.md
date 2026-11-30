@@ -17,7 +17,7 @@
 ## 硬规则（MUST ALWAYS）
 
 - 先改 `openspec/` 再改代码；规格未写清的行为不许实现。
-- 每个任务完成后运行：`pnpm typecheck && pnpm lint && pnpm test`，Rust 改动另跑 `cargo test`。
+- 每个任务完成后运行：`pnpm gate`（typecheck + lint + test + sdd），Rust 改动另跑 `cargo test`。
 - 单次变更 diff 超过 400 行必须先拆任务。
 - 红灯（测试失败）不进入下一步；连续两轮修不好就回滚并重写规格。
 - 新增依赖前先说明原因并获确认。

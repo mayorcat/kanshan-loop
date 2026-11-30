@@ -1,0 +1,21 @@
+{
+  "name": "kanshan-companion",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "看山·共进 —— 桌面数字伙伴（知乎黑客松 S3）",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "sdd": "python scripts/sdd_check.py",
+    "gate": "pnpm typecheck && pnpm lint && pnpm test && pnpm sdd"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "eslint": "^9.15.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.15.0",
+    "vitest": "^2.1.5"
+  }
+}

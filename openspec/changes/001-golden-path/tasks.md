@@ -12,6 +12,7 @@
 - 验收：`pnpm typecheck && pnpm lint && pnpm test`
 - 禁止：引入规格未列出的依赖；跳过 strict
 - Route：轻量
+- **状态：已完成 2026-12-01**　`pnpm gate` 全绿（typecheck / lint / 4 tests / sdd 5 份规格）
 
 ## T2 桌面壳与角色窗口
 
