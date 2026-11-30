@@ -74,6 +74,21 @@ Tauri 单实例
 | 恢复条件不满足 | 转手动恢复说明，不显示“一键撤销” |
 | 检索来源不足 | 降级为概述并标注，不生成对抗观点 |
 
+## T2 桌面壳与角色窗口
+
+- 窗口：label `companion`；默认 144×144，三档 112/144/192；`transparent`、透明背景色、`decorations: false`、`alwaysOnTop: true`、`shadow: false`、`resizable: false`、`skipTaskbar: true`、启动 `focus: false`、`visible: false`（定位后显示）；初始位置为主屏工作区右下，右/下各留 24 逻辑像素。
+- 单实例：优先 `tauri-plugin-single-instance`，第二次启动回调显示、取消最小化并聚焦现有角色窗口；插件不可用时回退 Windows 命名互斥量 + 命名事件（仅 `single_instance.rs` 出现 unsafe）。
+- 托盘：Rust 侧 `TrayIconBuilder` 创建；菜单项 `tray.show`、`tray.always_on_top`、`tray.size.small/medium/large`、`tray.dock`、`tray.quit`；左键切换显示/隐藏，右键打开菜单；退出调用 `app.exit(0)`。
+- 关闭：`CloseRequested` → `prevent_close` + `hide`，进程与任务继续；托盘恢复。
+- 状态所有权：Rust 持有 `ShellState { size_tier, always_on_top, placement_mode, visible }`；托盘与命令共用同一状态；T2 前端只读 `shell_get_state`，不开放窗口写命令，拖拽只走 `core:window:allow-start-dragging`。
+- 几何：统一用物理像素计算，API 边界再转逻辑像素；使用 `Monitor::work_area()`；`clamp_free` 至少保留 48 逻辑像素（按当前缩放换算）；`dock_to_work_area` 让底边贴工作区下缘；`apply_size_anchor` 停靠固定右下、自由固定中心；5 秒 watchdog 兜底显示器拔出。
+- 权限：`companion` 窗口只开 `core:default` 与 `core:window:allow-start-dragging`；命令校验窗口 label；不开放通用 shell、文件、进程或任意窗口设置。
+- 角色呈现：六态 `idle/hello/working/celebrate/doze/wander`，同一时刻一个主动画；减少动态效果使用预生成首帧静态图（`src/shell/assets/kanshan/static/`），加载失败回退 `icon.png`；T2 无聊天/任务触发，默认 idle，不伪造状态。
+- 素材：原 GIF 已有 1-bit alpha，先在白底/深色底目视白边；明显才回退暖纸底板，并先改 `docs/05` §2.1。
+- 持久化：T2 不跨重启保存窗口位置、尺寸、置顶与停靠状态；重启回默认。
+- 打包：T2 不产出安装包，T11 负责；本任务只要求 `tauri dev` 可运行与 cargo 测试通过。
+- 日志：不打印调试日志；命令返回稳定错误码；统一日志接入留到后续任务。
+
 ## 未决
 
 - 知乎字段（作者/时间/正文）是否可得 → 决定经验卡能否达五要素。
