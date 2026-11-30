@@ -14,6 +14,7 @@
   --serif: "Source Han Serif SC", "Songti SC", SimSun, serif; --mono: "Cascadia Mono", Consolas, monospace;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--lab-bg); color: var(--lab-ink); font: 15px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
 button, a, input { font: inherit; }
@@ -86,122 +87,133 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lab-blue); outl
 .mini-nav .active { background: var(--soft); color: var(--accent); font-weight: 600; }
 .mini-top { height: 40px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .mini-search { border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); padding: 3px 8px; font-size: 8px; }
-/* 01 Editorial */
+/* Shared desktop companion stage */
+.companion-app { height: 100%; min-width: 0; position: relative; }
+.companion-pet { display: block; width: 150px; height: 150px; object-fit: contain; max-width: 100%; }
+.companion-status { display: inline-flex; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+.companion-status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.speech { position: relative; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px; }
+.speech strong { display: block; margin-bottom: 5px; font: 700 16px/1.45 var(--display); }
+.speech p { color: var(--muted); font-size: 9px; }
+.prompt-bar { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 8px 10px; color: var(--muted); font-size: 9px; }
+.prompt-bar .mini-btn { margin-left: auto; flex: none; }
+.source-slip { border-top: 1px solid var(--line); padding-top: 10px; font-size: 9px; }
+.source-slip strong { display: block; font-size: 10px; margin: 4px 0; }
+.desk-ribbon { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--line); font: 8px var(--mono-font); color: var(--muted); }
+/* 01 Editorial — companion as the opening page */
 .style-editorial { --bg: #f7f3e9; --surface: #fcfaf3; --side: #f2eee3; --text: #302c25; --muted: #797162; --line: #d9d0bc; --accent: #225b77; --soft: #e4ecea; --on-accent: #fffaf0; --avatar: #aa663b; --warn: #79521c; --warn-bg: #eee1c6; --radius: 0px; --font: "Microsoft YaHei", sans-serif; --display: "Songti SC", SimSun, serif; --mono-font: Consolas, monospace; }
-.editorial-app { display: grid; grid-template-columns: 100px minmax(0, 1fr); }
-.editorial-main { overflow: hidden; }
-.editorial-body { padding: 26px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 28px; }
-.editorial-title { margin: 8px 0 12px; font-size: 29px; line-height: 1.25; letter-spacing: -.05em; }
-.editorial-stats { display: flex; gap: 16px; padding: 12px 0; margin: 14px 0; border-block: 1px solid var(--line); font: 9px var(--mono-font); }
-.editorial-actions { display: flex; gap: 6px; margin: 16px 0; }
-.editorial-aside { padding-top: 30px; }
-.editorial-aside img { width: 62px; height: 62px; object-fit: contain; }
-.editorial-aside p { margin: 10px 0 20px; color: var(--muted); font-family: var(--display); }
-.editorial-index { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); font-size: 9px; }
-/* 02 SaaS */
+.editorial-app { display: grid; grid-template-columns: 78px minmax(0, 1fr); }
+.editorial-main { min-width: 0; }
+.editorial-body { height: 344px; padding: 22px 26px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(130px, .65fr); gap: 24px; }
+.companion-hero { min-width: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 8px 18px; align-items: center; }
+.companion-hero .mini-label { grid-column: 1 / -1; }
+.companion-portrait { position: relative; display: grid; place-items: center; align-self: stretch; min-height: 180px; }
+.companion-portrait::after { content: ""; position: absolute; bottom: 8px; width: 130px; height: 18px; border-radius: 50%; background: #302c2514; }
+.companion-portrait .companion-pet { position: relative; z-index: 1; width: 180px; height: 180px; }
+.editorial-message h3 { font-size: 27px; line-height: 1.25; margin: 6px 0 10px; }
+.editorial-message p { color: var(--muted); font-size: 10px; }
+.companion-hero .prompt-bar { grid-column: 1 / -1; }
+.editorial-aside { border-left: 1px solid var(--line); padding-left: 20px; display: flex; flex-direction: column; justify-content: center; }
+.editorial-aside h4 { font: 16px var(--display); margin: 8px 0; }
+.editorial-aside > p { color: var(--muted); font-size: 9px; }
+.editorial-index { display: grid; gap: 6px; padding-top: 14px; margin-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 8px; }
+/* 02 Workspace — assistant docked beside real work */
 .style-saas { --bg: #f5f7fa; --surface: #ffffff; --side: #182b49; --text: #25334a; --muted: #64748b; --line: #dfe5ec; --accent: #1769d2; --soft: #e8f1fc; --on-accent: #f8fbff; --avatar: #4476a9; --warn: #80560e; --warn-bg: #fff5db; --radius: 5px; --font: "Segoe UI", "Microsoft YaHei", sans-serif; --display: "Segoe UI", "Microsoft YaHei", sans-serif; --mono-font: Consolas, monospace; }
-.saas-app { display: grid; grid-template-columns: 100px minmax(0, 1fr); }
-.saas-app .mini-sidebar { background: var(--side); color: #eff5fc; }
+.saas-app { display: grid; grid-template-columns: 66px minmax(0, 1fr); }
+.saas-app .mini-sidebar { background: var(--side); color: #eff5fc; padding-inline: 9px; }
+.saas-app .mini-brand img { width: 34px; height: 34px; object-fit: contain; }
 .saas-app .mini-nav span { color: #b6c5d9; }
 .saas-app .mini-nav .active { color: #fff; background: #2e4b70; }
 .saas-main { min-width: 0; }
-.saas-body { display: grid; grid-template-columns: 130px minmax(0, 1fr) 140px; height: 380px; }
-.saas-list { border-right: 1px solid var(--line); background: #f8fafc; padding: 14px 10px; }
-.saas-list-title { font-weight: 700; margin-bottom: 12px; }
-.saas-list-item { padding: 10px 6px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
-.saas-list-item.active { color: var(--accent); background: var(--soft); }
-.saas-content { padding: 18px 16px; background: var(--surface); }
-.saas-content h3 { font-size: 19px; line-height: 1.35; margin: 6px 0 10px; }
-.saas-metrics { display: flex; gap: 12px; margin: 12px 0; }
-.saas-metrics span { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px; font-size: 8px; }
-.saas-content .mini-source { padding: 10px 0; }
-.saas-context { background: var(--bg); padding: 18px 12px; }
-.saas-panel { margin-bottom: 12px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.saas-panel strong { display: block; font-size: 9px; margin-bottom: 7px; }
+.saas-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); height: 344px; }
+.saas-companion { padding: 14px; background: var(--soft); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.saas-companion .companion-pet { width: 150px; height: 150px; margin: -4px auto -10px; }
+.saas-companion .speech { padding: 10px; }
+.saas-companion .speech strong { font-size: 13px; }
+.saas-companion .prompt-bar { margin-top: auto; padding: 6px; }
+.saas-context { padding: 18px; min-width: 0; }
+.saas-heading { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.saas-heading h3 { font-size: 18px; margin-top: 5px; }
+.saas-panel { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.saas-panel strong { font-size: 10px; }
 .saas-panel p { color: var(--muted); font-size: 9px; }
-.saas-panel .mini-btn { width: 100%; margin-top: 10px; }
-/* 03 Night roundtable */
+.saas-steps { display: flex; gap: 5px; margin-top: 10px; }
+.saas-steps span { flex: 1; padding: 6px 3px; text-align: center; background: var(--bg); color: var(--muted); font-size: 8px; border-radius: 3px; }
+.saas-steps .done { color: var(--accent); background: var(--soft); }
+/* 03 Night — cinematic companion stage */
 .style-night { --bg: #20231f; --surface: #2c302a; --side: #1b1e1a; --text: #f0eee4; --muted: #b5b6aa; --line: #4d5348; --accent: #e2b967; --soft: #3e4234; --on-accent: #26271f; --avatar: #b5794d; --warn: #e7c585; --warn-bg: #3d392d; --radius: 10px; --font: "Microsoft YaHei", sans-serif; --display: "Songti SC", SimSun, serif; --mono-font: Consolas, monospace; }
-.night-app { display: grid; grid-template-rows: 48px minmax(0, 1fr); height: 100%; }
-.night-top { display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid var(--line); }
-.night-top .mini-brand { font-size: 16px; }
-.night-body { padding: 16px 26px; position: relative; overflow: hidden; }
-.night-body::before { content: ""; position: absolute; width: 240px; height: 240px; border: 1px solid var(--line); border-radius: 50%; top: 105px; left: calc(50% - 120px); }
+.night-app { display: grid; grid-template-rows: 42px minmax(0, 1fr); height: 100%; }
+.night-top { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.night-body { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 14px 26px 18px; overflow: hidden; }
+.night-body::before { content: ""; position: absolute; width: 280px; height: 280px; border: 1px solid var(--line); border-radius: 50%; top: 58px; left: calc(50% - 140px); }
 .night-title { position: relative; text-align: center; }
-.night-title h3 { font-size: 24px; margin: 5px 0; }
-.night-table { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: center; margin-top: 20px; }
-.night-claim { position: relative; z-index: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
-.night-claim.center { transform: translateY(-8px); border-color: var(--accent); }
-.night-claim h4 { font-family: var(--display); font-size: 13px; margin: 7px 0; }
-.night-claim p { color: var(--muted); font-size: 9px; }
-.night-center-action { position: absolute; z-index: 2; width: 120px; height: 120px; border-radius: 50%; left: calc(50% - 60px); top: 190px; display: grid; place-content: center; gap: 6px; text-align: center; background: var(--bg); border: 1px solid var(--accent); }
-.night-center-action strong { font-family: var(--display); font-size: 15px; }
-.night-footer { position: absolute; bottom: 16px; left: 26px; right: 26px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
-/* 04 Soft bento */
+.night-title h3 { font: 21px var(--display); margin-top: 4px; }
+.night-stage { position: relative; min-height: 230px; display: grid; grid-template-columns: 1fr 190px 1fr; gap: 16px; align-items: center; }
+.night-stage .companion-pet { width: 200px; height: 200px; position: relative; z-index: 1; }
+.night-note { color: var(--muted); font-size: 9px; }
+.night-note.right { text-align: right; }
+.night-note strong { display: block; color: var(--text); font: 14px var(--display); margin-bottom: 6px; }
+.night-dock { position: relative; z-index: 2; max-width: 420px; width: 100%; margin: 0 auto; }
+.night-dock .prompt-bar { background: var(--surface); }
+/* 04 Soft — big friendly desktop pet */
 .style-soft { --bg: #f2f5f1; --surface: #fffefa; --side: #eaf0e8; --text: #35443b; --muted: #748279; --line: #dce5dc; --accent: #3f7160; --soft: #e4efe7; --on-accent: #ffffff; --avatar: #d79776; --warn: #7a5b31; --warn-bg: #f5ead7; --radius: 12px; --font: "PingFang SC", "Microsoft YaHei", sans-serif; --display: "PingFang SC", "Microsoft YaHei", sans-serif; --mono-font: Consolas, monospace; }
-.soft-app { display: grid; grid-template-columns: 84px minmax(0, 1fr); }
-.soft-sidebar { padding: 18px 10px; }
-.soft-sidebar img { width: 48px; height: 48px; object-fit: contain; margin-bottom: 12px; }
-.soft-sidebar .mini-brand { font-size: 13px; }
+.soft-app { display: grid; grid-template-columns: 58px minmax(0, 1fr); }
+.soft-sidebar { padding: 16px 8px; }
+.soft-sidebar .mini-brand img { width: 38px; height: 38px; object-fit: contain; }
 .soft-nav { margin-top: 20px; display: grid; gap: 10px; }
 .soft-nav span { width: 30px; height: 30px; display: grid; place-items: center; background: var(--surface); border-radius: 10px; color: var(--muted); }
 .soft-nav .active { background: var(--accent); color: var(--on-accent); }
-.soft-main { padding: 16px; }
-.soft-greeting { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.soft-greeting h3 { font-size: 20px; }
-.soft-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
-.soft-card { border-radius: var(--radius); background: var(--surface); padding: 14px; border: 1px solid var(--line); }
-.soft-card.hero { grid-row: span 2; background: #e1ece7; border-color: transparent; }
-.soft-card.hero h4 { font-size: 20px; line-height: 1.35; margin: 10px 0; }
-.soft-card.hero p { color: var(--muted); font-size: 10px; }
-.soft-card.hero .mini-btn { margin-top: 16px; }
-.soft-card h4 { font-size: 11px; margin-bottom: 8px; }
-.soft-pet { display: flex; gap: 10px; align-items: center; }
-.soft-pet img { width: 55px; height: 55px; object-fit: contain; }
-.soft-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-.soft-bottom .mini-conflict { border-radius: var(--radius); }
-/* 05 Blueprint */
+.soft-main { padding: 14px; min-width: 0; }
+.soft-greeting { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.soft-greeting h3 { font-size: 18px; }
+.soft-grid { display: grid; grid-template-columns: 1.35fr .65fr; grid-template-rows: 1fr auto; gap: 10px; }
+.soft-card { border-radius: var(--radius); background: var(--surface); padding: 12px; border: 1px solid var(--line); }
+.soft-card.hero { grid-row: span 2; position: relative; min-height: 290px; background: #e1ece7; border-color: transparent; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.soft-card.hero .companion-pet { width: 190px; height: 190px; margin: -8px auto -14px; }
+.soft-card.hero h4 { font-size: 21px; line-height: 1.35; margin: 4px 0 6px; }
+.soft-card.hero p { color: var(--muted); font-size: 9px; max-width: 230px; margin-bottom: 12px; }
+.soft-card.hero .prompt-bar { margin-top: auto; width: 100%; text-align: left; }
+.soft-card h4 { font-size: 11px; margin: 6px 0; }
+.soft-pet-state { display: flex; gap: 8px; align-items: center; }
+.soft-pet-state img { width: 52px; height: 52px; object-fit: contain; }
+.soft-bottom .source-slip { border-top: 0; padding-top: 0; }
+/* 05 Blueprint — operator cockpit */
 .style-blueprint { --bg: #eeeee8; --surface: #f8f8f3; --side: #e1e2db; --text: #252d30; --muted: #5c696b; --line: #9ba7a5; --accent: #075e75; --soft: #d6e4e4; --on-accent: #f8ffff; --avatar: #447b83; --warn: #74511a; --warn-bg: #eae0c8; --radius: 0px; --font: "Microsoft YaHei", sans-serif; --display: "Microsoft YaHei", sans-serif; --mono-font: Consolas, monospace; }
-.blueprint-app { display: grid; grid-template-columns: 56px minmax(0, 1fr); background-image: linear-gradient(#7a93900c 1px, transparent 1px), linear-gradient(90deg, #7a93900c 1px, transparent 1px); background-size: 14px 14px; }
+.blueprint-app { display: grid; grid-template-columns: 46px minmax(0, 1fr); background-image: linear-gradient(#7a93900c 1px, transparent 1px), linear-gradient(90deg, #7a93900c 1px, transparent 1px); background-size: 14px 14px; }
 .blueprint-sidebar { padding: 12px 7px; }
 .blueprint-sidebar .mini-brand { writing-mode: vertical-rl; font: 11px var(--mono-font); letter-spacing: .1em; }
 .blueprint-nav { margin-top: 30px; display: grid; gap: 8px; }
 .blueprint-nav span { border: 1px solid var(--line); text-align: center; padding: 7px 0; font: 8px var(--mono-font); }
 .blueprint-nav .active { background: var(--accent); color: var(--on-accent); }
-.blueprint-top { height: 40px; }
-.blueprint-body { padding: 16px 20px; }
-.blueprint-heading { display: flex; justify-content: space-between; align-items: start; border-bottom: 2px solid var(--text); padding-bottom: 12px; }
-.blueprint-heading h3 { font-size: 21px; line-height: 1.25; }
-.blueprint-heading strong { font: 30px var(--mono-font); color: var(--accent); }
-.blueprint-grid { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; margin-top: 14px; }
-.blueprint-claim { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.blueprint-claim b { font: 17px var(--mono-font); color: var(--muted); }
-.blueprint-claim h4 { margin: 0; font-size: 11px; }
-.blueprint-claim p { color: var(--muted); font-size: 9px; }
+.blueprint-body { padding: 14px 18px; }
+.blueprint-heading { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--text); padding-bottom: 10px; }
+.blueprint-heading h3 { font-size: 18px; }
+.blueprint-grid { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; margin-top: 12px; }
+.operator-stage { border: 1px solid var(--text); background: var(--soft); display: flex; flex-direction: column; align-items: center; padding: 10px; text-align: center; }
+.operator-stage .companion-pet { width: 165px; height: 165px; }
+.operator-stage strong { font: 13px var(--mono-font); }
+.operator-stage p { font-size: 8px; color: var(--muted); margin: 5px 0 10px; }
+.operator-stage .mini-btn { width: 100%; margin-top: auto; }
 .blueprint-params { border: 1px solid var(--text); background: var(--surface); padding: 12px; }
 .blueprint-params h4 { margin: 0 0 8px; font: 10px var(--mono-font); }
-.blueprint-param { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 9px; }
-.blueprint-params .mini-btn { width: 100%; margin-top: 12px; }
-/* 06 Poster */
+.blueprint-param { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); font-size: 9px; }
+.blueprint-params .mini-btn { width: 100%; margin-top: 10px; }
+/* 06 Poster — character-first key visual */
 .style-poster { --bg: #f4df45; --surface: #f8f3df; --side: #ec663f; --text: #25251f; --muted: #655f43; --line: #34372a; --accent: #df4e30; --soft: #f5bfae; --on-accent: #fff9e9; --avatar: #2d6772; --warn: #363623; --warn-bg: #efb9a0; --radius: 0px; --font: "Microsoft YaHei", sans-serif; --display: "Microsoft YaHei", sans-serif; --mono-font: Consolas, monospace; }
-.poster-app { padding: 18px; overflow: hidden; }
+.poster-app { padding: 16px 20px; overflow: hidden; height: 100%; }
 .poster-top { display: flex; justify-content: space-between; align-items: start; border-bottom: 3px solid var(--text); padding-bottom: 8px; }
 .poster-top .mini-brand { background: var(--text); color: var(--bg); padding: 4px 8px; font-size: 13px; }
 .poster-top .mini-label { color: var(--text); }
-.poster-title { position: relative; padding: 14px 0 12px; }
-.poster-title h3 { font-size: 42px; font-weight: 900; line-height: .95; letter-spacing: -.09em; max-width: 400px; }
-.poster-title .mini-tag { position: absolute; right: 10px; top: 22px; transform: rotate(7deg); background: var(--side); color: var(--text); border: 1px solid var(--text); padding: 6px 10px; }
-.poster-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 12px; }
-.poster-claims { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.poster-claim { border: 2px solid var(--text); background: var(--surface); padding: 10px; box-shadow: 4px 4px 0 var(--text); }
-.poster-claim:nth-child(2) { background: #a7c9c6; transform: translateY(10px); }
-.poster-claim h4 { margin: 4px 0; font-size: 12px; }
-.poster-claim p { color: var(--muted); font-size: 8px; }
-.poster-action { background: var(--side); border: 2px solid var(--text); padding: 14px; transform: rotate(-2deg); }
-.poster-action h4 { font-size: 19px; line-height: 1.2; }
-.poster-action p { margin: 8px 0 12px; font-size: 9px; }
-.poster-action .mini-btn { border: 2px solid var(--text); box-shadow: 3px 3px 0 var(--text); background: var(--bg); color: var(--text); font-weight: 700; }
-.poster-bottom { margin-top: 24px; display: flex; justify-content: space-between; align-items: end; border-top: 2px solid var(--text); padding-top: 8px; font: 8px var(--mono-font); }
+.poster-hero { display: grid; grid-template-columns: 1fr 210px; gap: 8px; align-items: center; min-height: 270px; }
+.poster-title h3 { font-size: 48px; font-weight: 900; line-height: .95; letter-spacing: -.09em; }
+.poster-title p { max-width: 230px; margin: 14px 0; font-size: 10px; }
+.poster-title .mini-tag { background: var(--side); color: var(--text); border: 1px solid var(--text); padding: 5px 9px; transform: rotate(-4deg); }
+.poster-character { position: relative; align-self: stretch; display: grid; place-items: center; }
+.poster-character::before { content: ""; position: absolute; inset: 18px 0 4px 24px; background: #a7c9c6; border: 2px solid var(--text); transform: rotate(5deg); }
+.poster-character .companion-pet { position: relative; width: 215px; height: 215px; transform: rotate(-5deg); }
+.poster-character strong { position: absolute; right: 0; bottom: 12px; padding: 6px; background: var(--surface); border: 2px solid var(--text); box-shadow: 3px 3px 0 var(--text); transform: rotate(4deg); }
+.poster-bottom { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-top: 2px solid var(--text); padding-top: 10px; }
+.poster-bottom .prompt-bar { background: var(--surface); border: 2px solid var(--text); box-shadow: 3px 3px 0 var(--text); }
 /* Component library */
 .components-section { margin-top: 72px; padding-top: var(--s8); border-top: 1px solid var(--lab-line); }
 .components-section > h2 { font: 700 32px var(--serif); }
@@ -219,6 +231,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lab-blue); outl
 .component-notes dt { color: var(--lab-muted); margin-top: var(--s3); }
 .component-notes dd { margin: 0; }
 .specimen-nav { padding: var(--s4); background: var(--bg); color: var(--text); border: 1px solid var(--line); font-family: var(--font); }
+.companion-specimen { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: var(--s5); align-items: center; padding: var(--s5); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); font-family: var(--font); }
+.companion-specimen .companion-pet { width: 180px; height: 180px; }
+.companion-specimen h3 { margin: var(--s2) 0; font: 700 22px var(--display); }
+.companion-specimen p { color: var(--muted); font-size: 12px; }
+.companion-specimen .mini-label { color: var(--muted); }
+.companion-specimen .mini-tag { font-size: 10px; padding: 3px 8px; }
+.state-tabs { margin-top: var(--s4); display: flex; flex-wrap: wrap; gap: var(--s2); }
+.state-tab { min-height: 36px; padding: var(--s2) var(--s3); border: 1px solid var(--lab-line); background: var(--lab-sheet); border-radius: 4px; color: var(--lab-muted); font-size: 12px; }
+.state-tab.on { background: var(--lab-ink); color: var(--lab-sheet); border-color: var(--lab-ink); }
 .specimen-nav-row { display: flex; gap: var(--s2); margin-top: var(--s3); }
 .specimen-nav-row span { padding: var(--s2) var(--s3); border-radius: var(--radius); color: var(--muted); font-size: 12px; }
 .specimen-nav-row .active { background: var(--soft); color: var(--accent); }
@@ -241,31 +262,45 @@ dialog::backdrop { background: #20231fcc; }
 .dialog-stage .browser { height: 100%; }
 .dialog-stage .artboard { height: calc(100% - 30px); }
 .dialog-stage .mini { font-size: 14px; }
-.dialog-stage .editorial-body { padding: 42px 60px; grid-template-columns: minmax(0, 1fr) 180px; gap: 64px; }
-.dialog-stage .editorial-title { font-size: 44px; }
-.dialog-stage .editorial-aside img { width: 100px; height: 100px; }
-.dialog-stage .mini-sidebar { padding: 24px 20px; }
-.dialog-stage .saas-body { grid-template-columns: 210px minmax(0, 1fr) 220px; height: calc(100% - 40px); }
-.dialog-stage .saas-content { padding: 32px; }
-.dialog-stage .saas-content h3 { font-size: 30px; }
-.dialog-stage .saas-list, .dialog-stage .saas-context { padding: 24px 16px; }
-.dialog-stage .night-title h3 { font-size: 36px; }
+.dialog-stage .editorial-body { padding: 42px 60px; grid-template-columns: minmax(0, 1.5fr) minmax(200px, .5fr); gap: 52px; height: calc(100% - 40px); }
+.dialog-stage .companion-hero { grid-template-columns: 270px minmax(0, 1fr); gap: 16px 32px; }
+.dialog-stage .companion-portrait .companion-pet { width: 280px; height: 280px; }
+.dialog-stage .editorial-message h3 { font-size: 42px; }
+.dialog-stage .editorial-message p, .dialog-stage .editorial-aside > p { font-size: 13px; }
+.dialog-stage .editorial-aside h4 { font-size: 24px; }
+.dialog-stage .mini-sidebar { padding: 24px 16px; }
+.dialog-stage .saas-body { grid-template-columns: 360px minmax(0, 1fr); height: calc(100% - 40px); }
+.dialog-stage .saas-companion { padding: 28px; }
+.dialog-stage .saas-companion .companion-pet { width: 250px; height: 250px; }
+.dialog-stage .saas-companion .speech strong { font-size: 22px; }
+.dialog-stage .saas-context { padding: 36px; }
+.dialog-stage .saas-heading h3 { font-size: 30px; }
+.dialog-stage .saas-panel { padding: 22px; }
+.dialog-stage .night-title h3 { font-size: 32px; }
 .dialog-stage .night-body { padding: 28px 60px; }
-.dialog-stage .night-body::before { width: 340px; height: 340px; left: calc(50% - 170px); }
-.dialog-stage .night-claim { padding: 22px; }
-.dialog-stage .night-claim h4 { font-size: 20px; }
-.dialog-stage .night-center-action { top: 230px; width: 150px; height: 150px; left: calc(50% - 75px); }
+.dialog-stage .night-body::before { width: 380px; height: 380px; left: calc(50% - 190px); }
+.dialog-stage .night-stage { grid-template-columns: 1fr 330px 1fr; min-height: 380px; }
+.dialog-stage .night-stage .companion-pet { width: 320px; height: 320px; }
+.dialog-stage .night-note strong { font-size: 23px; }
+.dialog-stage .night-note { font-size: 13px; }
 .dialog-stage .soft-main { padding: 28px; }
 .dialog-stage .soft-card { padding: 22px; }
+.dialog-stage .soft-card.hero .companion-pet { width: 300px; height: 300px; }
 .dialog-stage .soft-card.hero h4 { font-size: 30px; }
+.dialog-stage .soft-card.hero p { font-size: 13px; max-width: 380px; }
 .dialog-stage .blueprint-body { padding: 28px 40px; }
-.dialog-stage .blueprint-grid { grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; }
+.dialog-stage .blueprint-grid { grid-template-columns: 360px minmax(0, 1fr); gap: 32px; }
 .dialog-stage .blueprint-heading h3 { font-size: 32px; }
+.dialog-stage .operator-stage { padding: 24px; }
+.dialog-stage .operator-stage .companion-pet { width: 280px; height: 280px; }
+.dialog-stage .operator-stage strong { font-size: 20px; }
+.dialog-stage .blueprint-params { padding: 24px; }
 .dialog-stage .poster-app { padding: 32px 44px; }
-.dialog-stage .poster-title h3 { font-size: 72px; max-width: 650px; }
-.dialog-stage .poster-claim h4 { font-size: 20px; }
-.dialog-stage .poster-action { padding: 26px; }
-.dialog-stage .poster-action h4 { font-size: 30px; }
+.dialog-stage .poster-hero { grid-template-columns: 1fr 430px; min-height: 510px; }
+.dialog-stage .poster-title h3 { font-size: 96px; }
+.dialog-stage .poster-title p { font-size: 16px; max-width: 400px; }
+.dialog-stage .poster-character .companion-pet { width: 400px; height: 400px; }
+.dialog-stage .poster-character strong { font-size: 18px; padding: 12px; }
 .dialog-foot { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--s5); border-top: 1px solid var(--lab-line); font-size: 12px; color: var(--lab-muted); }
 .dialog-foot button { border: 0; background: none; color: var(--lab-blue); }
 .toast { position: fixed; z-index: 100; left: 50%; bottom: var(--s6); transform: translate(-50%, 10px); opacity: 0; pointer-events: none; background: var(--lab-ink); color: var(--lab-sheet); padding: var(--s3) var(--s5); border-radius: 4px; transition: .2s; font-size: 13px; }
@@ -273,6 +308,9 @@ dialog::backdrop { background: #20231fcc; }
 @media (max-width: 960px) {
   .direction-grid { grid-template-columns: 1fr; }
   .artboard { height: 460px; }
+  .editorial-body { height: 424px; }
+  .saas-body { height: 424px; }
+  .poster-hero { min-height: 310px; }
   .component-stage { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
@@ -287,112 +325,188 @@ dialog::backdrop { background: #20231fcc; }
   .direction-info { grid-template-columns: 34px minmax(0, 1fr); }
   .preview-btn { grid-column: 2; justify-self: start; }
   .direction-en { display: block; margin: var(--s1) 0 0; }
-  .artboard { height: 390px; }
-  .editorial-body { padding: 20px; grid-template-columns: 1fr; }
+  .artboard { height: 460px; }
+  .editorial-body { height: 424px; padding: 16px; grid-template-columns: 1fr; }
   .editorial-aside { display: none; }
-  .editorial-title { font-size: 26px; }
-  .editorial-app, .saas-app { grid-template-columns: 66px minmax(0, 1fr); }
-  .saas-body { grid-template-columns: minmax(0, 1fr) 110px; }
-  .saas-list { display: none; }
-  .saas-content { padding: 14px 10px; }
+  .companion-hero { grid-template-columns: 120px minmax(0, 1fr); gap: 8px 12px; }
+  .companion-portrait { min-height: 160px; }
+  .companion-portrait .companion-pet { width: 140px; height: 140px; }
+  .editorial-message h3 { font-size: 23px; }
+  .editorial-app, .saas-app { grid-template-columns: 52px minmax(0, 1fr); }
+  .saas-app .mini-sidebar { padding-inline: 5px; }
+  .saas-body { height: 424px; grid-template-columns: 150px minmax(0, 1fr); }
+  .saas-companion { padding: 10px; }
+  .saas-companion .companion-pet { width: 130px; height: 130px; }
+  .saas-context { padding: 12px; }
+  .saas-heading h3 { font-size: 15px; }
   .night-body { padding: 14px 12px; }
-  .night-title h3 { font-size: 20px; }
-  .night-table { gap: 5px; }
-  .night-claim { padding: 7px; }
-  .night-claim h4 { font-size: 10px; }
-  .night-center-action { width: 88px; height: 88px; left: calc(50% - 44px); }
-  .night-footer { left: 12px; right: 12px; }
-  .soft-app { grid-template-columns: 60px minmax(0, 1fr); }
+  .night-title h3 { font-size: 19px; }
+  .night-stage { grid-template-columns: 1fr 150px 1fr; gap: 5px; min-height: 260px; }
+  .night-stage .companion-pet { width: 160px; height: 160px; }
+  .night-note strong { font-size: 11px; }
+  .night-note { font-size: 8px; }
+  .soft-app { grid-template-columns: 46px minmax(0, 1fr); }
+  .soft-sidebar { padding-inline: 6px; }
   .soft-main { padding: 10px; }
+  .soft-greeting h3 { font-size: 16px; }
+  .soft-greeting .mini-search { display: none; }
   .soft-grid { gap: 6px; }
   .soft-card { padding: 10px; }
-  .soft-card.hero h4 { font-size: 17px; }
+  .soft-card.hero { min-height: 340px; }
+  .soft-card.hero .companion-pet { width: 170px; height: 170px; }
+  .soft-card.hero h4 { font-size: 18px; }
+  .soft-card.hero .prompt-bar .mini-btn { display: none; }
   .blueprint-body { padding: 14px 10px; }
-  .blueprint-grid { grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; }
-  .poster-title h3 { font-size: 36px; }
-  .poster-claim { padding: 7px; }
-  .poster-action { padding: 9px; }
-  .poster-action h4 { font-size: 15px; }
+  .blueprint-grid { grid-template-columns: 140px minmax(0, 1fr); gap: 8px; }
+  .operator-stage { padding: 8px; }
+  .operator-stage .companion-pet { width: 130px; height: 130px; }
+  .blueprint-params { padding: 8px; }
+  .poster-app { padding: 14px; }
+  .poster-hero { grid-template-columns: 1fr 150px; min-height: 320px; }
+  .poster-title h3 { font-size: 39px; }
+  .poster-title p { font-size: 9px; }
+  .poster-character .companion-pet { width: 160px; height: 160px; }
+  .poster-bottom { grid-template-columns: 1fr; }
+  .poster-bottom .mini-label { display: none; }
+  .companion-specimen { grid-template-columns: 120px minmax(0, 1fr); padding: var(--s3); gap: var(--s3); }
+  .companion-specimen .companion-pet { width: 120px; height: 120px; }
+  .companion-specimen h3 { font-size: 18px; }
   .lab-footer { display: block; }
   .lab-footer p + p { margin-top: var(--s3); }
   dialog { width: calc(100% - 16px); height: calc(100dvh - 16px); }
   .dialog-head span { display: none; }
   .dialog-stage { padding: var(--s2); }
   .dialog-stage .artboard { height: 560px; }
-  .dialog-stage .editorial-body { padding: 28px; grid-template-columns: 1fr; }
+  .dialog-stage .editorial-body { padding: 20px; grid-template-columns: 1fr; height: 524px; }
   .dialog-stage .editorial-aside { display: none; }
-  .dialog-stage .editorial-title { font-size: 36px; }
-  .dialog-stage .saas-body { grid-template-columns: minmax(0, 1fr); }
-  .dialog-stage .saas-context { display: none; }
-  .dialog-stage .saas-content { padding: 24px; }
-  .dialog-stage .night-body { padding: 24px 16px; }
-  .dialog-stage .night-claim h4 { font-size: 13px; }
-  .dialog-stage .night-center-action { top: 270px; }
+  .dialog-stage .companion-hero { grid-template-columns: 140px minmax(0, 1fr); gap: 12px; }
+  .dialog-stage .companion-portrait .companion-pet { width: 160px; height: 160px; }
+  .dialog-stage .editorial-message h3 { font-size: 28px; }
+  .dialog-stage .saas-body { grid-template-columns: 170px minmax(0, 1fr); height: 524px; }
+  .dialog-stage .saas-companion { padding: 12px; }
+  .dialog-stage .saas-companion .companion-pet { width: 150px; height: 150px; }
+  .dialog-stage .saas-context { padding: 16px; }
+  .dialog-stage .night-body { padding: 20px 12px; }
+  .dialog-stage .night-title h3 { font-size: 26px; }
+  .dialog-stage .night-stage { grid-template-columns: 1fr 170px 1fr; gap: 6px; }
+  .dialog-stage .night-stage .companion-pet { width: 180px; height: 180px; }
+  .dialog-stage .night-note strong { font-size: 15px; }
+  .dialog-stage .night-note { font-size: 10px; }
   .dialog-stage .soft-main { padding: 16px; }
-  .dialog-stage .blueprint-body { padding: 24px 16px; }
-  .dialog-stage .blueprint-grid { grid-template-columns: minmax(0, 1fr) 130px; gap: 12px; }
-  .dialog-stage .poster-app { padding: 28px 20px; }
-  .dialog-stage .poster-title h3 { font-size: 48px; }
+  .dialog-stage .soft-card.hero .companion-pet { width: 220px; height: 220px; }
+  .dialog-stage .blueprint-body { padding: 20px 12px; }
+  .dialog-stage .blueprint-grid { grid-template-columns: 160px minmax(0, 1fr); gap: 12px; }
+  .dialog-stage .operator-stage { padding: 12px; }
+  .dialog-stage .operator-stage .companion-pet { width: 150px; height: 150px; }
+  .dialog-stage .poster-app { padding: 24px 16px; }
+  .dialog-stage .poster-hero { grid-template-columns: 1fr 180px; min-height: 390px; }
+  .dialog-stage .poster-title h3 { font-size: 54px; }
+  .dialog-stage .poster-character .companion-pet { width: 190px; height: 190px; }
+}
+@container (max-width: 520px) {
+  .mini .editorial-body, .mini .saas-body { height: auto; }
+  .mini .editorial-body { grid-template-columns: 1fr; padding: 16px; }
+  .mini .companion-hero { grid-template-columns: 1fr; gap: 10px; }
+  .mini .companion-portrait { min-height: 160px; }
+  .mini .companion-portrait .companion-pet { width: 160px; height: 160px; }
+  .mini .editorial-message { text-align: center; }
+  .mini .editorial-message h3 { font-size: 25px; }
+  .mini .saas-body { grid-template-columns: 1fr; }
+  .mini .saas-companion { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+  .mini .saas-companion > .mini-label { grid-column: 1 / -1; }
+  .mini .saas-companion .companion-pet { width: 120px; height: 120px; margin: 0; }
+  .mini .saas-companion .speech strong { font-size: 14px; }
+  .mini .saas-companion .prompt-bar { grid-column: 1 / -1; margin-top: 4px; }
+  .mini .saas-context { padding: 16px; }
+  .mini .soft-grid { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .mini .soft-card.hero { grid-row: auto; min-height: 370px; }
+  .mini .soft-card.hero .companion-pet { width: 190px; height: 190px; }
+  .mini .soft-card.hero h4 { font-size: 23px; }
+  .mini .soft-pet-state img { width: 70px; height: 70px; }
+  .mini .blueprint-grid { grid-template-columns: 1fr; }
+  .mini .operator-stage { min-height: 280px; }
+  .mini .operator-stage .companion-pet { width: 170px; height: 170px; }
+  .mini .blueprint-params { padding: 14px; }
+  .mini .night-stage { grid-template-columns: 1fr 1fr; min-height: 0; gap: 12px; }
+  .mini .night-stage .companion-pet { grid-column: 1 / -1; width: 180px; height: 180px; margin: auto; }
+  .mini .night-note, .mini .night-note.right { text-align: left; }
+  .mini .night-body::before { width: 220px; height: 220px; left: calc(50% - 110px); }
+  .mini .night-dock { margin-top: 12px; }
+  .mini .poster-hero { grid-template-columns: 1fr; min-height: 0; }
+  .mini .poster-title h3 { font-size: 48px; }
+  .mini .poster-character { min-height: 230px; }
+  .mini .poster-character .companion-pet { width: 210px; height: 210px; }
+  .mini .poster-character::before { inset: 10px 12px; }
+}
+@media (max-width: 640px) {
+  .artboard, .dialog-stage .artboard { height: auto; min-height: 560px; overflow: visible; }
+  .mini { height: auto; min-height: 560px; }
+  .soft-greeting { align-items: start; gap: 8px; }
+  .soft-greeting .companion-status { max-width: 110px; text-align: right; }
+  .component-preview { padding: var(--s3); }
+  .companion-specimen { grid-template-columns: 1fr; text-align: center; }
+  .companion-specimen .companion-pet { margin: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
 <header class="lab-header">
-  <div><p class="lab-kicker">KANSHAN / UI DIRECTIONS · 01—06</p><h1>同一种经验，六种界面性格。</h1><p>只比较布局、排版、色彩与组件语言。所有示例使用同一组圆桌内容，不代表最终功能与信息架构。</p></div>
+  <div><p class="lab-kicker">KANSHAN / DESKTOP COMPANION · 01—06</p><h1>先看助手，再看它带来的经验。</h1><p>同一位看山、同一桌面任务，六种形象与界面关系。角色是主角，圆桌经验是助手递来的支持；这里只比较视觉方向，不扩业务流程。</p></div>
   <div class="lab-mark"><img src="../assets/kanshan/icon.png" alt="" width="64" height="64"><span>看山·共进<br>风格选型册<br>2026 / 12</span></div>
 </header>
 <nav class="lab-nav" aria-label="设计风格导航"><div class="lab-nav-inner">
-  <a href="#direction-01"><b>01</b>编辑长卷</a><a href="#direction-02"><b>02</b>效率中枢</a><a href="#direction-03"><b>03</b>沉浸圆桌</a><a href="#direction-04"><b>04</b>轻盈卡片</a><a href="#direction-05"><b>05</b>蓝图工坊</a><a href="#direction-06"><b>06</b>海报拼版</a><a href="#components"><b>＋</b>组件小样</a>
+  <a href="#direction-01"><b>01</b>书桌陪伴</a><a href="#direction-02"><b>02</b>助手工作台</a><a href="#direction-03"><b>03</b>沉浸伙伴</a><a href="#direction-04"><b>04</b>软萌桌宠</a><a href="#direction-05"><b>05</b>桌面操控员</a><a href="#direction-06"><b>06</b>角色海报</a><a href="#components"><b>＋</b>形象与组件</a>
 </div></nav>
 <main class="lab-main">
   <div class="lab-intro"><h2>01 / 页面方向</h2><span>点「放大」看细节 · 点「选这款」记录你的偏好</span></div>
   <div class="direction-grid">
     <!-- 01 -->
     <section class="direction" id="direction-01" aria-labelledby="title-01">
-      <div class="direction-info"><span class="direction-no">01</span><div><h2 class="direction-title" id="title-01">编辑长卷<span class="direction-en">EDITORIAL</span></h2><p class="direction-desc">把知乎经验当文章读，宋体与细线建立信任，右侧保留安静的陪伴。</p><div class="direction-tags"><span>非对称双栏</span><span>长文优先</span><span>克制</span></div></div><button class="preview-btn" data-preview="editorial">放大查看 ↗</button></div>
-      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / editorial</span></div><div class="artboard"><div class="mini style-editorial"><div class="editorial-app"><aside class="mini-sidebar"><div class="mini-brand">看山·共进</div><div class="mini-label">DESK COMPANION</div><div class="mini-nav"><span class="active">今天</span><span>话题</span><span>圆桌</span><span>收藏</span></div></aside><div class="editorial-main"><div class="mini-top"><span>Blender / 建模</span><span class="mini-search">搜索经验　⌘ K</span></div><div class="editorial-body"><div><p class="mini-label">ROUND TABLE · 2026 冬</p><h3 class="editorial-title">细分曲面，<br>先加还是先调形？</h3><div class="mini-byline"><span class="mini-avatar">林</span>硬表面小林　等 3 位答主</div><div class="editorial-stats"><span>46 人收藏</span><span>12 条实践</span><span>2 处分歧</span></div><article class="mini-source"><h4>01　先加一级细分，再按密度调形</h4><div class="mini-byline"><span class="mini-avatar">张</span>拓扑老张 · Blender 4.0—4.2</div><p class="mini-quote">“先加一级，看着密度调形。”</p></article><div class="editorial-actions"><button class="mini-btn primary">带着这条去问</button><button class="mini-btn">收藏圆桌</button></div><div class="mini-conflict"><strong>分歧，不裁决：你的版本是 4.2</strong><div class="mini-fork"><div>先加再调<br>观察密度</div><div class="chosen">先调再加<br>当前匹配</div></div></div></div><aside class="editorial-aside"><img src="../assets/kanshan/icon.png" alt="" width="62" height="62"><p>我不替你选答案，<br>只把条件摆清楚。</p><div class="editorial-index"><span>01　三种主张</span><span>02　分歧与版本</span><span>03　答主与来源</span><span>04　能力与权限</span></div></aside></div></div></div></div></div></div>
-      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f7f3e9"></i><i style="--swatch:#302c25"></i><i style="--swatch:#225b77"></i></div><span>阅读感 ★★★★★　工具感 ★★☆</span><button class="select-link" data-select="01 编辑长卷">选这款 →</button></div>
+      <div class="direction-info"><span class="direction-no">01</span><div><h2 class="direction-title" id="title-01">书桌陪伴<span class="direction-en">QUIET DESK</span></h2><p class="direction-desc">大幅看山与一句问候构成首屏，知乎经验像一张被轻轻递来的便签。</p><div class="direction-tags"><span>形象主视觉</span><span>非对称排版</span><span>安静陪伴</span></div></div><button class="preview-btn" data-preview="editorial">放大查看 ↗</button></div>
+      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / quiet desk</span></div><div class="artboard"><div class="mini style-editorial"><div class="companion-app editorial-app"><aside class="mini-sidebar"><div class="mini-brand">看山</div><div class="mini-label">AT YOUR DESK</div><div class="mini-nav"><span class="active">陪我</span><span>对话</span><span>经验</span><span>收藏</span></div></aside><main class="editorial-main"><div class="mini-top"><span>我的桌面 / Blender 4.2</span><span class="companion-status">安静陪伴中</span></div><div class="editorial-body"><div class="companion-hero"><span class="mini-label">KANSHAN IS HERE · 不读屏，不打扰</span><div class="companion-portrait"><img class="companion-pet" src="../assets/kanshan/gif/idle.gif" alt="看山安静待机"></div><div class="editorial-message"><span class="mini-tag">你的桌面搭档</span><h3>我在旁边。<br>需要时，叫我。</h3><p>可以先聊聊手上的事；我会带来有出处的经验，也会把不同意见留给你判断。</p></div><div class="prompt-bar"><span>和看山说说，你正在做什么…</span><button class="mini-btn primary">叫看山</button></div></div><aside class="editorial-aside"><span class="mini-label">一张经验便签</span><h4>先调大形，<br>再加细分。</h4><p>看山从圆桌里找到与你的 Blender 4.2 匹配的一条经验。</p><div class="source-slip"><div class="mini-byline"><span class="mini-avatar">林</span>硬表面小林</div><strong>原回答可回溯</strong><span class="mini-muted">另有“先加再调”的不同做法</span></div><div class="editorial-index"><span>01　答主与出处</span><span>02　两种工作条件</span><span>03　确认后才执行</span></div></aside></div></main></div></div></div></div>
+      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f7f3e9"></i><i style="--swatch:#302c25"></i><i style="--swatch:#225b77"></i></div><span>形象感 ★★★★★　陪伴感 ★★★★★</span><button class="select-link" data-select="01 书桌陪伴">选这款 →</button></div>
     </section>
     <!-- 02 -->
     <section class="direction" id="direction-02" aria-labelledby="title-02">
-      <div class="direction-info"><span class="direction-no">02</span><div><h2 class="direction-title" id="title-02">效率中枢<span class="direction-en">WORKSPACE</span></h2><p class="direction-desc">经典三栏桌面工具，浏览、比较与执行同屏，信息最密，学习成本最低。</p><div class="direction-tags"><span>三栏工作台</span><span>高频操作</span><span>清晰</span></div></div><button class="preview-btn" data-preview="saas">放大查看 ↗</button></div>
-      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / workspace</span></div><div class="artboard"><div class="mini style-saas"><div class="saas-app"><aside class="mini-sidebar"><div class="mini-brand">看山</div><div class="mini-label">WORKSPACE</div><div class="mini-nav"><span>今天</span><span class="active">经验库</span><span>任务</span><span>收藏</span></div></aside><div class="saas-main"><div class="mini-top"><span>经验库 / Blender</span><span class="mini-search">搜索　⌘ K</span></div><div class="saas-body"><aside class="saas-list"><div class="saas-list-title">Blender 话题</div><div class="saas-list-item active">细分曲面与修改器<br><span class="mini-tag">2 处分歧</span></div><div class="saas-list-item">拓扑与四边面<br>12 条经验</div><div class="saas-list-item">UV 与导出<br>8 条经验</div><div class="saas-list-item">选择技巧<br>3 条提示</div></aside><div class="saas-content"><span class="mini-label">ROUND TABLE / 001</span><h3>细分曲面，<br>先加还是先调形？</h3><div class="mini-byline"><span class="mini-avatar">林</span>3 位答主 · 更新于 11-28</div><div class="saas-metrics"><span>46<br>收藏</span><span>12<br>实践</span><span>2<br>分歧</span></div><article class="mini-source"><h4>先调大形，再加细分</h4><div class="mini-byline"><span class="mini-avatar">林</span>硬表面小林 · 4.2+</div></article><div class="mini-conflict"><strong>与你的 Blender 4.2 匹配</strong><div class="mini-fork"><div>先加再调</div><div class="chosen">先调再加 ✓</div></div></div></div><aside class="saas-context"><div class="saas-panel"><strong>当前项目</strong><p>角色_04.blend<br>Blender 4.2</p><span class="mini-tag">已连接</span></div><div class="saas-panel"><strong>下一步</strong><p>沿 X 轴复制 5 个<br>间距 2.0 m</p><button class="mini-btn primary">生成执行单</button></div><div class="saas-panel"><strong>来源与权限</strong><p>原回答可回溯<br>每次写入前确认</p></div></aside></div></div></div></div></div></div>
-      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f5f7fa"></i><i style="--swatch:#182b49"></i><i style="--swatch:#1769d2"></i></div><span>阅读感 ★★★　工具感 ★★★★★</span><button class="select-link" data-select="02 效率中枢">选这款 →</button></div>
+      <div class="direction-info"><span class="direction-no">02</span><div><h2 class="direction-title" id="title-02">助手工作台<span class="direction-en">COMPANION DOCK</span></h2><p class="direction-desc">左侧固定大幅看山与对话，右侧处理当前任务；像一位始终在岗的桌面同事。</p><div class="direction-tags"><span>固定助手栏</span><span>双栏协作</span><span>高频效率</span></div></div><button class="preview-btn" data-preview="saas">放大查看 ↗</button></div>
+      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / companion dock</span></div><div class="artboard"><div class="mini style-saas"><div class="companion-app saas-app"><aside class="mini-sidebar"><div class="mini-brand"><img src="../assets/kanshan/icon.png" alt=""></div><div class="mini-nav"><span class="active">陪</span><span>聊</span><span>做</span><span>藏</span></div></aside><main class="saas-main"><div class="mini-top"><span>看山工作台 / 当前协助</span><span class="companion-status">Blender 已连接</span></div><div class="saas-body"><section class="saas-companion"><span class="mini-label">YOUR DESK COMPANION</span><img class="companion-pet" src="../assets/kanshan/gif/hello.gif" alt="看山向你打招呼"><div class="speech"><strong>模型卡住了？<br>我先陪你理一理。</strong><p>你可以直接说目标，不用先去找功能。</p></div><div class="prompt-bar"><span>问看山…</span><button class="mini-btn primary">发送</button></div></section><section class="saas-context"><div class="saas-heading"><div><span class="mini-label">CURRENT TASK / 001</span><h3>沿 X 轴等距复制 5 个</h3></div><span class="mini-tag">等你确认</span></div><div class="saas-steps"><span class="done">听懂目标</span><span class="done">找到经验</span><span>检查参数</span></div><div class="saas-panel"><strong>看山找到的依据</strong><div class="mini-byline"><span class="mini-avatar">林</span>硬表面小林 · Blender 4.2+</div><p style="margin-top:8px">先调大形，再加细分。另一种顺序也保留，不替你裁决。</p></div><div class="saas-panel"><strong>操作预览</strong><p>对象 Cube · 间距 2.0 m · 保留原模型<br>每次写入前确认，不自动保存文件。</p><button class="mini-btn primary" style="margin-top:10px">检查执行单 →</button></div></section></div></main></div></div></div></div>
+      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f5f7fa"></i><i style="--swatch:#182b49"></i><i style="--swatch:#1769d2"></i></div><span>形象感 ★★★★　工具感 ★★★★★</span><button class="select-link" data-select="02 助手工作台">选这款 →</button></div>
     </section>
     <!-- 03 -->
     <section class="direction" id="direction-03" aria-labelledby="title-03">
-      <div class="direction-info"><span class="direction-no">03</span><div><h2 class="direction-title" id="title-03">沉浸圆桌<span class="direction-en">NIGHT TABLE</span></h2><p class="direction-desc">把分歧做成真正的桌面关系，暗色与琥珀聚焦讨论，仪式感最强。</p><div class="direction-tags"><span>中心议题</span><span>环绕主张</span><span>沉浸</span></div></div><button class="preview-btn" data-preview="night">放大查看 ↗</button></div>
-      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / night table</span></div><div class="artboard"><div class="mini style-night"><div class="night-app"><header class="night-top"><div class="mini-brand">看山·共进</div><span class="mini-label">一张桌，三种经验</span><span class="mini-muted">收藏　⋯</span></header><div class="night-body"><div class="night-title"><p class="mini-label">BLENDER / 2026 冬</p><h3>先加，还是先调？</h3><div class="mini-byline" style="justify-content:center"><span class="mini-avatar">林</span>硬表面小林等 3 位答主</div></div><div class="night-table"><article class="night-claim"><span class="mini-label">01 / 4.0—4.2</span><h4>先加一级细分</h4><p>尽早观察面密度<br>@拓扑老张</p><span class="mini-tag">6 条实践</span></article><article class="night-claim center"><span class="mini-label">02 / 4.2+</span><h4>先调大形</h4><p>先把轮廓调准<br>@硬表面小林</p><span class="mini-tag">与你匹配</span></article><article class="night-claim"><span class="mini-label">03 / 通用条件</span><h4>只在副本上试</h4><p>保留可恢复边界<br>@加班狐狸</p><span class="mini-tag">共同建议</span></article></div><div class="night-center-action"><span class="mini-label">你的版本 4.2</span><strong>选择一条路子</strong><button class="mini-btn primary">按 02 继续</button></div><footer class="night-footer"><span>分歧不是错误，是各自不同的工作条件。</span><span class="mini-muted">查看完整来源 ↗</span></footer></div></div></div></div></div>
-      <div class="direction-foot"><div class="swatches"><i style="--swatch:#20231f"></i><i style="--swatch:#f0eee4"></i><i style="--swatch:#e2b967"></i></div><span>阅读感 ★★★★　讨论感 ★★★★★</span><button class="select-link" data-select="03 沉浸圆桌">选这款 →</button></div>
+      <div class="direction-info"><span class="direction-no">03</span><div><h2 class="direction-title" id="title-03">沉浸伙伴<span class="direction-en">AFTER HOURS</span></h2><p class="direction-desc">看山站在舞台中心，两侧只留一句状态与经验；暗色让动作和陪伴更有存在感。</p><div class="direction-tags"><span>居中角色舞台</span><span>最少干扰</span><span>沉浸陪伴</span></div></div><button class="preview-btn" data-preview="night">放大查看 ↗</button></div>
+      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / after hours</span></div><div class="artboard"><div class="mini style-night"><div class="companion-app night-app"><header class="night-top"><div class="mini-brand">看山·共进</div><span class="mini-label">此刻，只看眼前这件事</span><span class="mini-muted">收起助手　⋯</span></header><div class="night-body"><div class="night-title"><p class="mini-label">YOUR QUIET WORKSPACE</p><h3>不急，我们一步一步来。</h3></div><div class="night-stage"><aside class="night-note"><span class="mini-label">01 / 看山听见了</span><strong>“先别动原模型。”</strong><p>保留一个可恢复的副本，<br>再试新的修改器顺序。</p></aside><img class="companion-pet" src="../assets/kanshan/gif/working.gif" alt="看山正在电脑前协助工作"><aside class="night-note right"><span class="mini-label">02 / 一条有出处的经验</span><strong>先调大形，再加细分。</strong><p>来自 @硬表面小林<br>匹配 Blender 4.2 · 查看原回答 ↗</p></aside></div><div class="night-dock"><div class="prompt-bar"><span>继续说，或让看山先整理执行单…</span><button class="mini-btn primary">交给看山</button></div></div></div></div></div></div></div>
+      <div class="direction-foot"><div class="swatches"><i style="--swatch:#20231f"></i><i style="--swatch:#f0eee4"></i><i style="--swatch:#e2b967"></i></div><span>形象感 ★★★★★　沉浸感 ★★★★★</span><button class="select-link" data-select="03 沉浸伙伴">选这款 →</button></div>
     </section>
     <!-- 04 -->
     <section class="direction" id="direction-04" aria-labelledby="title-04">
-      <div class="direction-info"><span class="direction-no">04</span><div><h2 class="direction-title" id="title-04">轻盈卡片<span class="direction-en">SOFT BENTO</span></h2><p class="direction-desc">把经验拆成轻盈模块，圆角与浅绿降低工具压力，伙伴更亲近。</p><div class="direction-tags"><span>模块拼贴</span><span>伙伴优先</span><span>轻松</span></div></div><button class="preview-btn" data-preview="soft">放大查看 ↗</button></div>
-      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / soft bento</span></div><div class="artboard"><div class="mini style-soft"><div class="soft-app"><aside class="mini-sidebar soft-sidebar"><img src="../assets/kanshan/icon.png" alt="" width="48" height="48"><div class="mini-brand">看山</div><div class="soft-nav"><span>今</span><span class="active">桌</span><span>话</span><span>藏</span></div></aside><main class="soft-main"><div class="soft-greeting"><div><p class="mini-label">下午好</p><h3>今天想解决什么？</h3></div><span class="mini-search">搜索经验　⌘ K</span></div><div class="soft-grid"><article class="soft-card hero"><span class="mini-tag">接着上次</span><h4>细分曲面，<br>先加还是先调形？</h4><p>上次看到两种不同做法。你的 Blender 是 4.2，已经为你标出匹配条件。</p><div class="mini-byline" style="margin-top:14px"><span class="mini-avatar">林</span>硬表面小林等 3 位答主</div><br><button class="mini-btn primary">继续看这张桌 →</button></article><article class="soft-card soft-pet"><img src="../assets/kanshan/icon.png" alt="" width="55" height="55"><div><h4>我在这儿</h4><p class="mini-muted">没读屏，也没动你的文件。</p></div></article><article class="soft-card"><span class="mini-tag">小提示</span><h4>Alt + 点选，穿透选中</h4><p class="mini-muted">不必先隐藏前面的对象。</p></article></div><div class="soft-bottom"><div class="mini-conflict"><strong>两种做法，都保留</strong><div class="mini-fork"><div>先加再调<br>4.0—4.2</div><div class="chosen">先调再加<br>4.2+</div></div></div><article class="soft-card"><span class="mini-tag">准备好再执行</span><h4>复制 5 个，间距 2.0 m</h4><p class="mini-muted">保留原模型，每次写入前确认。</p><button class="mini-btn" style="margin-top:10px">查看执行预览</button></article></div></main></div></div></div></div>
-      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f2f5f1"></i><i style="--swatch:#35443b"></i><i style="--swatch:#3f7160"></i></div><span>亲和感 ★★★★★　工具感 ★★★</span><button class="select-link" data-select="04 轻盈卡片">选这款 →</button></div>
+      <div class="direction-info"><span class="direction-no">04</span><div><h2 class="direction-title" id="title-04">软萌桌宠<span class="direction-en">SOFT COMPANION</span></h2><p class="direction-desc">把最大一块完整留给看山，任务和提示围绕角色布置，亲和感与轻松感最强。</p><div class="direction-tags"><span>超大桌宠</span><span>柔绿圆角</span><span>状态陪伴</span></div></div><button class="preview-btn" data-preview="soft">放大查看 ↗</button></div>
+      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / soft companion</span></div><div class="artboard"><div class="mini style-soft"><div class="companion-app soft-app"><aside class="mini-sidebar soft-sidebar"><div class="mini-brand"><img src="../assets/kanshan/icon.png" alt=""></div><div class="soft-nav"><span class="active">陪</span><span>聊</span><span>藏</span></div></aside><main class="soft-main"><div class="soft-greeting"><div><p class="mini-label">下午好，我在这儿</p><h3>看山的小桌面</h3></div><span class="companion-status">没有读屏，也没有动文件</span></div><div class="soft-grid"><article class="soft-card hero"><span class="mini-tag">今天也一起</span><img class="companion-pet" src="../assets/kanshan/gif/wander.gif" alt="看山在桌面上晃悠"><h4>想叫我的时候，<br>我就在这里。</h4><p>可以只聊一句，也可以让我帮你找一条能用的经验。</p><div class="prompt-bar"><span>和看山说点什么…</span><button class="mini-btn primary">打招呼</button></div></article><article class="soft-card"><span class="mini-label">现在的心情</span><div class="soft-pet-state"><img src="../assets/kanshan/gif/doze.gif" alt="看山打瞌睡"><div><h4>有点困，但随叫随到</h4><p class="mini-muted">静置时打盹，不频繁弹窗打扰。</p></div></div></article><article class="soft-card soft-bottom"><div class="source-slip"><span class="mini-tag">看山递来一张小纸条</span><strong>先调大形，再加细分</strong><div class="mini-byline"><span class="mini-avatar">林</span>硬表面小林 · 4.2+</div><p class="mini-muted">来源可回溯，另一种做法也保留。</p></div></article></div></main></div></div></div></div>
+      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f2f5f1"></i><i style="--swatch:#35443b"></i><i style="--swatch:#3f7160"></i></div><span>形象感 ★★★★★　亲和感 ★★★★★</span><button class="select-link" data-select="04 软萌桌宠">选这款 →</button></div>
     </section>
     <!-- 05 -->
     <section class="direction" id="direction-05" aria-labelledby="title-05">
-      <div class="direction-info"><span class="direction-no">05</span><div><h2 class="direction-title" id="title-05">蓝图工坊<span class="direction-en">BLUEPRINT</span></h2><p class="direction-desc">网格与硬边框把经验变成可检查的操作图，来源、参数、权限都很明确。</p><div class="direction-tags"><span>工程网格</span><span>参数面板</span><span>可控</span></div></div><button class="preview-btn" data-preview="blueprint">放大查看 ↗</button></div>
-      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / blueprint</span></div><div class="artboard"><div class="mini style-blueprint"><div class="blueprint-app"><aside class="mini-sidebar blueprint-sidebar"><div class="mini-brand">KANSHAN / 05</div><div class="blueprint-nav"><span>01</span><span class="active">02</span><span>03</span><span>04</span></div></aside><div><div class="mini-top"><span>WORKBENCH / ROUND TABLE</span><span class="mini-label">READ + CONFIRMED WRITE</span></div><div class="blueprint-body"><div class="blueprint-heading"><div><p class="mini-label">BLENDER / MODELING</p><h3>细分曲面，<br>先加还是先调形？</h3></div><strong>02</strong></div><div class="blueprint-grid"><div><article class="blueprint-claim"><b>01</b><div><h4>先加一级细分，再按密度调形</h4><p>@拓扑老张 / Blender 4.0—4.2 / 6 条本地实践</p></div></article><article class="blueprint-claim"><b>02</b><div><h4>先调大形，再加细分</h4><p>@硬表面小林 / Blender 4.2+ / 当前匹配</p><div class="mini-conflict" style="margin-top:8px"><strong>分歧轴：修改器求值顺序</strong><div class="mini-fork"><div>先加再调</div><div class="chosen">先调再加 ✓</div></div></div></div></article><article class="blueprint-claim"><b>03</b><div><h4>只在副本上试，别动原模型</h4><p>@加班狐狸 / 可恢复边界</p></div></article></div><aside class="blueprint-params"><h4>OPERATION / 001</h4><div class="blueprint-param"><span>应用</span><b>Blender 4.2</b></div><div class="blueprint-param"><span>对象</span><b>Cube</b></div><div class="blueprint-param"><span>复制</span><b>05</b></div><div class="blueprint-param"><span>间距</span><b>2.0 M</b></div><div class="blueprint-param"><span>原模型</span><b>保留</b></div><div class="blueprint-param"><span>撤销</span><b>逆向操作</b></div><button class="mini-btn primary">检查并生成执行单 →</button><p class="mini-muted" style="margin-top:8px">执行前必须再次确认</p></aside></div></div></div></div></div></div></div>
-      <div class="direction-foot"><div class="swatches"><i style="--swatch:#eeeee8"></i><i style="--swatch:#252d30"></i><i style="--swatch:#075e75"></i></div><span>执行感 ★★★★★　阅读感 ★★★</span><button class="select-link" data-select="05 蓝图工坊">选这款 →</button></div>
+      <div class="direction-info"><span class="direction-no">05</span><div><h2 class="direction-title" id="title-05">桌面操控员<span class="direction-en">OPERATOR</span></h2><p class="direction-desc">看山坐进操作舱，左侧呈现工作状态，右侧检查参数；助手与执行关系最直接。</p><div class="direction-tags"><span>角色操作舱</span><span>工程网格</span><span>明确可控</span></div></div><button class="preview-btn" data-preview="blueprint">放大查看 ↗</button></div>
+      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / desktop operator</span></div><div class="artboard"><div class="mini style-blueprint"><div class="companion-app blueprint-app"><aside class="mini-sidebar blueprint-sidebar"><div class="mini-brand">KANSHAN / 05</div><div class="blueprint-nav"><span>01</span><span class="active">02</span><span>03</span></div></aside><main><div class="mini-top"><span>DESKTOP OPERATOR / BLENDER</span><span class="companion-status">等待你的指令</span></div><div class="blueprint-body"><div class="blueprint-heading"><div><p class="mini-label">看山已就位 / 不会擅自执行</p><h3>让我帮你操作这一步。</h3></div><span class="mini-tag">READ + CONFIRMED WRITE</span></div><div class="blueprint-grid"><section class="operator-stage"><span class="mini-label">OPERATOR / ONLINE</span><img class="companion-pet" src="../assets/kanshan/gif/working.gif" alt="看山正在操作电脑"><strong>我在检查参数</strong><p>来源已找到，写入前还会再问你一次。</p><button class="mini-btn">暂停协助</button></section><aside class="blueprint-params"><h4>OPERATION / 等距复制</h4><div class="blueprint-param"><span>应用</span><b>Blender 4.2</b></div><div class="blueprint-param"><span>对象</span><b>Cube</b></div><div class="blueprint-param"><span>新增副本</span><b>05</b></div><div class="blueprint-param"><span>间距</span><b>2.0 M</b></div><div class="blueprint-param"><span>原模型</span><b>保留</b></div><div class="source-slip" style="margin-top:8px"><strong>经验依据：先调大形，再加细分</strong><span class="mini-muted">@硬表面小林 · 原回答可回溯</span></div><button class="mini-btn primary">和看山确认执行 →</button></aside></div></div></main></div></div></div></div>
+      <div class="direction-foot"><div class="swatches"><i style="--swatch:#eeeee8"></i><i style="--swatch:#252d30"></i><i style="--swatch:#075e75"></i></div><span>形象感 ★★★★　执行感 ★★★★★</span><button class="select-link" data-select="05 桌面操控员">选这款 →</button></div>
     </section>
     <!-- 06 -->
     <section class="direction" id="direction-06" aria-labelledby="title-06">
-      <div class="direction-info"><span class="direction-no">06</span><div><h2 class="direction-title" id="title-06">海报拼版<span class="direction-en">POSTER POP</span></h2><p class="direction-desc">大标题、错位与强色块，把社区分歧做成有态度的展览，演示记忆点最强。</p><div class="direction-tags"><span>超大字体</span><span>错位拼版</span><span>大胆</span></div></div><button class="preview-btn" data-preview="poster">放大查看 ↗</button></div>
-      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / poster pop</span></div><div class="artboard"><div class="mini style-poster"><div class="poster-app"><header class="poster-top"><div class="mini-brand">看山·共进</div><span class="mini-label">VOL. 06 / 经验不只一种声音</span></header><div class="poster-title"><h3>先加？<br>先调？</h3><span class="mini-tag">2 处分歧！</span></div><div class="poster-grid"><div class="poster-claims"><article class="poster-claim"><span class="mini-label">01 / 老张</span><h4>先加一级细分</h4><p>看着密度调形<br>Blender 4.0—4.2</p><div class="mini-byline"><span class="mini-avatar">张</span>6 条实践</div></article><article class="poster-claim"><span class="mini-label">02 / 小林</span><h4>先把大形调准</h4><p>硬表面工作流<br>Blender 4.2+</p><div class="mini-byline"><span class="mini-avatar">林</span>你的版本匹配</div></article></div><aside class="poster-action"><span class="mini-label">YOUR MOVE / 4.2</span><h4>不吵对错，<br>选适合自己的。</h4><p>带着版本与来源继续问，<br>确认以后再动手。</p><button class="mini-btn">选一条路子 →</button></aside></div><footer class="poster-bottom"><span>经验来自知乎答主，不生成虚构的“标准答案”。</span><strong>看山，和你一起做。</strong></footer></div></div></div></div>
-      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f4df45"></i><i style="--swatch:#ec663f"></i><i style="--swatch:#25251f"></i></div><span>展示感 ★★★★★　日常感 ★★☆</span><button class="select-link" data-select="06 海报拼版">选这款 →</button></div>
+      <div class="direction-info"><span class="direction-no">06</span><div><h2 class="direction-title" id="title-06">角色海报<span class="direction-en">CHARACTER POP</span></h2><p class="direction-desc">把看山当作真正的 IP 主角，动作、口号和强色块一起出现，适合首次见面与展示。</p><div class="direction-tags"><span>角色 IP</span><span>超大口号</span><span>高记忆点</span></div></div><button class="preview-btn" data-preview="poster">放大查看 ↗</button></div>
+      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>kanshan / character pop</span></div><div class="artboard"><div class="mini style-poster"><div class="companion-app poster-app"><header class="poster-top"><div class="mini-brand">看山·共进</div><span class="mini-label">YOUR DESK. YOUR COMPANION.</span></header><div class="poster-hero"><div class="poster-title"><span class="mini-tag">桌面助手，不是内容列表</span><h3>嘿，<br>一起做。</h3><p>我是看山，住在你的桌面。<br>有困惑时找我，有好经验时带给你。</p><button class="mini-btn primary">认识你的看山 →</button></div><div class="poster-character"><img class="companion-pet" src="../assets/kanshan/gif/celebrate.gif" alt="看山开心地运球庆祝"><strong>我在！</strong></div></div><footer class="poster-bottom"><div class="prompt-bar"><span>第一件事，想让我帮你做什么？</span><button class="mini-btn primary">开始</button></div><span class="mini-label">经验有出处 / 操作有确认</span></footer></div></div></div></div>
+      <div class="direction-foot"><div class="swatches"><i style="--swatch:#f4df45"></i><i style="--swatch:#ec663f"></i><i style="--swatch:#25251f"></i></div><span>形象感 ★★★★★　展示感 ★★★★★</span><button class="select-link" data-select="06 角色海报">选这款 →</button></div>
     </section>
   </div>
 
   <section class="components-section" id="components" aria-labelledby="componentsTitle">
-    <p class="lab-kicker">COMPONENT SPECIMENS</p><h2 id="componentsTitle">02 / 同一组件，六种皮肤</h2><p>选定上面的方向，再对照导航、经验卡、分歧与操作栏。也可混搭，例如「02 的布局＋01 的字体」。</p>
-    <div class="component-tabs" role="tablist" aria-label="组件预览类型"><button class="component-tab on" data-component="navigation" role="tab" aria-selected="true">导航</button><button class="component-tab" data-component="source" role="tab" aria-selected="false">经验卡</button><button class="component-tab" data-component="conflict" role="tab" aria-selected="false">分歧选择</button><button class="component-tab" data-component="actions" role="tab" aria-selected="false">执行操作栏</button></div>
-    <div class="component-stage"><div class="component-preview" id="componentPreview"></div><aside class="component-notes"><h3 id="componentTitle">导航 / 编辑长卷</h3><p id="componentDescription">文字型导航、宽留白、细分隔线，把注意力交给经验正文。</p><dl><dt>当前风格</dt><dd id="componentDirection">01 编辑长卷</dd><dt>适合</dt><dd id="componentFit">圆桌正文、答主文章、合集阅读</dd><dt>可混搭建议</dt><dd>布局、字体、颜色是三个独立选择，不必整套照搬。</dd></dl><label style="display:grid;gap:8px;margin-top:24px;font-size:12px;color:var(--lab-muted)">切换组件风格<select id="componentStyle" style="min-height:40px;border:1px solid var(--lab-line);background:var(--lab-sheet);padding:8px"><option value="editorial">01 编辑长卷</option><option value="saas">02 效率中枢</option><option value="night">03 沉浸圆桌</option><option value="soft">04 轻盈卡片</option><option value="blueprint">05 蓝图工坊</option><option value="poster">06 海报拼版</option></select></label></aside></div>
+    <p class="lab-kicker">COMPANION STATES & SPECIMENS</p><h2 id="componentsTitle">02 / 看山状态与配套组件</h2><p>先看角色如何回应，再看导航与经验组件。状态使用赛事素材包中的真实动图，缺的动作不伪造。</p>
+    <div class="component-tabs" role="tablist" aria-label="组件预览类型"><button class="component-tab on" data-component="companion" role="tab" aria-selected="true">看山形象</button><button class="component-tab" data-component="navigation" role="tab" aria-selected="false">导航</button><button class="component-tab" data-component="source" role="tab" aria-selected="false">经验卡</button><button class="component-tab" data-component="conflict" role="tab" aria-selected="false">分歧选择</button><button class="component-tab" data-component="actions" role="tab" aria-selected="false">执行操作栏</button></div>
+    <div class="state-tabs" id="stateTabs" aria-label="看山动作状态"><button class="state-tab on" data-state="idle" aria-pressed="true">安静待机</button><button class="state-tab" data-state="hello" aria-pressed="false">打招呼</button><button class="state-tab" data-state="working" aria-pressed="false">协助工作</button><button class="state-tab" data-state="celebrate" aria-pressed="false">完成反馈</button><button class="state-tab" data-state="doze" aria-pressed="false">静置打盹</button><button class="state-tab" data-state="wander" aria-pressed="false">空闲晃悠</button></div>
+    <div class="component-stage"><div class="component-preview" id="componentPreview"></div><aside class="component-notes"><h3 id="componentTitle">看山形象 / 书桌陪伴</h3><p id="componentDescription">让角色动作、状态和一句回应成为第一信息。</p><dl><dt>当前风格</dt><dd id="componentDirection">01 书桌陪伴</dd><dt>适合</dt><dd id="componentFit">桌面陪伴、首次见面、协助工作</dd><dt>可混搭建议</dt><dd>可以选某款的形象占比，再搭配另一款的工作台或字体。</dd></dl><label style="display:grid;gap:8px;margin-top:24px;font-size:12px;color:var(--lab-muted)">切换组件风格<select id="componentStyle" style="min-height:40px;border:1px solid var(--lab-line);background:var(--lab-sheet);padding:8px"><option value="editorial">01 书桌陪伴</option><option value="saas">02 助手工作台</option><option value="night">03 沉浸伙伴</option><option value="soft">04 软萌桌宠</option><option value="blueprint">05 桌面操控员</option><option value="poster">06 角色海报</option></select></label></aside></div>
   </section>
 </main>
-<footer class="lab-footer"><p><strong>怎么选？</strong>直接回复编号，或回复「编号＋想保留的另一款元素」。<br>例如：「02，但用 01 的字体」；「05 的工作台＋04 的首页」。</p><p>这是风格演示，不是最终页面。<br>确定方向后再处理完整交互，不在本轮过度设计。</p></footer>
+<footer class="lab-footer"><p><strong>怎么选？</strong>直接回复编号，或回复「编号＋想保留的另一款元素」。<br>例如：「04 的大形象＋02 的工作台」；「03 的沉浸感＋01 的字体」。</p><p>这是桌面助手的风格演示，不是内容产品首页。<br>看山形象与动作优先，经验来源与执行边界保留。</p></footer>
 
 <dialog id="previewDialog" aria-labelledby="previewTitle"><div class="dialog-head"><h2 id="previewTitle">设计预览</h2><span>同内容 / 不同 UI 语言 · 仅风格演示</span><button class="dialog-close" id="closePreview" aria-label="关闭预览">✕</button></div><div class="dialog-stage" id="previewStage"></div><div class="dialog-foot"><span>此预览中的按钮仅展示组件样式，不执行功能。</span><button id="dialogSelect">选这款 →</button></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -401,27 +515,41 @@ dialog::backdrop { background: #20231fcc; }
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const styles = {
-    editorial: { name: "01 编辑长卷", className: "style-editorial", description: "宋体标题、暖纸底与细线，像一本可操作的杂志。", fit: "圆桌正文、答主文章、合集阅读" },
-    saas: { name: "02 效率中枢", className: "style-saas", description: "紧凑、标准、容易扫描，强调信息位置稳定与高频操作。", fit: "经验库、任务管理、三栏工作台" },
-    night: { name: "03 沉浸圆桌", className: "style-night", description: "墨绿黑底与琥珀重点，聚焦讨论、分歧与伙伴仪式感。", fit: "圆桌主页、议题展示、演示模式" },
-    soft: { name: "04 轻盈卡片", className: "style-soft", description: "柔和浅绿与圆角模块，让数字伙伴更轻松亲切。", fit: "今日首页、伙伴引导、轻量经验卡" },
-    blueprint: { name: "05 蓝图工坊", className: "style-blueprint", description: "工程网格、硬边框与等宽参数，让每一步都可检查。", fit: "执行单、参数面板、权限确认" },
-    poster: { name: "06 海报拼版", className: "style-poster", description: "高饱和色块与超大标题，强调记忆点与演示张力。", fit: "作品封面、活动展示、圆桌导览" }
+    editorial: { name: "01 书桌陪伴", className: "style-editorial", description: "宋体与暖纸底衬托大幅角色，让陪伴安静但有存在感。", fit: "桌面首页、安静陪伴、经验便签" },
+    saas: { name: "02 助手工作台", className: "style-saas", description: "固定助手栏与任务区并列，角色始终在岗，操作位置稳定。", fit: "助手对话、任务协作、三栏工作台" },
+    night: { name: "03 沉浸伙伴", className: "style-night", description: "暗色舞台收起干扰，让看山动作和一句回应成为视觉中心。", fit: "专注陪伴、沉浸对话、演示模式" },
+    soft: { name: "04 软萌桌宠", className: "style-soft", description: "柔绿与圆角包裹超大形象，让状态与情绪先于功能出现。", fit: "桌宠陪伴、首次见面、状态引导" },
+    blueprint: { name: "05 桌面操控员", className: "style-blueprint", description: "看山进入操作舱，角色状态与参数、权限一一对应。", fit: "执行单、操作确认、桌面自动化" },
+    poster: { name: "06 角色海报", className: "style-poster", description: "强色块、口号与大幅动作共同建立看山的 IP 记忆点。", fit: "首次见面、角色展示、活动导览" }
   };
   const componentCopy = {
-    navigation: ["导航", "保留少量主入口，通过颜色、字重与间距区分当前位置。", "话题切换、经验库、主导航"],
+    companion: ["看山形象", "角色动作、当前状态和一句回应先于内容出现。", "桌面陪伴、首次见面、协助工作"],
+    navigation: ["导航", "保留少量主入口，通过颜色、字重与间距区分当前位置。", "助手切换、任务管理、主导航"],
     source: ["经验卡", "作者行在前、原文与适用条件居中、来源和实践信息在后。", "知乎回答、圆桌主张、小提示"],
     conflict: ["分歧选择", "并列展示不同主张与适用版本，不替用户裁决谁对谁错。", "圆桌分歧、版本匹配、方案比较"],
     actions: ["执行操作栏", "主按钮只有一个，参数与权限边界在按钮之前被看见。", "执行单、能力启用、写入确认"]
   };
   let selectedStyle = "editorial";
-  let selectedComponent = "navigation";
+  let selectedComponent = "companion";
+  let selectedState = "idle";
   let previewStyle = "";
+  const companionStates = {
+    idle: { name: "安静待机", file: "idle.gif", title: "我在这儿，不打扰。", text: "静静待在你的桌面；需要时叫一声，我再回应。" },
+    hello: { name: "打招呼", file: "hello.gif", title: "嘿，今天想做什么？", text: "首次见面或主动唤起时使用，不反复弹出打断工作。" },
+    working: { name: "协助工作", file: "working.gif", title: "我在检查这一步。", text: "呈现真实的协助状态；有写入操作时，仍会先给你确认。" },
+    celebrate: { name: "完成反馈", file: "celebrate.gif", title: "这一步，完成啦！", text: "用于用户确认完成或轻量庆祝，不替代真实的执行结果。" },
+    doze: { name: "静置打盹", file: "doze.gif", title: "休息一下，也很好。", text: "长时间静置时使用；不持续催促，不制造陪伴压力。" },
+    wander: { name: "空闲晃悠", file: "wander.gif", title: "我就在桌面走走。", text: "低频率的空闲动作，让角色有生命感但不过度表演。" }
+  };
   let toastTimer;
   function toast(message) { const el = $("#toast"); el.textContent = message; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 3500); }
   function componentMarkup(style, component) {
     const shared = `<div class="mini-byline"><span class="mini-avatar">林</span><strong>硬表面小林</strong><span class="mini-tag">Blender 4.2+</span></div>`;
-    if (component === "navigation") return `<nav class="specimen-nav ${style.className}" aria-label="组件样式示意"><div class="mini-brand">看山·共进</div><div class="specimen-nav-row"><span class="active">今天</span><span>发现</span><span>话题</span><span>圆桌</span><span>收藏</span></div></nav>`;
+    if (component === "companion") {
+      const state = companionStates[selectedState];
+      return `<article class="companion-specimen ${style.className}"><img class="companion-pet" src="../assets/kanshan/gif/${state.file}" alt="看山${state.name}"><div><span class="mini-label">KANSHAN / ${state.name}</span><h3>${state.title}</h3><p>${state.text}</p><span class="mini-tag" style="margin-top:16px">真实素材 · ${state.file}</span></div></article>`;
+    }
+    if (component === "navigation") return `<nav class="specimen-nav ${style.className}" aria-label="组件样式示意"><div class="mini-brand">看山·共进</div><div class="specimen-nav-row"><span class="active">陪我</span><span>对话</span><span>任务</span><span>经验</span><span>收藏</span></div></nav>`;
     if (component === "source") return `<article class="specimen-source ${style.className}"><span class="mini-label">SOURCE / 原回答摘录</span><h3>先调大形，再加细分</h3>${shared}<p class="mini-quote" style="margin-top:16px">“我先把大形调准，再上修改器。这样做更适合我现在的硬表面流程。”</p><p style="margin-top:12px">2025-02 · 原回答可回溯 · 未取得答主本人对能力包的确认</p><div class="specimen-actions"><button class="mini-btn primary">带着这条去问</button><button class="mini-btn">收藏</button></div></article>`;
     if (component === "conflict") return `<article class="specimen-source ${style.className}"><span class="mini-label">DISAGREEMENT / 不裁决</span><h3>你的版本是 Blender 4.2</h3><div class="mini-conflict"><strong>分歧轴：修改器求值顺序</strong><div class="mini-fork"><div>01 先加再调<br><small>4.0—4.2 · 观察密度</small></div><div class="chosen">02 先调再加 ✓<br><small>4.2+ · 当前匹配</small></div></div></div><p style="margin-top:12px">选择只改变采用的经验，不扩大任何权限。</p></article>`;
     return `<article class="specimen-source ${style.className}"><span class="mini-label">ACTION / 确认后执行</span><h3>沿 X 轴等距复制</h3><p style="margin-top:16px">对象：Cube　·　新增：5 个副本<br>间距：2.0 m　·　原模型：保留</p><div class="mini-conflict" style="margin-top:16px"><strong>每次写入前确认 · 不自动保存文件</strong></div><div class="specimen-actions"><button class="mini-btn primary">确认执行这一次</button><button class="mini-btn">取消</button></div></article>`;
@@ -434,6 +562,11 @@ dialog::backdrop { background: #20231fcc; }
     $("#componentDirection").textContent = style.name;
     $("#componentFit").textContent = copy[2] + "；" + style.fit;
     $("#componentStyle").value = selectedStyle;
+    $("#stateTabs").hidden = selectedComponent !== "companion";
+    if (selectedComponent === "companion") {
+      $("#componentTitle").textContent = companionStates[selectedState].name + " / " + style.name.slice(3);
+      $("#componentDescription").textContent = companionStates[selectedState].text + style.description;
+    }
   }
   function choose(name) { toast("已记下你的偏好：「" + name + "」。回复这个编号或组合即可。"); }
   $$('[data-preview]').forEach(button => button.addEventListener("click", () => {
@@ -456,6 +589,11 @@ dialog::backdrop { background: #20231fcc; }
     renderComponent();
   }));
   $("#componentStyle").addEventListener("change", event => { selectedStyle = event.target.value; renderComponent(); });
+  $$('[data-state]').forEach(button => button.addEventListener("click", () => {
+    selectedState = button.dataset.state;
+    $$('[data-state]').forEach(tab => { tab.classList.toggle("on", tab === button); tab.setAttribute("aria-pressed", String(tab === button)); });
+    renderComponent();
+  }));
   renderComponent();
 })();
 </script>
