@@ -69,11 +69,12 @@
 
 ## T6 经验卡五要素
 
-- 范围：`src/experience/`
+- 范围：`src/experience/`、`tests/experience-card.test.ts`
 - 产出：五要素渲染与缺失标注；原文/概述/建议分区；概述无法回溯时降级
 - 验收：`pnpm test -- experience-card`（20 条固定样本）
 - 禁止：改写摘录后冒充原文；猜测缺失作者
 - Route：标准
+- 说明：纯 TS 展示模型（src/experience/），消费 Z3/Z4 的 ZhihuAnswerRef；20 条固定样本 = 3 条真实快照 + 17 个构造变体；时效提示按 FR-30（跨 ≥2 大版本/废弃接口/功能内置 → 具体年月与版本；信息不足 → 时间未知；用户可标记仍然有效）；UI 接线归 T12。
 
 ## T7 MCP 接入通道（第三方本地服务，Blender 为首个示例）
 
