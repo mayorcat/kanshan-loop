@@ -55,11 +55,12 @@
 
 ## Z6 接入建桌流水线
 
-- 范围：`src/core/build-table.ts`
-- 产出：建桌时按 Z2 结论选择模式；字段不足按 FR-48 明说
+- 范围：`src/core/build-table.ts`、`tests/build-table.test.ts`
+- 产出：建桌时按 Z2 结论选择模式；字段不足按 FR-48 明说；1—2 条只存提示，≥3 条才生成草稿圆桌
 - 验收：`pnpm test -- build-table`（不足 3 条来源时拒绝建桌）
-- 禁止：用模型生成内容补足席位
+- 禁止：用模型生成内容补足席位；未知作者合并占席；草稿确认前收藏或启用
 - Route：标准
+- 说明：纯 TS 流水线，注入 ZhihuSource/时钟/RoundtableStore；真实链接解析与持久化归 T12，反馈与草稿编辑归 T13。
 
 ---
 
