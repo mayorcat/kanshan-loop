@@ -1,13 +1,22 @@
+import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 
 import { FALLBACK_IMAGE, resolveCharacterPresentation, type CharacterState } from "./character";
 import { getShellState } from "./shellApi";
-import { DEFAULT_SHELL_SNAPSHOT, type ShellSnapshot } from "./shellState";
+import { DEFAULT_SHELL_SNAPSHOT, parseShellSnapshot, type ShellSnapshot } from "./shellState";
 
 const DEFAULT_STATE: CharacterState = "idle";
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 export function CompanionWindow() {
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const [failed, setFailed] = useState(false);
   const [shell, setShell] = useState<ShellSnapshot>(DEFAULT_SHELL_SNAPSHOT);
 
@@ -31,6 +40,31 @@ export function CompanionWindow() {
     });
     return () => {
       active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void listen<unknown>("shell.state.v1", (event) => {
+      const snapshot = parseShellSnapshot(event.payload);
+      if (active && snapshot) {
+        setShell(snapshot);
+      }
+    })
+      .then((stop) => {
+        if (active) {
+          unlisten = stop;
+        } else {
+          stop();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      if (unlisten) {
+        unlisten();
+      }
     };
   }, []);
 

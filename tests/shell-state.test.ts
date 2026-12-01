@@ -45,6 +45,14 @@ describe("parseShellSnapshot", () => {
         visible: true
       })
     ).toBeNull();
+    expect(
+      parseShellSnapshot({
+        sizeTier: "medium",
+        alwaysOnTop: true,
+        placementMode: "free",
+        visible: "yes"
+      })
+    ).toBeNull();
   });
 
   it("默认快照与 Rust 侧默认值一致", () => {

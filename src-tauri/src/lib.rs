@@ -1,4 +1,5 @@
 use std::sync::Mutex;
+use std::time::Duration;
 
 use tauri::{Manager, WindowEvent};
 
@@ -19,39 +20,59 @@ pub fn run() {
                 window::setup(&companion)?;
             }
             tray::create(app.handle())?;
-            Ok(())
-        })
-        .on_window_event(|window, event| match event {
-            WindowEvent::CloseRequested { api, .. } => {
-                api.prevent_close();
-                let _ = window.hide();
-                if let Some(state) = window
-                    .app_handle()
-                    .try_state::<Mutex<app_state::ShellState>>()
-                {
-                    if let Ok(mut guard) = state.lock() {
-                        guard.visible = false;
+
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let mut last_seen = window::move_sequence();
+                loop {
+                    std::thread::sleep(Duration::from_secs(1));
+                    let current = window::move_sequence();
+                    if current != last_seen {
+                        last_seen = current;
+                        continue;
+                    }
+                    if let Some(companion) = handle.get_webview_window(window::WINDOW_LABEL) {
+                        if companion.is_visible().unwrap_or(false) {
+                            let _ = window::enforce_placement(&companion);
+                        }
                     }
                 }
-                let _ = tray::refresh(window.app_handle());
+            });
+
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() != window::WINDOW_LABEL {
+                return;
             }
-            WindowEvent::ScaleFactorChanged { .. } => {
-                if let Some(companion) = window
-                    .app_handle()
-                    .get_webview_window(window.label())
-                {
-                    let _ = window::reapply_after_scale(&companion);
+
+            match event {
+                WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    if let Some(companion) = window
+                        .app_handle()
+                        .get_webview_window(window::WINDOW_LABEL)
+                    {
+                        let _ = window::hide(&companion);
+                    } else {
+                        let _ = window.hide();
+                    }
+                    let _ = tray::refresh(window.app_handle());
                 }
-            }
-            WindowEvent::Moved(_) => {
-                if let Some(companion) = window
-                    .app_handle()
-                    .get_webview_window(window.label())
-                {
-                    let _ = window::enforce_placement(&companion);
+                WindowEvent::ScaleFactorChanged { .. } => {
+                    if let Some(companion) = window
+                        .app_handle()
+                        .get_webview_window(window::WINDOW_LABEL)
+                    {
+                        let _ = window::reapply_after_scale(&companion);
+                    }
                 }
+                WindowEvent::Moved(_) => {
+                    // 拖动期间只记录活动；等停止移动后由 watchdog 统一夹紧，避免拖动抖动。
+                    window::note_move();
+                }
+                _ => {}
             }
-            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("failed to run Kanshan companion");

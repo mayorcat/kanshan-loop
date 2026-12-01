@@ -27,4 +27,17 @@ describe("resolveCharacterPresentation", () => {
   it("资源加载失败时有可回退的静态图标", () => {
     expect(FALLBACK_IMAGE.length).toBeGreaterThan(0);
   });
+
+  it("六个状态的动画与静态首帧一一对应且不重复", () => {
+    const animatedSources = new Set<string>();
+    const stillSources = new Set<string>();
+    for (const state of CHARACTER_STATES) {
+      const animated = resolveCharacterPresentation(state, false);
+      const still = resolveCharacterPresentation(state, true);
+      expect(animatedSources.has(animated.source)).toBe(false);
+      expect(stillSources.has(still.source)).toBe(false);
+      animatedSources.add(animated.source);
+      stillSources.add(still.source);
+    }
+  });
 });

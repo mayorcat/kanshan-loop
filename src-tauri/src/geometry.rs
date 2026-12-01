@@ -106,17 +106,19 @@ pub fn choose_monitor(window: Rect, monitors: &[MonitorInfo]) -> Option<usize> {
     best.or(Some(0))
 }
 
-/// 自由模式：至少保留 min_visible 物理像素可见；完全不可见时夹回最近的显示器。
-pub fn clamp_free(window: Rect, monitors: &[MonitorInfo], min_visible: i32) -> Rect {
+/// 自由模式：至少保留 min_visible_logical 逻辑像素可见；完全不可见时夹回最近的显示器。
+/// 每个显示器按自己的缩放换算阈值，避免混合 DPI 下阈值失真。
+pub fn clamp_free(window: Rect, monitors: &[MonitorInfo], min_visible_logical: f64) -> Rect {
     if monitors.is_empty() {
         return window;
     }
 
-    let need_width = min_visible.min(window.width as i32).max(1);
-    let need_height = min_visible.min(window.height as i32).max(1);
     let still_visible = monitors.iter().any(|monitor| {
+        let need = (min_visible_logical * monitor.scale_factor).round().max(1.0) as i64;
+        let need_width = need.min(window.width as i64);
+        let need_height = need.min(window.height as i64);
         let (width, height) = overlap(window, monitor.work);
-        width >= need_width as i64 && height >= need_height as i64
+        width >= need_width && height >= need_height
     });
     if still_visible {
         return window;
@@ -186,11 +188,6 @@ pub fn tier_physical_size(tier: SizeTier, scale_factor: f64) -> u32 {
     (tier.logical_size() * scale_factor).round().max(1.0) as u32
 }
 
-/// 最小可见逻辑像素按当前缩放换算为物理像素。
-pub fn min_visible_physical(min_visible_logical: f64, scale_factor: f64) -> i32 {
-    (min_visible_logical * scale_factor).round().max(1.0) as i32
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,14 +204,14 @@ mod tests {
     fn free_window_inside_work_area_is_unchanged() {
         let work = monitor(0, 0, 1920, 1040, true);
         let window = Rect::new(500, 300, 144, 144);
-        assert_eq!(clamp_free(window, &[work], 48), window);
+        assert_eq!(clamp_free(window, &[work], 48.0), window);
     }
 
     #[test]
     fn free_window_too_far_right_is_clamped_back() {
         let work = monitor(0, 0, 1920, 1040, true);
         let window = Rect::new(1900, 300, 144, 144);
-        let clamped = clamp_free(window, &[work], 48);
+        let clamped = clamp_free(window, &[work], 48.0);
         assert_eq!(clamped.x, 1920 - 144);
         assert_eq!(clamped.y, 300);
     }
@@ -223,7 +220,7 @@ mod tests {
     fn free_window_completely_off_screen_moves_to_nearest_monitor() {
         let work = monitor(0, 0, 1920, 1040, true);
         let window = Rect::new(4000, 3000, 144, 144);
-        let clamped = clamp_free(window, &[work], 48);
+        let clamped = clamp_free(window, &[work], 48.0);
         assert!(clamped.right() <= 1920);
         assert!(clamped.bottom() <= 1040);
     }
@@ -233,13 +230,13 @@ mod tests {
         let left = monitor(-1280, 0, 1280, 984, false);
         let main = monitor(0, 0, 1920, 1040, true);
         let window = Rect::new(-1000, 300, 144, 144);
-        assert_eq!(clamp_free(window, &[left, main], 48), window);
+        assert_eq!(clamp_free(window, &[left, main], 48.0), window);
     }
 
     #[test]
     fn empty_monitor_list_keeps_window() {
         let window = Rect::new(3000, 3000, 144, 144);
-        assert_eq!(clamp_free(window, &[], 48), window);
+        assert_eq!(clamp_free(window, &[], 48.0), window);
     }
 
     #[test]
@@ -289,6 +286,15 @@ mod tests {
         let position = initial_position((144, 144), work, PlacementMode::Free, 24);
         assert_eq!(position.x, 1920 - 144 - 24);
         assert_eq!(position.y, 1040 - 144 - 24);
+    }
+
+    #[test]
+    fn mixed_dpi_uses_each_monitor_scale_for_visibility() {
+        let mut work = monitor(0, 0, 1920, 1040, true);
+        work.scale_factor = 1.5;
+        let window = Rect::new(1900, 300, 144, 144);
+        let clamped = clamp_free(window, &[work], 48.0);
+        assert_eq!(clamped.x, 1920 - 144);
     }
 
     #[test]

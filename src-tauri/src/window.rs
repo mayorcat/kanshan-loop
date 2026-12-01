@@ -1,6 +1,7 @@
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
-use tauri::{LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 use crate::app_state::{PlacementMode, ShellState, SizeTier};
 use crate::geometry::{self, MonitorInfo, Rect};
@@ -9,6 +10,16 @@ pub const WINDOW_LABEL: &str = "companion";
 const MIN_VISIBLE_LOGICAL: f64 = 48.0;
 const INITIAL_INSET_LOGICAL: f64 = 24.0;
 const DEFAULT_LOGICAL_SIZE: f64 = 144.0;
+
+static MOVE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+pub fn note_move() {
+    MOVE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+}
+
+pub fn move_sequence() -> u64 {
+    MOVE_SEQUENCE.load(Ordering::Relaxed)
+}
 
 pub fn setup(window: &WebviewWindow) -> tauri::Result<()> {
     let scale = window.scale_factor()?;
@@ -28,7 +39,11 @@ pub fn setup(window: &WebviewWindow) -> tauri::Result<()> {
         window.set_position(PhysicalPosition::new(position.x, position.y))?;
     }
 
-    window.show()
+    // focus: false 在创建期生效，但随后的 show() 会激活窗口；
+    // 先用不可聚焦样式显示，再恢复可聚焦，避免启动抢焦点。
+    window.set_focusable(false)?;
+    window.show()?;
+    window.set_focusable(true)
 }
 
 pub fn ensure_visible(window: &WebviewWindow) -> tauri::Result<()> {
@@ -36,13 +51,8 @@ pub fn ensure_visible(window: &WebviewWindow) -> tauri::Result<()> {
     if monitors.is_empty() {
         return Ok(());
     }
-    let scale = window.scale_factor()?;
     let current = current_rect(window)?;
-    let clamped = geometry::clamp_free(
-        current,
-        &monitors,
-        geometry::min_visible_physical(MIN_VISIBLE_LOGICAL, scale),
-    );
+    let clamped = geometry::clamp_free(current, &monitors, MIN_VISIBLE_LOGICAL);
     move_to(window, clamped)
 }
 
@@ -116,11 +126,9 @@ pub fn set_size_tier(window: &WebviewWindow, tier: SizeTier) -> tauri::Result<()
                 let index = geometry::choose_monitor(anchored, &monitors).unwrap_or(0);
                 geometry::dock_to_work_area(anchored, monitors[index].work)
             }
-            PlacementMode::Free => geometry::clamp_free(
-                anchored,
-                &monitors,
-                geometry::min_visible_physical(MIN_VISIBLE_LOGICAL, scale),
-            ),
+            PlacementMode::Free => {
+                geometry::clamp_free(anchored, &monitors, MIN_VISIBLE_LOGICAL)
+            }
         }
     };
 
@@ -147,6 +155,8 @@ fn with_state(window: &WebviewWindow, update: impl FnOnce(&mut ShellState)) {
     {
         if let Ok(mut guard) = state.lock() {
             update(&mut guard);
+            let snapshot = *guard;
+            let _ = window.emit("shell.state.v1", snapshot);
         }
     }
 }
