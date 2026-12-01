@@ -1,30 +1,39 @@
 /**
- * Z3：ZhihuAnswerRef → 经验卡五要素映射（openspec/changes/002-zhihu-source/design.md）。
+ * Z3：ZhihuAnswerRef → 经验卡五要素映射（openspec/changes/002-zhihu-source/design.md 映射细则）。
  * 缺失以可辨识联合显式表达并携带标注词，不填空串或默认值；
  * 摘录仅剥除高亮标记（规范化，非改写），其余字符逐字保留。
  */
 
 export type SourceMode = "live" | "snapshot" | "user-url";
+export type ExcerptKind = "located" | "summary";
 
 export interface ZhihuAnswerRef {
   readonly answerId: string;
   readonly questionId: string;
   readonly url: string;
-  readonly author: { readonly name: string; readonly url: string | null } | null;
+  readonly author: { readonly name: string; readonly url: string | null; readonly badge?: string | null } | null;
   readonly answeredAt: string | null;
   readonly excerpt: string;
+  readonly excerptKind?: ExcerptKind;
   readonly fetchedAt: string;
   readonly mode: SourceMode;
 }
 
 export type MissingField = "author" | "answeredAt" | "conditions" | "url" | "excerpt";
 
+export interface KnownAuthor {
+  readonly kind: "known";
+  readonly name: string;
+  readonly url: string | null;
+  readonly badge: string | null;
+}
+
 export interface ExperienceCardDraft {
   readonly sourceId: string;
   readonly mode: SourceMode;
   readonly fetchedAt: string;
   readonly authorDisplay:
-    | { readonly kind: "known"; readonly name: string; readonly url: string | null }
+    | KnownAuthor
     | { readonly kind: "missing"; readonly label: "作者信息不可用" };
   readonly answeredAt:
     | { readonly kind: "known"; readonly value: string }
@@ -35,7 +44,11 @@ export interface ExperienceCardDraft {
   readonly excerpt:
     | { readonly kind: "verbatim"; readonly text: string }
     | { readonly kind: "missing"; readonly label: "概述" };
+  /** summary 来源的概述文本；located 或缺失时为 null。 */
+  readonly overviewText: string | null;
   readonly canonicalUrl: string | null;
+  /** canonicalUrl 为 null 时不可核验，展示层必须降级为概述。 */
+  readonly verifiable: boolean;
   readonly missingFields: readonly MissingField[];
 }
 
@@ -44,45 +57,85 @@ export interface MappingOptions {
   readonly conditions?: readonly string[];
 }
 
-/** 匿名占位署名是来源的约定语义，视为有效署名而非缺失（002/design.md 映射细则）。 */
-const ANONYMOUS_AUTHOR_NAME = "知乎用户";
-
-/** 剥除来源摘要中的高亮标记；仅删标签、其余逐字保留（规范化，不算改写）。 */
+/** 剥除高亮标记（大小写不敏感、允许属性）；仅删标签、其余逐字保留。 */
 export function normalizeExcerpt(raw: string): string {
-  return raw.replace(/<\/?em>/g, "");
+  return raw.replace(/<em(?:\s[^>]*)?\/?>|<\/em\s*>/gi, "");
 }
 
-/** 秒级时间戳 → ISO 年月（UTC）；缺失或非法返回 null（映射细则：时间）。 */
+/** 空白或非 https 链接归一为 null（design 映射细则：原文链接）。 */
+export function normalizeHttpsUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 秒级时间戳 → ISO 年月（UTC）；非整数、非正、或年份超出 1900—2100 返回 null。 */
 export function answeredAtFromEpoch(seconds: number | null | undefined): string | null {
-  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds <= 0) {
+  if (typeof seconds !== "number" || !Number.isInteger(seconds) || seconds <= 0) {
     return null;
   }
   const date = new Date(seconds * 1000);
   if (Number.isNaN(date.getTime())) {
     return null;
   }
+  const year = date.getUTCFullYear();
+  if (year < 1900 || year > 2100) {
+    return null;
+  }
   const month = `${date.getUTCMonth() + 1}`.padStart(2, "0");
-  return `${date.getUTCFullYear()}-${month}`;
+  return `${year}-${month}`;
+}
+
+const ANSWERED_AT_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** 只接受合法 YYYY-MM 且年份在 1900—2100；否则视为缺失。 */
+export function normalizeAnsweredAt(raw: string | null): string | null {
+  if (!raw) {
+    return null;
+  }
+  const value = raw.trim();
+  const match = ANSWERED_AT_PATTERN.exec(value);
+  if (!match) {
+    return null;
+  }
+  const year = Number(match[1]);
+  if (year < 1900 || year > 2100) {
+    return null;
+  }
+  return value;
 }
 
 export function toExperienceCard(ref: ZhihuAnswerRef, options: MappingOptions = {}): ExperienceCardDraft {
   const missingFields: MissingField[] = [];
 
-  const authorDisplay = ref.author
+  const author = ref.author;
+  const authorName = author?.name.trim() ?? "";
+  const authorValid = author !== null && authorName.length > 0;
+  const badgeText = author?.badge?.trim() ?? "";
+  const authorDisplay = authorValid && author
     ? ({
         kind: "known",
-        name: ref.author.name === "" ? ANONYMOUS_AUTHOR_NAME : ref.author.name,
-        url: ref.author.url
+        name: authorName,
+        url: normalizeHttpsUrl(author.url ?? ""),
+        badge: badgeText.length > 0 ? badgeText : null
       } as const)
     : ({ kind: "missing", label: "作者信息不可用" } as const);
-  if (!ref.author) {
+  if (!authorValid) {
     missingFields.push("author");
   }
 
-  const answeredAt = ref.answeredAt
-    ? ({ kind: "known", value: ref.answeredAt } as const)
+  const answeredAtValue = normalizeAnsweredAt(ref.answeredAt);
+  const answeredAt = answeredAtValue
+    ? ({ kind: "known", value: answeredAtValue } as const)
     : ({ kind: "missing", label: "时间未知" } as const);
-  if (!ref.answeredAt) {
+  if (answeredAtValue === null) {
     missingFields.push("answeredAt");
   }
 
@@ -97,17 +150,20 @@ export function toExperienceCard(ref: ZhihuAnswerRef, options: MappingOptions = 
     missingFields.push("conditions");
   }
 
-  const canonicalUrl = ref.url.length > 0 ? ref.url : null;
+  const canonicalUrl = normalizeHttpsUrl(ref.url);
   if (canonicalUrl === null) {
     missingFields.push("url");
   }
 
   const excerptText = normalizeExcerpt(ref.excerpt);
-  const excerpt =
-    excerptText.length > 0
-      ? ({ kind: "verbatim", text: excerptText } as const)
-      : ({ kind: "missing", label: "概述" } as const);
-  if (excerptText.length === 0) {
+  const excerptPresent = excerptText.trim().length > 0;
+  const summaryOnly = ref.excerptKind === "summary";
+  const overviewOnly = summaryOnly || !excerptPresent;
+  const excerpt = overviewOnly
+    ? ({ kind: "missing", label: "概述" } as const)
+    : ({ kind: "verbatim", text: excerptText } as const);
+  const overviewText = summaryOnly && excerptPresent ? excerptText : null;
+  if (overviewOnly) {
     missingFields.push("excerpt");
   }
 
@@ -119,7 +175,9 @@ export function toExperienceCard(ref: ZhihuAnswerRef, options: MappingOptions = 
     answeredAt,
     conditions,
     excerpt,
+    overviewText,
     canonicalUrl,
+    verifiable: canonicalUrl !== null,
     missingFields
   };
 }

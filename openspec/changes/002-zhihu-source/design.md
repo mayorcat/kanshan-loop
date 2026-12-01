@@ -17,9 +17,10 @@ export interface ZhihuAnswerRef {
   answerId: string;
   questionId: string;
   url: string;                     // 缺失时为空串
-  author: { name: string; url: string | null } | null;  // 来源不返回主页链接，url 可为 null
-  answeredAt: string | null;      // ISO 年月即可；缺失为 null
+  author: { name: string; url: string | null; badge?: string | null } | null;  // 来源不返回主页链接；badge 为站内公开标识
+  answeredAt: string | null;      // ISO 年月 YYYY-MM；缺失或非法为 null
   excerpt: string;                 // 原文片段，不得改写；缺失为空串
+  excerptKind?: "located" | "summary";  // 缺省 located；summary 表示来源只有概述
   fetchedAt: string;               // 获取时间
   mode: "live" | "snapshot" | "user-url";
 }
@@ -41,10 +42,12 @@ export interface ZhihuSource {
 
 ## 映射细则（Z3 拍板）
 
-- 匿名作者：来源把匿名展示为字符串「知乎用户」，视为有效署名展示，不视为缺作者。
-- 作者主页链接：来源不返回该字段，`author.url` 允许为 null，署名仍可展示。
-- 摘录规范化：仅剥除高亮标记（如 `<em>`），属规范化、不算改写；不截断、不摘要化，其余字符逐字保留。
-- 时间：来源返回秒级时间戳，按「最后编辑时间」理解，映射为 ISO 年月；缺失或非法 → 「时间未知」。
+- 匿名作者：来源把匿名展示为字符串「知乎用户」，视为有效署名原样展示；空名或纯空白名视为无效署名 → 「作者信息不可用」，不做默认填充。
+- 作者主页链接：来源不返回该字段，`author.url` 允许为 null；空白或非 https 链接归一为 null，署名仍可展示。`author.badge`（站内公开标识）存在时透传（FR-28），缺失为 null。
+- 摘录规范化：剥除高亮标记（`<em>` 大小写不敏感、允许属性）属规范化、不算改写；不截断、不摘要化，其余字符逐字保留；纯空白摘录视为缺失。
+- 摘录来源：`excerptKind: "summary"` 表示来源只有概述 → 输出概述态、保留概述文本；缺省 `located` 才可作为答主原文。
+- 时间：来源返回整数秒级时间戳，按「最后编辑时间」理解，映射为 `YYYY-MM`；缺失、非法、非整数或年份超出 1900—2100 → 「时间未知」。
+- 原文链接：https 规范化；空白或非法链接归一为 null，映射输出 `verifiable=false`，展示层必须按「不可核验」降级为概述，不得展示为可核验经验。
 - 适用条件：来源无该字段；映射函数接收调用方提供的条件数组（未来由抽取器或用户补充），缺省走「条件未说明」。
 - 互动数字（赞同、评论数）不进入经验卡。
 - 时效提示由展示层依据回答时间与版本上下文生成，不在映射函数内。
