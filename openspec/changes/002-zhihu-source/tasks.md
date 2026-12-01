@@ -51,6 +51,7 @@
 - 验收：`pnpm gate` 全绿；快照来源在界面标注为「快照」
 - 禁止：把快照说成实时；提交抓取到的用户隐私数据
 - Route：标准
+- **状态：已完成 2026-12-01**　3 条公开结果的核对快照（`tests/fixtures/zhihu/blender-copy.json`）＋来源契约测试（`tests/zhihu.contract.test.ts`）；`pnpm gate` 104 单测全绿；人工核对记录见 `docs/来源快照.md`（AI 初核，建议抽查 3 条链接）；快照条数满足建桌 ≥3 门槛。
 
 ## Z6 接入建桌流水线
 
