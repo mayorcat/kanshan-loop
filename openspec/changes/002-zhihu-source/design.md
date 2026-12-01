@@ -16,10 +16,10 @@
 export interface ZhihuAnswerRef {
   answerId: string;
   questionId: string;
-  url: string;
-  author: { name: string; url: string } | null;
-  answeredAt: string | null;      // ISO 年月即可
-  excerpt: string;                 // 原文片段，不得改写
+  url: string;                     // 缺失时为空串
+  author: { name: string; url: string | null } | null;  // 来源不返回主页链接，url 可为 null
+  answeredAt: string | null;      // ISO 年月即可；缺失为 null
+  excerpt: string;                 // 原文片段，不得改写；缺失为空串
   fetchedAt: string;               // 获取时间
   mode: "live" | "snapshot" | "user-url";
 }
@@ -37,7 +37,17 @@ export interface ZhihuSource {
 | 回答时间 | `answeredAt` | 标「时间未知」 |
 | 适用条件 | 从正文抽取，抽不到则空 | 标「条件未说明」 |
 | 原文链接 | `url` | 不可核验，降级为概述 |
-| 定位摘录 | `excerpt` | 不得改写后冒充原文 |
+| 定位摘录 | `excerpt` | 不得改写后冒充原文；缺失只展示概述并标注「概述」 |
+
+## 映射细则（Z3 拍板）
+
+- 匿名作者：来源把匿名展示为字符串「知乎用户」，视为有效署名展示，不视为缺作者。
+- 作者主页链接：来源不返回该字段，`author.url` 允许为 null，署名仍可展示。
+- 摘录规范化：仅剥除高亮标记（如 `<em>`），属规范化、不算改写；不截断、不摘要化，其余字符逐字保留。
+- 时间：来源返回秒级时间戳，按「最后编辑时间」理解，映射为 ISO 年月；缺失或非法 → 「时间未知」。
+- 适用条件：来源无该字段；映射函数接收调用方提供的条件数组（未来由抽取器或用户补充），缺省走「条件未说明」。
+- 互动数字（赞同、评论数）不进入经验卡。
+- 时效提示由展示层依据回答时间与版本上下文生成，不在映射函数内。
 
 ## 凭证与配额
 

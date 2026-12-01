@@ -27,8 +27,8 @@
 
 ## Z3 映射与降级规则
 
-- 范围：`src/adapters/zhihu/mapping.ts`
-- 产出：`ZhihuAnswerRef` → 经验卡五要素的纯函数，含四种缺失分支
+- 范围：`src/adapters/zhihu/mapping.ts`、`tests/zhihu-mapping.test.ts`
+- 产出：`ZhihuAnswerRef` → 经验卡五要素的纯函数，含四种缺失分支：缺作者、缺时间、缺条件、缺链接（另含摘录缺失→概述态）
 - 验收：`pnpm test -- zhihu-mapping`（每个缺失分支一个用例）
 - 禁止：缺失时填空串或默认值；改写摘录
 - Route：标准
