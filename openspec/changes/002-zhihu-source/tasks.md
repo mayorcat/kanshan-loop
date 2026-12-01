@@ -21,8 +21,9 @@
 - 验收：报告写明完整率与缺失项，结论可复现
 - 禁止：把 Secret 或完整 cookie 写进报告；不得伪造样本
 - Route：轻量
-- 依赖：需要用户提供 Access Secret（当前阻塞）
+- 依赖：Access Secret 已配置（2026-12-01，系统安全存储）
 - **进展 2026-12-01**：官方 API 文档已确认返回 `AuthorName`、`EditTime`、`ContentText`、`Url`、`CommentInfoList`；探针脚本 `scripts/zhihu_probe.py` 就绪，未授权时正确返回 `AUTH_REQUIRED`
+- **状态：已完成 2026-12-01**　两组查询各 10 条全字段命中，最低完整率 100%（`docs/来源验证.md`）→ 主路径 live；首次运行曾触发限流，Z4 必须实现限流降级 snapshot。约消耗 3 次知乎搜索额度（日配额 10）。
 
 ## Z3 映射与降级规则
 
