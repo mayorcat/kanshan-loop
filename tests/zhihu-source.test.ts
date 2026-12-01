@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { createMemoryCache } from "../src/adapters/zhihu/cache";
+import { createZhihuSource, ZhihuSourceError, type ZhihuSearchRunner } from "../src/adapters/zhihu";
+import type { ZhihuAnswerRef } from "../src/adapters/zhihu/mapping";
 import { parseAnswerId, parseQuestionId, toZhihuAnswerRef, type RawZhihuItem } from "../src/adapters/zhihu/raw";
 
 function omit<T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Omit<T, K> {
@@ -100,5 +103,154 @@ describe("原始字段映射", () => {
     expect(parseQuestionId("https://www.zhihu.com/question/123/answer/456")).toBe("123");
     expect(parseAnswerId("https://www.zhihu.com/question/123/answer/456")).toBe("456");
     expect(parseQuestionId("https://example.com/x")).toBeNull();
+  });
+});
+
+function makeRef(overrides: Partial<ZhihuAnswerRef> = {}): ZhihuAnswerRef {
+  return {
+    answerId: "456",
+    questionId: "123",
+    url: "https://www.zhihu.com/question/123/answer/456",
+    author: { name: "某答主", url: null, badge: null },
+    answeredAt: "2025-04",
+    excerpt: "快照片段。",
+    fetchedAt: "2026-11-30T00:00:00Z",
+    mode: "live",
+    ...overrides
+  };
+}
+
+function makeClock(startIso: string) {
+  let current = Date.parse(startIso);
+  return {
+    clock: { now: () => new Date(current).toISOString() },
+    advance: (ms: number) => {
+      current += ms;
+    }
+  };
+}
+
+function makeRunner(items: readonly RawZhihuItem[] = [makeRaw()]) {
+  const calls: Array<{ query: string; limit: number }> = [];
+  const runner: ZhihuSearchRunner = {
+    searchZhihu: async (input) => {
+      calls.push(input);
+      return items;
+    }
+  };
+  return { runner, calls };
+}
+
+describe("三模式适配器", () => {
+  it("live 模式映射原始条目并记录获取时间", async () => {
+    const { clock } = makeClock("2026-12-01T08:00:00Z");
+    const { runner, calls } = makeRunner();
+    const source = createZhihuSource({ mode: "live", runner, clock });
+    const refs = await source.searchAnswers({ query: " Blender 沿轴复制 ", limit: 5 });
+    expect(refs).toHaveLength(1);
+    expect(refs[0]?.mode).toBe("live");
+    expect(refs[0]?.fetchedAt).toBe("2026-12-01T08:00:00.000Z");
+    expect(refs[0]?.answerId).toBe("456");
+    expect(calls).toEqual([{ query: "Blender 沿轴复制", limit: 5 }]);
+  });
+
+  it("当日同 query+limit 命中缓存不重复请求；换 limit 或换日会重新请求", async () => {
+    const { clock, advance } = makeClock("2026-12-01T08:00:00Z");
+    const { runner, calls } = makeRunner();
+    const cache = createMemoryCache();
+    const source = createZhihuSource({ mode: "live", runner, cache, clock });
+    await source.searchAnswers({ query: "Blender", limit: 5 });
+    await source.searchAnswers({ query: "Blender", limit: 5 });
+    expect(calls).toHaveLength(1);
+    await source.searchAnswers({ query: "Blender", limit: 10 });
+    expect(calls).toHaveLength(2);
+    advance(24 * 60 * 60 * 1000);
+    await source.searchAnswers({ query: "Blender", limit: 5 });
+    expect(calls).toHaveLength(3);
+  });
+
+  it("限流与未授权降级快照，不重试、不静默", async () => {
+    for (const code of ["RATE_LIMITED", "AUTH_REQUIRED"] as const) {
+      const { clock } = makeClock("2026-12-01T08:00:00Z");
+      const runner: ZhihuSearchRunner = {
+        searchZhihu: async () => {
+          throw new ZhihuSourceError(code, "实时检索不可用");
+        }
+      };
+      const source = createZhihuSource({
+        mode: "live",
+        runner,
+        snapshot: [makeRef()],
+        clock
+      });
+      const refs = await source.searchAnswers({ query: "Blender", limit: 5 });
+      expect(refs[0]?.mode).toBe("snapshot");
+      expect(refs[0]?.fetchedAt).toBe("2026-11-30T00:00:00Z");
+    }
+  });
+
+  it("没有快照时限流错误原样抛出", async () => {
+    const runner: ZhihuSearchRunner = {
+      searchZhihu: async () => {
+        throw new ZhihuSourceError("RATE_LIMITED", "请求过于频繁");
+      }
+    };
+    const source = createZhihuSource({ mode: "live", runner });
+    await expect(source.searchAnswers({ query: "Blender", limit: 5 })).rejects.toMatchObject({
+      code: "RATE_LIMITED"
+    });
+  });
+
+  it("上游错误归一为稳定错误码且不泄露细节", async () => {
+    const runner: ZhihuSearchRunner = {
+      searchZhihu: async () => {
+        throw new Error("secret-xyz boom");
+      }
+    };
+    const source = createZhihuSource({ mode: "live", runner });
+    try {
+      await source.searchAnswers({ query: "Blender", limit: 5 });
+      expect.unreachable("应当抛出错误");
+    } catch (error) {
+      expect(error).toBeInstanceOf(ZhihuSourceError);
+      expect((error as ZhihuSourceError).code).toBe("UPSTREAM");
+      expect((error as Error).message).not.toContain("secret-xyz");
+    }
+  });
+
+  it("snapshot 模式只读快照并如实标注来源", async () => {
+    const source = createZhihuSource({ mode: "snapshot", snapshot: [makeRef()] });
+    const refs = await source.searchAnswers({ query: "Blender", limit: 5 });
+    expect(refs[0]?.mode).toBe("snapshot");
+  });
+
+  it("user-url 模式只接受知乎链接并经 resolver 解析", async () => {
+    const resolveUserUrl = async () => makeRef();
+    const source = createZhihuSource({ mode: "user-url", resolveUserUrl });
+    const refs = await source.searchAnswers({
+      query: "https://www.zhihu.com/question/123/answer/456",
+      limit: 1
+    });
+    expect(refs[0]?.mode).toBe("user-url");
+    await expect(source.searchAnswers({ query: "https://example.com/x", limit: 1 })).rejects.toMatchObject({
+      code: "INVALID_USER_URL"
+    });
+  });
+
+  it("resolver 解析失败报 INVALID_USER_URL", async () => {
+    const source = createZhihuSource({ mode: "user-url", resolveUserUrl: async () => null });
+    await expect(
+      source.searchAnswers({ query: "https://www.zhihu.com/question/123/answer/456", limit: 1 })
+    ).rejects.toMatchObject({ code: "INVALID_USER_URL" });
+  });
+
+  it("空检索词与未启用实时检索给出稳定错误", async () => {
+    const liveNoRunner = createZhihuSource({ mode: "live" });
+    await expect(liveNoRunner.searchAnswers({ query: "   ", limit: 5 })).rejects.toMatchObject({
+      code: "UPSTREAM"
+    });
+    await expect(liveNoRunner.searchAnswers({ query: "Blender", limit: 5 })).rejects.toMatchObject({
+      code: "UPSTREAM"
+    });
   });
 });
