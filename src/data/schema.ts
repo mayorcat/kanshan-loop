@@ -228,17 +228,34 @@ function parseCard(value: unknown, path: string): ExperienceCard {
   };
 }
 
-function parseSeat(value: unknown, path: string): Seat {
+function parseSeat(value: unknown, path: string, warnings: SchemaIssue[]): Seat {
   if (!isRecord(value)) fail("INVALID_OBJECT", path, "席位必须是对象");
+  for (const key of ["tools", "permissions", "capabilities"]) {
+    if (key in value) {
+      fail("SEAT_CAPABILITY_FORBIDDEN", `${path}.${key}`, "席位不得声明工具或权限");
+    }
+  }
+  const allowedKeys = new Set(["seat_id", "scope", "author", "applies_to", "curator_note", "seat_revision", "cards"]);
+  for (const key of Object.keys(value)) {
+    if (!allowedKeys.has(key)) {
+      fail("UNKNOWN_FIELD", `${path}.${key}`, `席位包含未知字段 ${key}`);
+    }
+  }
   const appliesTo = value.applies_to;
   if (!isRecord(appliesTo)) fail("INVALID_OBJECT", `${path}.applies_to`, "适用条件必须是对象");
+  const rawVersions = optionalString(appliesTo, "versions", `${path}.applies_to`);
+  let versions = rawVersions?.trim() || null;
+  if (versions === "通用" || versions === "全部") {
+    warnings.push({ code: "CONDITION_UNSPECIFIED", path: `${path}.applies_to.versions`, message: "通用版本表述按条件未说明处理" });
+    versions = null;
+  }
   return {
     seat_id: requiredString(value, "seat_id", path),
     scope: requiredString(value, "scope", path),
     author: value.author === null || value.author === undefined ? null : parsePerson(value.author, `${path}.author`),
     applies_to: {
       software: requiredString(appliesTo, "software", `${path}.applies_to`),
-      versions: optionalString(appliesTo, "versions", `${path}.applies_to`),
+      versions,
       platform: optionalString(appliesTo, "platform", `${path}.applies_to`)
     },
     curator_note: optionalString(value, "curator_note", path),
@@ -258,6 +275,12 @@ function parseConsensus(value: unknown, path: string): ConsensusEntry {
 
 function parseDisagreement(value: unknown, path: string): Disagreement {
   if (!isRecord(value)) fail("INVALID_OBJECT", path, "分歧必须是对象");
+  const allowedKeys = new Set(["question", "status", "positions"]);
+  for (const key of Object.keys(value)) {
+    if (!allowedKeys.has(key)) {
+      fail("UNKNOWN_FIELD", `${path}.${key}`, `分歧包含未知字段 ${key}`);
+    }
+  }
   const status = requiredString(value, "status", path);
   if (status !== "未定论") fail("INVALID_DISAGREEMENT", `${path}.status`, "分歧状态只能是未定论");
   return {
@@ -274,7 +297,53 @@ function parseDisagreement(value: unknown, path: string): Disagreement {
   };
 }
 
+function validateStructure(table: Roundtable, warnings: SchemaIssue[]): void {
+  if (table.seats.length < 1 || table.seats.length > 8) {
+    fail("INVALID_SEAT_COUNT", "$.seats", "圆桌必须有 1—8 个席位");
+  }
+  const seatIds = new Set<string>();
+  const scopes = new Set<string>();
+  for (const [index, seat] of table.seats.entries()) {
+    if (seatIds.has(seat.seat_id) || scopes.has(seat.scope)) {
+      fail("DUPLICATE_SEAT", `$.seats[${index}]`, "席位 ID 与范围必须唯一");
+    }
+    seatIds.add(seat.seat_id);
+    scopes.add(seat.scope);
+    if (seat.cards.length === 0) {
+      fail("INVALID_SEAT_SOURCES", `$.seats[${index}].cards`, "每个席位至少一条可核验来源");
+    }
+  }
+
+  table.consensus = table.consensus.filter((entry) => {
+    const supporters = new Set(entry.supported_by);
+    const valid =
+      supporters.size >= 2 &&
+      [...supporters].every((seatId) => seatIds.has(seatId)) &&
+      entry.source_count >= supporters.size;
+    if (!valid) {
+      warnings.push({
+        code: "INVALID_CONSENSUS",
+        path: "$.consensus",
+        message: "共识至少需要两个现有席位支持，且来源数不得少于支持席位数"
+      });
+    }
+    return valid;
+  });
+
+  for (const [index, disagreement] of table.disagreements.entries()) {
+    if (disagreement.positions.length < 2) {
+      fail("INVALID_DISAGREEMENT", `$.disagreements[${index}].positions`, "分歧至少需要两个立场");
+    }
+    for (const position of disagreement.positions) {
+      if (!seatIds.has(position.seat_id)) {
+        fail("INVALID_DISAGREEMENT", `$.disagreements[${index}].positions`, "分歧立场引用了不存在的席位");
+      }
+    }
+  }
+}
+
 export function parseRoundtable(input: unknown): ParseResult {
+  const warnings: SchemaIssue[] = [];
   try {
     if (!isRecord(input)) fail("INVALID_OBJECT", "$", "清单必须是对象");
     if (input.kind !== "roundtable") fail("INVALID_KIND", "$.kind", "kind 必须是 roundtable");
@@ -307,7 +376,7 @@ export function parseRoundtable(input: unknown): ParseResult {
         review_at: optionalString(period, "review_at", "$.period")
       },
       draft: optionalBoolean(input, "draft", "$", false),
-      seats: objectArray(input.seats, "$.seats").map((item, index) => parseSeat(item, `$.seats[${index}]`)),
+      seats: objectArray(input.seats, "$.seats").map((item, index) => parseSeat(item, `$.seats[${index}]`, warnings)),
       consensus: input.consensus === undefined
         ? []
         : objectArray(input.consensus, "$.consensus").map((item, index) => parseConsensus(item, `$.consensus[${index}]`)),
@@ -331,7 +400,8 @@ export function parseRoundtable(input: unknown): ParseResult {
             change: requiredString(entry, "change", `$.changelog[${index}]`)
           }))
     };
-    return { ok: true, value: table, warnings: [] };
+    validateStructure(table, warnings);
+    return { ok: true, value: table, warnings };
   } catch (error) {
     if (error instanceof SchemaFailure) {
       return { ok: false, issues: [error.issue] };

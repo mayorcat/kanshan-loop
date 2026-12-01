@@ -32,3 +32,108 @@ describe("圆桌清单解析", () => {
     expect(countVerifiableSources(result.value)).toBe(1);
   });
 });
+
+function manifestWithSeatExtras(extra: Record<string, unknown>) {
+  return { ...validManifest, seats: [{ ...validManifest.seats[0], ...extra }] };
+}
+
+function secondSeat(overrides: Record<string, unknown> = {}) {
+  return {
+    ...validManifest.seats[0],
+    seat_id: "seat-other",
+    scope: "连续复制",
+    ...overrides
+  };
+}
+
+describe("圆桌严格校验", () => {
+  it("席位声明工具或权限时整包拒绝", () => {
+    for (const key of ["tools", "permissions", "capabilities"]) {
+      const result = parseRoundtable(manifestWithSeatExtras({ [key]: ["blender.write"] }));
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.issues[0]?.code).toBe("SEAT_CAPABILITY_FORBIDDEN");
+    }
+  });
+
+  it("席位 ID 与范围不得重复", () => {
+    const duplicateId = parseRoundtable({
+      ...validManifest,
+      seats: [validManifest.seats[0], secondSeat({ seat_id: "seat-axis" })]
+    });
+    expect(duplicateId.ok).toBe(false);
+    if (!duplicateId.ok) expect(duplicateId.issues[0]?.code).toBe("DUPLICATE_SEAT");
+
+    const duplicateScope = parseRoundtable({
+      ...validManifest,
+      seats: [validManifest.seats[0], secondSeat({ scope: "轴向复制" })]
+    });
+    expect(duplicateScope.ok).toBe(false);
+    if (!duplicateScope.ok) expect(duplicateScope.issues[0]?.code).toBe("DUPLICATE_SEAT");
+  });
+
+  it("席位数量必须在 1—8 之间且每席至少一条来源", () => {
+    expect(parseRoundtable({ ...validManifest, seats: [] }).ok).toBe(false);
+    expect(
+      parseRoundtable({
+        ...validManifest,
+        seats: Array.from({ length: 9 }, (_, index) => ({
+          ...validManifest.seats[0],
+          seat_id: `seat-${index}`,
+          scope: `范围 ${index}`
+        }))
+      }).ok
+    ).toBe(false);
+    expect(parseRoundtable(manifestWithSeatExtras({ cards: [] })).ok).toBe(false);
+  });
+
+  it("单席共识被丢弃并产生警告，通用版本条件降级", () => {
+    const input = {
+      ...validManifest,
+      seats: [{ ...validManifest.seats[0], applies_to: { software: "Blender", versions: "通用", platform: null } }],
+      consensus: [{ statement: "先备份", supported_by: ["seat-axis"], source_count: 1 }]
+    };
+    const result = parseRoundtable(input);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.consensus).toEqual([]);
+      expect(result.value.seats[0]?.applies_to.versions).toBeNull();
+      expect(result.warnings.map((issue) => issue.code)).toContain("INVALID_CONSENSUS");
+      expect(result.warnings.map((issue) => issue.code)).toContain("CONDITION_UNSPECIFIED");
+    }
+  });
+
+  it("分歧不接受裁决字段", () => {
+    const result = parseRoundtable({
+      ...validManifest,
+      disagreements: [{ question: "先复制还是先移动", status: "未定论", winner: "seat-axis", positions: [] }]
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.issues[0]?.code).toBe("UNKNOWN_FIELD");
+  });
+
+  it("分歧至少需要两个立场且席位必须存在", () => {
+    const missingSeat = parseRoundtable({
+      ...validManifest,
+      disagreements: [{
+        question: "先复制还是先移动",
+        status: "未定论",
+        positions: [
+          { seat_id: "seat-axis", stance: "先复制", condition: "4.0" },
+          { seat_id: "ghost", stance: "先移动", condition: "4.2" }
+        ]
+      }]
+    });
+    expect(missingSeat.ok).toBe(false);
+    if (!missingSeat.ok) expect(missingSeat.issues[0]?.code).toBe("INVALID_DISAGREEMENT");
+
+    const singlePosition = parseRoundtable({
+      ...validManifest,
+      disagreements: [{
+        question: "先复制还是先移动",
+        status: "未定论",
+        positions: [{ seat_id: "seat-axis", stance: "先复制", condition: "4.0" }]
+      }]
+    });
+    expect(singlePosition.ok).toBe(false);
+  });
+});
