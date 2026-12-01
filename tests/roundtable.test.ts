@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { countVerifiableSources, parseRoundtable } from "../src/data/schema";
+import { countVerifiableSources, parseRoundtable, type Seat } from "../src/data/schema";
+import { createRoundtableStore } from "../src/roundtable/store";
 
 const validManifest = {
   schema_version: "1.1", kind: "roundtable", id: "table.copy", title: "沿轴复制",
@@ -14,7 +15,7 @@ const validManifest = {
     curator_note: null, seat_revision: 1,
     cards: [{
       card_id: "card-axis", claim: "先复制再锁定轴向", conditions: ["Blender 4.x"],
-      source: { answer_ref: "https://www.zhihu.com/question/123/answer/456", excerpt: "Shift+D+X", answered_at: "2025-04", fetched_at: "2026-12-01T00:00:00Z", mode: "snapshot" },
+      source: { answer_ref: "https://www.zhihu.com/question/123/answer/456", excerpt: "Shift+D+X", answered_at: "2025-04", fetched_at: "2026-12-01T00:00:00Z", mode: "snapshot" as const },
       note: "我的笔记：先备份", practice: []
     }]
   }],
@@ -135,5 +136,53 @@ describe("圆桌严格校验", () => {
       }]
     });
     expect(singlePosition.ok).toBe(false);
+  });
+});
+
+describe("圆桌内存仓库", () => {
+  it("收藏不授权，启用只授予已声明能力的子集", () => {
+    const store = createRoundtableStore();
+    const table = { ...validManifest, capabilities: { tools: ["scene.read", "scene.write"], permissions: ["network.search"], notes: "写操作需确认" } };
+    expect(store.upsert(table).ok).toBe(true);
+    expect(store.favorite("table.copy")).toBe(true);
+    expect(store.grantedCapabilities("table.copy")).toEqual([]);
+    expect(store.isFavorite("table.copy")).toBe(true);
+    expect(store.enable("table.copy", ["scene.read"]).ok).toBe(true);
+    expect(store.grantedCapabilities("table.copy")).toEqual(["scene.read"]);
+    expect(store.enable("table.copy", ["scene.delete"]).ok).toBe(false);
+    expect(store.grantedCapabilities("table.copy")).toEqual(["scene.read"]);
+  });
+
+  it("草稿确认前不能收藏或启用，确认后可收藏", () => {
+    const store = createRoundtableStore();
+    store.upsert({ ...validManifest, draft: true });
+    expect(store.favorite("table.copy")).toBe(false);
+    expect(store.enable("table.copy", []).ok).toBe(false);
+    expect(store.confirm("table.copy")).toBe(true);
+    expect(store.favorite("table.copy")).toBe(true);
+  });
+
+  it("少于三条可核验来源只是提示，个人笔记不补数", () => {
+    const store = createRoundtableStore();
+    store.upsert(validManifest);
+    expect(store.contentKind("table.copy")).toBe("prompt");
+  });
+
+  it("席位可独立更新且不改写桌主能力", () => {
+    const store = createRoundtableStore();
+    store.upsert(validManifest);
+    const seat: Seat = {
+      seat_id: "seat-axis",
+      scope: "轴向复制",
+      author: validManifest.seats[0]!.author,
+      applies_to: validManifest.seats[0]!.applies_to,
+      curator_note: null,
+      seat_revision: 2,
+      cards: validManifest.seats[0]!.cards
+    };
+    const result = store.updateSeat("table.copy", seat);
+    expect(result.ok).toBe(true);
+    expect(store.get("table.copy")?.seats[0]?.seat_revision).toBe(2);
+    expect(store.get("table.copy")?.capabilities.notes).toBe("仅步骤");
   });
 });
