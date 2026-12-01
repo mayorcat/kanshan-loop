@@ -3,6 +3,8 @@ use std::time::Duration;
 
 use tauri::{Manager, WindowEvent};
 
+pub mod connector;
+
 mod app_state;
 mod commands;
 mod geometry;
