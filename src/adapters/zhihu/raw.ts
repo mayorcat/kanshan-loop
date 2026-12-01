@@ -19,6 +19,7 @@ export interface RawZhihuItem {
   readonly Url?: string;
   readonly AuthorName?: string;
   readonly AuthorBadgeText?: string;
+  readonly CreateTime?: number;
   readonly EditTime?: number;
   readonly VoteUpCount?: number;
   readonly CommentInfoList?: readonly unknown[];
@@ -58,7 +59,10 @@ export function toZhihuAnswerRef(raw: RawZhihuItem, context: RefContext): ZhihuA
     authorName.length > 0
       ? { name: authorName, url: null, badge: badgeText.length > 0 ? badgeText : null }
       : null;
-  const answeredAt = typeof raw.EditTime === "number" ? answeredAtFromEpoch(raw.EditTime) : null;
+  // 回答时间优先发布时间 CreateTime，缺失回退最后编辑 EditTime（002/design.md 映射细则）。
+  const createTime = typeof raw.CreateTime === "number" && raw.CreateTime > 0 ? raw.CreateTime : null;
+  const editTime = typeof raw.EditTime === "number" && raw.EditTime > 0 ? raw.EditTime : null;
+  const answeredAt = answeredAtFromEpoch(createTime ?? editTime);
   const excerpt = typeof raw.ContentText === "string" ? normalizeExcerpt(raw.ContentText) : "";
 
   return {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createMemoryCache } from "../src/adapters/zhihu/cache";
 import { createZhihuSource, ZhihuSourceError, type ZhihuSearchRunner } from "../src/adapters/zhihu";
-import type { ZhihuAnswerRef } from "../src/adapters/zhihu/mapping";
+import { answeredAtFromEpoch, type ZhihuAnswerRef } from "../src/adapters/zhihu/mapping";
 import { parseAnswerId, parseQuestionId, toZhihuAnswerRef, type RawZhihuItem } from "../src/adapters/zhihu/raw";
 
 function omit<T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Omit<T, K> {
@@ -97,6 +97,29 @@ describe("原始字段映射", () => {
       mode: "live"
     });
     expect(ref?.url).toBe("");
+  });
+
+  it("链接剥除 utm 追踪参数", () => {
+    const ref = toZhihuAnswerRef(
+      makeRaw({
+        Url: "https://zhuanlan.zhihu.com/p/2020558982914348921?utm_medium=openapi_platform&utm_source=b38f6831b176"
+      }),
+      { fetchedAt: "2026-12-01T00:00:00Z", mode: "live" }
+    );
+    expect(ref?.url).toBe("https://zhuanlan.zhihu.com/p/2020558982914348921");
+  });
+
+  it("回答时间优先发布时间 CreateTime，缺失回退 EditTime", () => {
+    const withCreate = toZhihuAnswerRef(makeRaw({ CreateTime: 1774518966, EditTime: 1745486539 }), {
+      fetchedAt: "2026-12-01T00:00:00Z",
+      mode: "live"
+    });
+    expect(withCreate?.answeredAt).toBe(answeredAtFromEpoch(1774518966));
+    const editOnly = toZhihuAnswerRef(makeRaw(), {
+      fetchedAt: "2026-12-01T00:00:00Z",
+      mode: "live"
+    });
+    expect(editOnly?.answeredAt).toBe("2025-04");
   });
 
   it("链接解析辅助函数", () => {

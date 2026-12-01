@@ -178,10 +178,18 @@ describe("摘录规范化与时间换算", () => {
     expect(normalizeAnsweredAt(null)).toBeNull();
   });
 
-  it("URL 只接受 https 并归一化", () => {
-    expect(normalizeHttpsUrl(" https://www.zhihu.com/question/q-1/answer/ans-1 ")).toBe(
-      "https://www.zhihu.com/question/q-1/answer/ans-1"
+  it("URL 只接受 https 并归一化，剥除 utm 追踪参数", () => {
+    expect(normalizeHttpsUrl(" https://www.zhihu.com/question/123/answer/456 ")).toBe(
+      "https://www.zhihu.com/question/123/answer/456"
     );
+    expect(
+      normalizeHttpsUrl(
+        "https://zhuanlan.zhihu.com/p/2020558982914348921?utm_medium=openapi_platform&utm_source=b38f6831b176&keep=1"
+      )
+    ).toBe("https://zhuanlan.zhihu.com/p/2020558982914348921?keep=1");
+    expect(
+      normalizeHttpsUrl("https://zhuanlan.zhihu.com/p/2020558982914348921?utm_medium=openapi_platform")
+    ).toBe("https://zhuanlan.zhihu.com/p/2020558982914348921");
     expect(normalizeHttpsUrl("http://example.com")).toBeNull();
     expect(normalizeHttpsUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeHttpsUrl("   ")).toBeNull();

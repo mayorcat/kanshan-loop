@@ -37,7 +37,7 @@ export interface ZhihuSource {
 - live 调用：先查当日缓存（key=`mode+query+limit+日期`），命中直接返回；未命中调 runner，成功后记录 `fetchedAt` 并写缓存。每次调用只请求一次，不自动重试。
 - 限流/未授权：runner 抛对应错误码时，适配器降级 snapshot 并返回快照来源（`mode=snapshot`，界面标注快照日期）；无快照时抛明确错误，不得静默继续。
 - user-url 模式：`query` 必须是知乎内容链接，经注入的 resolver 解析单条；非知乎链接或解析失败 → `INVALID_USER_URL`。
-- 原始字段映射（`raw.ts`）：`ContentID` 或链接中的 answer 段作 `answerId`，链接中的 question 段作 `questionId`；`EditTime` 秒级时间戳按 Z3 映射细则转年月；`ContentText` 剥除高亮标记后作为 located 摘录；`AuthorBadgeText` 透传 badge；匿名「知乎用户」照用；`VoteUpCount` 不进入经验卡；无有效标识的条目丢弃。
+- 原始字段映射（`raw.ts`）：`ContentID` 或链接中的 answer 段作 `answerId`，链接中的 question 段作 `questionId`；回答时间优先取 `CreateTime`（发布时间），缺失回退 `EditTime`（最后编辑），按 Z3 映射细则转年月；`ContentText` 剥除高亮标记后作为 located 摘录；`AuthorBadgeText` 透传 badge；匿名「知乎用户」照用；`VoteUpCount` 不进入经验卡；无有效标识的条目丢弃。
 
 ## 字段映射与降级
 
@@ -55,8 +55,8 @@ export interface ZhihuSource {
 - 作者主页链接：来源不返回该字段，`author.url` 允许为 null；空白或非 https 链接归一为 null，署名仍可展示。`author.badge`（站内公开标识）存在时透传（FR-28），缺失为 null。
 - 摘录规范化：剥除高亮标记（`<em>` 大小写不敏感、允许属性）属规范化、不算改写；不截断、不摘要化，其余字符逐字保留；纯空白摘录视为缺失。
 - 摘录来源：`excerptKind: "summary"` 表示来源只有概述 → 输出概述态、保留概述文本；缺省 `located` 才可作为答主原文。
-- 时间：来源返回整数秒级时间戳，按「最后编辑时间」理解，映射为 `YYYY-MM`；缺失、非法、非整数或年份超出 1900—2100 → 「时间未知」。
-- 原文链接：https 规范化；空白或非法链接归一为 null，映射输出 `verifiable=false`，展示层必须按「不可核验」降级为概述，不得展示为可核验经验。
+- 时间：来源返回整数秒级 `CreateTime`（发布时间）与 `EditTime`（最后编辑）；回答时间优先 `CreateTime`、缺失回退 `EditTime`，映射为 `YYYY-MM`；缺失、非法、非整数或年份超出 1900—2100 → 「时间未知」。
+- 原文链接：https 规范化并剥除 `utm_*` 追踪参数；空白或非法链接归一为 null，映射输出 `verifiable=false`，展示层必须按「不可核验」降级为概述，不得展示为可核验经验。
 - 适用条件：来源无该字段；映射函数接收调用方提供的条件数组（未来由抽取器或用户补充），缺省走「条件未说明」。
 - 互动数字（赞同、评论数）不进入经验卡。
 - 时效提示由展示层依据回答时间与版本上下文生成，不在映射函数内。

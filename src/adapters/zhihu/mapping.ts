@@ -62,7 +62,7 @@ export function normalizeExcerpt(raw: string): string {
   return raw.replace(/<em(?:\s[^>]*)?\/?>|<\/em\s*>/gi, "");
 }
 
-/** 空白或非 https 链接归一为 null（design 映射细则：原文链接）。 */
+/** 空白或非 https 链接归一为 null；剥除 utm_* 追踪参数（design 映射细则：原文链接）。 */
 export function normalizeHttpsUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
@@ -70,7 +70,15 @@ export function normalizeHttpsUrl(raw: string): string | null {
   }
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === "https:" ? parsed.toString() : null;
+    if (parsed.protocol !== "https:") {
+      return null;
+    }
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (key.toLowerCase().startsWith("utm_")) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    return parsed.toString();
   } catch {
     return null;
   }
