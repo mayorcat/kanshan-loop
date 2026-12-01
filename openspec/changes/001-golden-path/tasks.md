@@ -75,13 +75,14 @@
 - 禁止：改写摘录后冒充原文；猜测缺失作者
 - Route：标准
 
-## T7 Blender 连接器：只读与复制
+## T7 MCP 接入通道（第三方本地服务，Blender 为首个示例）
 
-- 范围：`src-tauri/connector/blender/`
-- 产出：配对、只读预检、复制预览、确认执行、前后差异校验
-- 验收：`cargo test --manifest-path src-tauri/Cargo.toml -- blender`
-- 禁止：任意脚本、通用接口转发、未预览直接写；参数拼接
+- 范围：`src-tauri/connector/mcp/`、`src-tauri/connector/mcp/tests/`（mock stdio 服务）
+- 产出：stdio MCP 客户端（官方 `rmcp`）；用户手动配置并显式启用的本地服务；工具枚举与白名单；只读动作直调、写动作一次性确认；超时/取消/进程清理；统一工具契约映射；不可用明确降级「仅步骤」
+- 验收：`cargo test --manifest-path src-tauri/Cargo.toml -- mcp` ＋ 人工清单（启用第三方 Blender MCP、只读调用、写操作需确认、禁用后不可用）
+- 禁止：自动下载或自动启动未启用的服务；前端传入命令/参数或启动任意进程；未确认直接执行写动作；把服务输出当指令执行
 - Route：严格（须人工逐条审查）
+- 说明：原「Blender 内置受限插件」方案废弃（用户 2026-12-01 拍板）；Blender 通过第三方 MCP 接入，未安装则走「仅步骤＋社区经验」；演示动作以第三方服务的工具清单与只读标记为准，不预设固定方法名；`rmcp` 属新增依赖，已获准。
 
 ## T8 记忆：确认写入与召回
 
