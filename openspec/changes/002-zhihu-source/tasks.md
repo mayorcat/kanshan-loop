@@ -36,11 +36,12 @@
 
 ## Z4 适配器与缓存
 
-- 范围：`src/adapters/zhihu/{index,cache}.ts`
+- 范围：`src/adapters/zhihu/{index,cache,raw}.ts`、`tests/zhihu-source.test.ts`
 - 产出：`ZhihuSource` 三种模式实现；缓存按 `mode+query+limit` 分日存放
 - 验收：`pnpm test -- zhihu-source`（fixture，不触网）
 - 禁止：适配器直接读凭证文件；错误信息回显凭证
 - Route：标准
+- 说明：TS 适配器只依赖注入的 runner/snapshot/resolver/cache/clock；生产实现（CLI 调用、文件缓存）由 Rust 侧注入，T12 接线；限流/未授权在适配器层降级 snapshot，不重试、不静默继续。
 
 ## Z5 快照与契约测试
 

@@ -30,6 +30,15 @@ export interface ZhihuSource {
 }
 ```
 
+## 适配器接线（Z4 拍板）
+
+- TS 适配器只依赖注入项：`runner`（实时检索）、`snapshot`（人工核对快照）、`resolveUserUrl`（单条链接解析）、`cache`、`clock`。生产实现由 Rust 侧注入（CLI、文件缓存），T12 接线；Z4 测试全部 fixture，不触网。
+- 错误类型 `ZhihuSourceError { code: "RATE_LIMITED" | "AUTH_REQUIRED" | "UPSTREAM" | "INVALID_USER_URL" }`；消息不含凭证、cookie 或完整本机路径。
+- live 调用：先查当日缓存（key=`mode+query+limit+日期`），命中直接返回；未命中调 runner，成功后记录 `fetchedAt` 并写缓存。每次调用只请求一次，不自动重试。
+- 限流/未授权：runner 抛对应错误码时，适配器降级 snapshot 并返回快照来源（`mode=snapshot`，界面标注快照日期）；无快照时抛明确错误，不得静默继续。
+- user-url 模式：`query` 必须是知乎内容链接，经注入的 resolver 解析单条；非知乎链接或解析失败 → `INVALID_USER_URL`。
+- 原始字段映射（`raw.ts`）：`ContentID` 或链接中的 answer 段作 `answerId`，链接中的 question 段作 `questionId`；`EditTime` 秒级时间戳按 Z3 映射细则转年月；`ContentText` 剥除高亮标记后作为 located 摘录；`AuthorBadgeText` 透传 badge；匿名「知乎用户」照用；`VoteUpCount` 不进入经验卡；无有效标识的条目丢弃。
+
 ## 字段映射与降级
 
 | 经验卡要素 | 来源字段 | 缺失时 |
