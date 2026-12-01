@@ -42,7 +42,7 @@ export type TaskView = Readonly<
 >;
 
 export function toTaskView(record: TaskRecord): TaskView {
-  return {
+  return Object.freeze({
     taskId: record.taskId,
     attemptId: record.attemptId,
     status: record.status,
@@ -50,7 +50,7 @@ export function toTaskView(record: TaskRecord): TaskView {
     moduleVersion: record.moduleVersion,
     createdAt: record.createdAt,
     sessionId: record.sessionId
-  };
+  });
 }
 
 export type EventApplyReason = "ok" | "duplicate" | "out_of_order" | "terminal" | "replay" | "invalid";
