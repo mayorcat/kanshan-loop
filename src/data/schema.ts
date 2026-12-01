@@ -228,13 +228,23 @@ function parseCard(value: unknown, path: string): ExperienceCard {
   };
 }
 
+function assertNoSeatCapabilities(value: unknown, path: string): void {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => assertNoSeatCapabilities(item, `${path}[${index}]`));
+    return;
+  }
+  if (!isRecord(value)) return;
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "tools" || key === "permissions" || key === "capabilities") {
+      fail("SEAT_CAPABILITY_FORBIDDEN", `${path}.${key}`, "席位及其内容不得声明工具或权限");
+    }
+    assertNoSeatCapabilities(child, `${path}.${key}`);
+  }
+}
+
 function parseSeat(value: unknown, path: string, warnings: SchemaIssue[]): Seat {
   if (!isRecord(value)) fail("INVALID_OBJECT", path, "席位必须是对象");
-  for (const key of ["tools", "permissions", "capabilities"]) {
-    if (key in value) {
-      fail("SEAT_CAPABILITY_FORBIDDEN", `${path}.${key}`, "席位不得声明工具或权限");
-    }
-  }
+  assertNoSeatCapabilities(value, path);
   const allowedKeys = new Set(["seat_id", "scope", "author", "applies_to", "curator_note", "seat_revision", "cards"]);
   for (const key of Object.keys(value)) {
     if (!allowedKeys.has(key)) {
@@ -411,5 +421,11 @@ export function parseRoundtable(input: unknown): ParseResult {
 }
 
 export function countVerifiableSources(table: Roundtable): number {
-  return table.seats.reduce((total, seat) => total + seat.cards.length, 0);
+  const sources = new Set<string>();
+  for (const seat of table.seats) {
+    for (const card of seat.cards) {
+      sources.add(card.source.answer_ref);
+    }
+  }
+  return sources.size;
 }

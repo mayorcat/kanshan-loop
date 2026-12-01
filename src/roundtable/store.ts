@@ -21,7 +21,7 @@ export type EnableResult =
   | { ok: true; granted: readonly string[] }
   | {
       ok: false;
-      code: "NOT_FOUND" | "DRAFT_UNCONFIRMED" | "UNKNOWN_CAPABILITY";
+      code: "NOT_FOUND" | "DRAFT_UNCONFIRMED" | "UNKNOWN_CAPABILITY" | "NOT_ROUNDTABLE";
       unknown: readonly string[];
     };
 
@@ -54,12 +54,22 @@ export function createRoundtableStore(): RoundtableStore {
     const result = parseRoundtable(input);
     if (!result.ok) return result;
     const table = structuredClone(result.value);
+    const previous = tables.get(table.id);
+    // 确认状态由仓库掌管：覆盖写入不能把草稿直接变成正式圆桌。
+    table.draft = previous ? previous.draft || result.value.draft : result.value.draft;
     tables.set(table.id, table);
-    const declared = declaredCapabilities(table);
-    grants.set(
-      table.id,
-      (grants.get(table.id) ?? []).filter((capability) => declared.has(capability))
-    );
+    if (table.draft) {
+      favorites.delete(table.id);
+      grants.set(table.id, []);
+    } else if (countVerifiableSources(table) < 3) {
+      grants.set(table.id, []);
+    } else {
+      const declared = declaredCapabilities(table);
+      grants.set(
+        table.id,
+        (grants.get(table.id) ?? []).filter((capability) => declared.has(capability))
+      );
+    }
     return { ok: true, value: structuredClone(table), warnings: result.warnings };
   }
 
@@ -118,14 +128,17 @@ export function createRoundtableStore(): RoundtableStore {
       const table = tables.get(tableId);
       if (!table) return { ok: false, code: "NOT_FOUND", unknown: [] };
       if (table.draft) return { ok: false, code: "DRAFT_UNCONFIRMED", unknown: [] };
+      if (countVerifiableSources(table) < 3) {
+        return { ok: false, code: "NOT_ROUNDTABLE", unknown: [] };
+      }
       const declared = declaredCapabilities(table);
       const unknown = requested.filter((capability) => !declared.has(capability));
       if (unknown.length > 0) {
         return { ok: false, code: "UNKNOWN_CAPABILITY", unknown };
       }
       const granted = [...new Set(requested)].sort();
-      grants.set(tableId, granted);
-      return { ok: true, granted };
+      grants.set(tableId, Object.freeze([...granted]));
+      return { ok: true, granted: [...granted] };
     },
 
     disable(tableId: string): boolean {

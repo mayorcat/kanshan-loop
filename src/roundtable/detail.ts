@@ -62,7 +62,7 @@ export function buildRoundtableDetail(table: Roundtable, state: DetailState = {}
   const seats: SeatSummary[] = table.seats.map((seat) => ({
     seat_id: seat.seat_id,
     scope: seat.scope,
-    authorDisplay: seat.author?.display ?? "无署名",
+    authorDisplay: seat.author?.display ?? "作者信息不可用",
     badges: seat.author?.badges ?? [],
     verified: seat.author?.verified ?? false,
     versionsLabel: seat.applies_to.versions ?? "条件未说明",

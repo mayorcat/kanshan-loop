@@ -144,7 +144,10 @@ describe("圆桌严格校验", () => {
 describe("圆桌内存仓库", () => {
   it("收藏不授权，启用只授予已声明能力的子集", () => {
     const store = createRoundtableStore();
-    const table = { ...validManifest, capabilities: { tools: ["scene.read", "scene.write"], permissions: ["network.search"], notes: "写操作需确认" } };
+    const table = {
+      ...withCards(threeSourceCards()),
+      capabilities: { tools: ["scene.read", "scene.write"], permissions: ["network.search"], notes: "写操作需确认" }
+    };
     expect(store.upsert(table).ok).toBe(true);
     expect(store.favorite("table.copy")).toBe(true);
     expect(store.grantedCapabilities("table.copy")).toEqual([]);
@@ -264,5 +267,162 @@ describe("圆桌详情页视图模型", () => {
     expect(detail.firstScreen.summary).toContain("0 处仍有分歧");
     const consensusSection = detail.sections[4];
     expect(consensusSection).toMatchObject({ kind: "consensus", items: [] });
+  });
+});
+
+function withCards(cards: unknown) {
+  return {
+    ...validManifest,
+    seats: [{ ...validManifest.seats[0]!, cards }]
+  };
+}
+
+function extraCard(cardId: string, answerRef: string) {
+  return {
+    ...validManifest.seats[0]!.cards[0]!,
+    card_id: cardId,
+    source: { ...validManifest.seats[0]!.cards[0]!.source, answer_ref: answerRef }
+  };
+}
+
+function threeSourceCards() {
+  return [
+    validManifest.seats[0]!.cards[0]!,
+    extraCard("card-b", "https://www.zhihu.com/question/123/answer/457"),
+    extraCard("card-c", "https://www.zhihu.com/question/123/answer/458")
+  ];
+}
+
+describe("最终权限与来源边界回归", () => {
+  it("修改 enable 成功结果不会反向篡改仓库授权", () => {
+    const store = createRoundtableStore();
+    store.upsert({
+      ...withCards(threeSourceCards()),
+      capabilities: { tools: ["scene.read"], permissions: [], notes: "只读" }
+    });
+    const result = store.enable("table.copy", ["scene.read"]);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      (result.granted as string[]).push("scene.delete");
+    }
+    expect(store.grantedCapabilities("table.copy")).toEqual(["scene.read"]);
+  });
+
+  it("覆盖为草稿会清除收藏与授权，草稿不能直接覆盖成已确认", () => {
+    const store = createRoundtableStore();
+    const capable = {
+      ...withCards(threeSourceCards()),
+      capabilities: { tools: ["scene.read"], permissions: [], notes: "只读" }
+    };
+    store.upsert(capable);
+    store.favorite("table.copy");
+    store.enable("table.copy", ["scene.read"]);
+    store.upsert({ ...capable, draft: true });
+    expect(store.isFavorite("table.copy")).toBe(false);
+    expect(store.grantedCapabilities("table.copy")).toEqual([]);
+
+    const second = createRoundtableStore();
+    second.upsert({ ...validManifest, draft: true });
+    second.upsert({ ...validManifest, draft: false });
+    expect(second.favorite("table.copy")).toBe(false);
+    expect(second.enable("table.copy", []).ok).toBe(false);
+  });
+
+  it("提示不能启用，降为提示时清空旧授权", () => {
+    const store = createRoundtableStore();
+    expect(store.upsert(validManifest).ok).toBe(true);
+    expect(store.contentKind("table.copy")).toBe("prompt");
+    expect(store.enable("table.copy", []).ok).toBe(false);
+
+    const threeCards = [
+      validManifest.seats[0]!.cards[0]!,
+      extraCard("card-b", "https://www.zhihu.com/question/123/answer/457"),
+      extraCard("card-c", "https://www.zhihu.com/question/123/answer/458")
+    ];
+    const second = createRoundtableStore();
+    second.upsert({
+      ...withCards(threeCards),
+      capabilities: { tools: ["scene.read"], permissions: [], notes: "只读" }
+    });
+    expect(second.contentKind("table.copy")).toBe("roundtable");
+    expect(second.enable("table.copy", ["scene.read"]).ok).toBe(true);
+    const reduced: Seat = { ...validManifest.seats[0]!, seat_revision: 2 };
+    second.updateSeat("table.copy", reduced);
+    expect(second.contentKind("table.copy")).toBe("prompt");
+    expect(second.grantedCapabilities("table.copy")).toEqual([]);
+  });
+
+  it("席位嵌套对象中的能力字段同样整包拒绝", () => {
+    const inAuthor = parseRoundtable({
+      ...validManifest,
+      seats: [{
+        ...validManifest.seats[0]!,
+        author: { ...validManifest.seats[0]!.author!, permissions: ["blender.write"] }
+      }]
+    });
+    expect(inAuthor.ok).toBe(false);
+    if (!inAuthor.ok) expect(inAuthor.issues[0]?.code).toBe("SEAT_CAPABILITY_FORBIDDEN");
+
+    const inCard = parseRoundtable(
+      withCards([{ ...validManifest.seats[0]!.cards[0]!, tools: ["blender.write"] }])
+    );
+    expect(inCard.ok).toBe(false);
+    if (!inCard.ok) expect(inCard.issues[0]?.code).toBe("SEAT_CAPABILITY_FORBIDDEN");
+
+    const inSource = parseRoundtable(
+      withCards([{
+        ...validManifest.seats[0]!.cards[0]!,
+        source: { ...validManifest.seats[0]!.cards[0]!.source, capabilities: {} }
+      }])
+    );
+    expect(inSource.ok).toBe(false);
+    if (!inSource.ok) expect(inSource.issues[0]?.code).toBe("SEAT_CAPABILITY_FORBIDDEN");
+  });
+
+  it("同一回答的多张卡不重复计来源，个人笔记也不补数", () => {
+    const same = validManifest.seats[0]!.cards[0]!;
+    const duplicates = [same, extraCard("card-b", same.source.answer_ref), extraCard("card-c", same.source.answer_ref)];
+    const parsed = parseRoundtable(withCards(duplicates));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(countVerifiableSources(parsed.value)).toBe(1);
+
+    const store = createRoundtableStore();
+    store.upsert(withCards(duplicates));
+    expect(store.contentKind("table.copy")).toBe("prompt");
+
+    const twoDifferent = [
+      same,
+      extraCard("card-b", "https://www.zhihu.com/question/123/answer/457")
+    ];
+    const twoParsed = parseRoundtable(withCards(twoDifferent));
+    expect(twoParsed.ok).toBe(true);
+    if (twoParsed.ok) expect(countVerifiableSources(twoParsed.value)).toBe(2);
+
+    const third = createRoundtableStore();
+    third.upsert(withCards([...twoDifferent, extraCard("card-c", "https://www.zhihu.com/question/123/answer/458")]));
+    expect(third.contentKind("table.copy")).toBe("roundtable");
+  });
+
+  it("缺作者显示作者信息不可用，单席共识不进入详情共识区", () => {
+    const table: Roundtable = {
+      ...validManifest,
+      seats: [{ ...validManifest.seats[0]!, author: null }]
+    };
+    const detail = buildRoundtableDetail(table, {});
+    expect(detail.sections[6]).toMatchObject({
+      kind: "seats",
+      items: [{ authorDisplay: "作者信息不可用" }]
+    });
+
+    const parsed = parseRoundtable({
+      ...validManifest,
+      consensus: [{ statement: "先备份", supported_by: ["seat-axis"], source_count: 1 }]
+    });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const withConsensus = buildRoundtableDetail(parsed.value, {});
+      expect(withConsensus.sections[4]).toMatchObject({ kind: "consensus", items: [] });
+      expect(parsed.warnings.map((issue) => issue.code)).toContain("INVALID_CONSENSUS");
+    }
   });
 });
