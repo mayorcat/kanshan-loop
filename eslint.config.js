@@ -13,7 +13,8 @@ export default tseslint.config(
       "docs/**",
       "openspec/**",
       "scripts/**",
-      ".workbuddy/**"
+      ".workbuddy/**",
+      ".claude/worktrees/**"
     ]
   },
   js.configs.recommended,
