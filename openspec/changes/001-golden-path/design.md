@@ -43,7 +43,7 @@ Tauri 单实例
 
 - 取消先进 `CANCELLING`，确认子进程与工具停止后才可 `CANCELLED`。
 - 副作用未知时进 `INTERRUPTED`，标注“实际状态未知”。
-- 事件按 `task_id + attempt_id + sequence` 排序去重；终态忽略迟到事件。
+- 事件按 `task_id + attempt_id + sequence + event_id` 排序去重；`sequence` 为 attempt 内权威顺序，同一序号出现不同 `event_id` 视为重发冲突，保留排序后首见、丢弃其余；任务进入终态后到达的事件一律忽略，不改变状态、不进入事件列表。
 
 ## 首响实现
 
@@ -83,14 +83,22 @@ Tauri 单实例
 - 状态所有权：Rust 持有 `ShellState { size_tier, always_on_top, placement_mode, visible }`；托盘与命令共用同一状态；T2 前端只读 `shell_get_state`，不开放窗口写命令，拖拽只走 `core:window:allow-start-dragging`。状态变更后广播 `shell.state.v1`，前端订阅更新 `data-size` 等呈现；初始值由 `shell_get_state` 拉取。
 - 几何：统一用物理像素计算，API 边界再转逻辑像素；使用 `Monitor::work_area()`；`clamp_free` 至少保留 48 逻辑像素（按每个候选显示器自己的缩放换算）；`dock_to_work_area` 让底边贴工作区下缘；`apply_size_anchor` 停靠固定右下、自由固定中心；1 秒低频 watchdog 在无拖动时兜底显示器拔出/分辨率变化，拖动期间跳过以避免抖动。
 - 权限：`companion` 窗口只开 `core:default` 与 `core:window:allow-start-dragging`；命令校验窗口 label；不开放通用 shell、文件、进程或任意窗口设置。
-- 点击/拖动仲裁：T2 整窗使用原生拖拽；T3 接入轻聊时改用移动阈值或专用拖拽把手，避免整窗按下直接进入系统拖拽循环而吞掉点击。
+- 点击/拖动仲裁：T2 整窗使用原生拖拽；由 T12 接入轻聊时改用移动阈值或专用拖拽把手，避免整窗按下直接进入系统拖拽循环而吞掉点击。
 - 角色呈现：六态 `idle/hello/working/celebrate/doze/wander`，同一时刻一个主动画；减少动态效果使用预生成首帧静态图（`src/shell/assets/kanshan/static/`），加载失败回退 `icon.png`；T2 无聊天/任务触发，默认 idle，不伪造状态。
 - 素材：原 GIF 已有 1-bit alpha，先在白底/深色底目视白边；明显才回退暖纸底板，并先改 `docs/05` §2.1。
 - 持久化：T2 不跨重启保存窗口位置、尺寸、置顶与停靠状态；重启回默认。
 - 打包：T2 不产出安装包，T11 负责；本任务只要求 `tauri dev` 可运行与 cargo 测试通过。
 - 日志：不打印调试日志；命令返回稳定错误码；统一日志接入留到后续任务。
 
+## T3 双入口与幂等升级
+
+- 本轮交付纯 TS 规则层＋内存存储（docs/06 §3 允许「领域规则放纯 TypeScript 规则层」）；`send_message` / `escalate_chat` 命令接线与 SQLite 持久化归 T12；规则层函数参数与命令参数一一对应，T12 时内存 store 成为持久化状态的投影，事件仍按四键去重。
+- 幂等键维持 `session_id:message_id:module_version`（`src/core/idempotency.ts` 不改）；project_id/模式/版本作为升级上下文快照写入任务记录，不参与键——模式变化走同任务新 attempt 重新预检（docs/01:386），进键反而会造出第二个任务。
+- 事件去重口径：批量重放按四键稳定排序，同 sequence 异 event_id 保留首见；运行时增量按「终态→忽略、eventId 已见→重复、sequence≤已见→乱序、已完成工具键再现→重放拒绝」守卫；重试生成新 attempt、状态回 DRAFT。
+- 跨模块边界：chat 只经只读门面（TaskService）创建与查询任务；状态迁移方法不出现在门面类型上，编译期阻止跨模块改状态。
+
 ## 未决
 
 - 知乎字段（作者/时间/正文）是否可得 → 决定经验卡能否达五要素。
 - 300ms 在低配 Windows 的可达性 → 不可达则调到 500ms 并同步改规格。
+- 同一会话是否允许并发非终态任务：T3 规则层不限制；T12 结合「清空运行中会话前必须先处理当前任务」处理。

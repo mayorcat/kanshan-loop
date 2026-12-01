@@ -34,11 +34,19 @@
 
 ## T3 双入口与幂等升级
 
-- 范围：`src/chat/`、`src/task/`
-- 产出：轻聊与深度任务共享会话；升级用幂等键，重复点击不产生第二个任务
-- 验收：`pnpm test -- task-upgrade`
-- 禁止：重放已完成的工具调用；跨模块偷改任务状态
+- 范围：`src/chat/`、`src/task/`、`tests/`（本任务新增的 task-state / task-upgrade / chat-session 测试文件）；复用 `src/core/idempotency.ts` 的 upgradeKey 但不修改该文件
+- 产出：纯 TypeScript 规则层（内存存储、可注入时钟）：轻聊与深度任务共享会话；升级用幂等键，重复点击只返回同一个任务；事件按 `task_id + attempt_id + sequence + event_id` 排序去重、终态忽略迟到事件；chat 只能经任务模块的只读门面创建与查询任务
+- 验收：`pnpm test -- task-upgrade`；提交前全量 `pnpm gate`
+- 禁止：重放已完成的工具调用；跨模块偷改任务状态；引入持久化存储或改 `src-tauri/`；改 shell 点击/拖动仲裁
 - Route：标准
+- 子步骤（每步独立提交、红灯不进下一步）：
+  - T3.0 规格先行：本任务卡、`001/design.md` 四键与键构成、`companion-shell` 共享会话场景、新增 T12 任务卡
+  - T3.1 任务状态机与事件去重：`src/task/status.ts`、`src/task/events.ts`
+  - T3.2 任务存储与升级规则：`src/task/taskStore.ts`、`src/task/escalation.ts`
+  - T3.3 会话与消息：`src/chat/session.ts`
+  - T3.4 只读门面与编排：`src/task/index.ts`、`src/chat/facade.ts`、`src/chat/index.ts`
+  - T3.5 验收测试补齐与全量门禁
+- 说明：本轮交付内存规则层（docs/06 §3 允许「领域规则放纯 TypeScript 规则层」）；Rust 命令接线与持久化拆为 T12。
 
 ## T4 首响时延与收尾时刻
 
@@ -105,6 +113,14 @@
 - Route：标准（发布前人工逐条走查 `04-部署与发布.md` 第七节）
 
 ---
+
+## T12 命令接线与持久化（承接 T3 规则层）
+
+- 范围：`src-tauri/`（send_message / escalate_chat 命令、会话与任务持久化）、`src/chat/` 与 `src/task/` 的接线层、`src/shell/` 点击/拖动仲裁
+- 产出：气泡与工作台经真实命令创建会话与任务；规则层状态落库并在持久化成功后广播 `task.event.v1`；点击与拖动互不吞没
+- 验收：`pnpm test` ＋ `cargo test --manifest-path src-tauri/Cargo.toml` ＋ 手动清单（双击升级不重复、拖动中点击不触发轻聊）
+- 禁止：绕过 T3 规则层的状态语义直接改任务状态；持久化成功前广播事件
+- Route：标准（涉数据迁移部分提交前人工逐条审查）
 
 ## 停止规则
 
