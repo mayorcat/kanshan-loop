@@ -286,3 +286,158 @@ git add src/roundtable/store.ts tests/roundtable.test.ts
 git commit -m "feat(roundtable): 内存仓库与收藏启用权限边界"
 ```
 
+### Task 4: Structured practice aggregation
+
+**Files:**
+- Create: `src/roundtable/practice.ts`
+- Test: `tests/roundtable.test.ts`
+
+**Interfaces:**
+- Consumes: `ExperienceCard`, `PracticeRecord`.
+- Produces: `PracticeSummary`, `EnvironmentPracticeSummary`, `summarizePractice(cards: readonly ExperienceCard[]): PracticeSummary`.
+
+- [ ] **Step 1: Add failing practice tests**
+
+```ts
+import { summarizePractice } from "../src/roundtable/practice";
+
+function practiceCard(result: "useful" | "partial" | "not_useful", environment: string | null) {
+  return { ...validManifest.seats[0].cards[0], practice: [{ result, environment, cost: null, note: null }] };
+}
+
+it("少于五条只显示原始条数，不显示比例", () => {
+  const summary = summarizePractice([practiceCard("useful", "4.2"), practiceCard("not_useful", "4.3")]);
+  expect(summary.total).toBe(2);
+  expect(summary.showPercentage).toBe(false);
+  expect(summary).not.toHaveProperty("percentage");
+});
+
+it("按版本分组并指出失败集中的版本", () => {
+  const cards = [
+    ...Array.from({ length: 6 }, () => practiceCard("useful", "4.2")),
+    ...Array.from({ length: 3 }, () => practiceCard("not_useful", "4.3"))
+  ];
+  const summary = summarizePractice(cards);
+  expect(summary.total).toBe(9);
+  expect(summary.showPercentage).toBe(true);
+  expect(summary.failureFocus).toBe("4.3");
+  expect(summary.byEnvironment.find((item) => item.environment === "4.2")?.useful).toBe(6);
+});
+```
+
+- [ ] **Step 2: Verify practice tests fail**
+
+Run: `pnpm test -- roundtable`
+Expected: FAIL because `practice.ts` is missing.
+
+- [ ] **Step 3: Implement aggregation**
+
+```ts
+export interface EnvironmentPracticeSummary { environment: string; useful: number; partial: number; notUseful: number; }
+export interface PracticeSummary { total: number; useful: number; partial: number; notUseful: number; byEnvironment: readonly EnvironmentPracticeSummary[]; showPercentage: boolean; failureFocus: string | null; }
+```
+
+Flatten every card's `practice` array. Group by trimmed `environment`, using the display label `未注明版本` only when it is null/blank; never invent cost or environment. `showPercentage = total >= 5`. `failureFocus` is the environment with the highest `notUseful` count, or null when all counts are zero. Sort groups by `notUseful` descending, then environment ascending for deterministic output. Do not add percentage fields.
+
+- [ ] **Step 4: Run practice tests**
+
+Run: `pnpm test -- roundtable`
+Expected: all tests PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/roundtable/practice.ts tests/roundtable.test.ts
+git commit -m "feat(roundtable): 实践记录按版本汇总与最小样本规则"
+```
+
+### Task 5: Nine-section detail view and final gate
+
+**Files:**
+- Create: `src/roundtable/detail.ts`
+- Create: `src/roundtable/index.ts`
+- Modify: `openspec/changes/001-golden-path/tasks.md` (T5 status only)
+- Test: `tests/roundtable.test.ts`
+
+**Interfaces:**
+- Consumes: all earlier types plus `summarizePractice`.
+- Produces: `RoundtableDetail`, `DetailSection`, `buildRoundtableDetail(table, state?)`; public exports from `src/roundtable/index.ts`.
+
+- [ ] **Step 1: Add failing detail tests**
+
+```ts
+import { buildRoundtableDetail } from "../src/roundtable/detail";
+
+it("九区块顺序固定，首屏出现席位与分歧数", () => {
+  const table = {
+    ...validManifest,
+    disagreements: [{ question: "先复制还是先移动", status: "未定论" as const, positions: [
+      { seat_id: "seat-axis", stance: "先复制", condition: "Blender 4.0" },
+      { seat_id: "seat-axis", stance: "先移动", condition: "Blender 4.2" }
+    ] }]
+  };
+  const detail = buildRoundtableDetail(table, { favorite: true, grantedCapabilities: [] });
+  expect(detail.firstScreen.summary).toBe("1 位答主，1 张桌子，1 处仍有分歧");
+  expect(detail.sections.map((section) => section.kind)).toEqual([
+    "header", "metrics", "curator", "scopes", "consensus", "disagreements", "seats", "capabilities", "changelog"
+  ]);
+  expect(detail).not.toHaveProperty("downloadCount");
+  expect(detail).not.toHaveProperty("rating");
+});
+
+it("无分歧显示暂无分歧，快照显示获取日期，笔记单独标注", () => {
+  const detail = buildRoundtableDetail(validManifest, {});
+  expect(detail.firstScreen.disagreementCount).toBe(0);
+  expect(detail.sections[5]).toMatchObject({ kind: "disagreements", emptyText: "这桌暂无分歧" });
+  expect(detail.sections[6]).toMatchObject({ kind: "seats", items: [{ cards: [{ noteLabel: "我的笔记", source: { mode: "snapshot", fetched_at: "2026-12-01T00:00:00Z" } }] }] });
+});
+```
+
+- [ ] **Step 2: Verify detail tests fail**
+
+Run: `pnpm test -- roundtable`
+Expected: FAIL because `detail.ts` is missing.
+
+- [ ] **Step 3: Implement the detail model**
+
+Define:
+
+```ts
+export type DetailSection =
+  | { kind: "header"; title: string; topic: string; edition: string; summary: string; draftLabel: string | null }
+  | { kind: "metrics"; favorite: boolean; participantCount: number; usefulCount: number; notUsefulCount: number }
+  | { kind: "curator"; display: string; role: string; verified: boolean }
+  | { kind: "scopes"; items: readonly { seat_id: string; scope: string }[] }
+  | { kind: "consensus"; items: readonly { statement: string; supporterCount: number; sourceCount: number }[] }
+  | { kind: "disagreements"; count: number; emptyText: string | null; items: readonly Disagreement[] }
+  | { kind: "seats"; items: readonly SeatSummary[] }
+  | { kind: "capabilities"; tools: readonly string[]; permissions: readonly string[]; granted: readonly string[]; notes: string }
+  | { kind: "changelog"; items: readonly ChangelogEntry[] };
+```
+
+`SeatSummary` and its inputs are defined as:
+
+```ts
+export interface DetailState { favorite?: boolean; grantedCapabilities?: readonly string[]; }
+export interface SeatCardSummary { card_id: string; claim: string; conditions: readonly string[]; source: SourceRef; noteLabel: "我的笔记" | null; }
+export interface SeatSummary { seat_id: string; scope: string; authorDisplay: string; badges: readonly string[]; verified: boolean; versionsLabel: string; seat_revision: number; cards: readonly SeatCardSummary[]; }
+```
+
+First-screen summary is `${seats.length} 位答主，1 张桌子，${disagreements.length} 处仍有分歧`; draft label is `AI 起草，未经桌主确认` or null. Metrics use `summarizePractice` and local favorite only. `state(tableId)` returns a cloned `RoundtableState` or null. Export store, practice, and detail APIs from `index.ts`.
+
+- [ ] **Step 4: Run focused tests and the full gate**
+
+Run: `pnpm test -- roundtable`
+Expected: all roundtable tests PASS.
+
+Run: `pnpm gate`
+Expected: typecheck, lint, all Vitest tests, and SDD all PASS.
+
+- [ ] **Step 5: Mark T5 status and commit**
+
+Update only the T5 card in `openspec/changes/001-golden-path/tasks.md` with `状态：已完成 2026-12-01` and the actual test count. Then:
+
+```bash
+git add src/roundtable/detail.ts src/roundtable/index.ts tests/roundtable.test.ts openspec/changes/001-golden-path/tasks.md
+git commit -m "feat(roundtable): 九区块详情页视图模型与 T5 验收"
+```
