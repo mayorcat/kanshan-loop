@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countVerifiableSources, parseRoundtable, type Seat } from "../src/data/schema";
 import { createRoundtableStore } from "../src/roundtable/store";
+import { summarizePractice } from "../src/roundtable/practice";
 
 const validManifest = {
   schema_version: "1.1", kind: "roundtable", id: "table.copy", title: "沿轴复制",
@@ -184,5 +185,40 @@ describe("圆桌内存仓库", () => {
     expect(result.ok).toBe(true);
     expect(store.get("table.copy")?.seats[0]?.seat_revision).toBe(2);
     expect(store.get("table.copy")?.capabilities.notes).toBe("仅步骤");
+  });
+});
+
+function practiceCard(result: "useful" | "partial" | "not_useful", environment: string | null) {
+  return {
+    ...validManifest.seats[0]!.cards[0]!,
+    practice: [{ result, environment, cost: null, note: null }]
+  };
+}
+
+describe("结构化实践汇总", () => {
+  it("少于五条只显示原始条数，不显示比例", () => {
+    const summary = summarizePractice([practiceCard("useful", "4.2"), practiceCard("not_useful", "4.3")]);
+    expect(summary.total).toBe(2);
+    expect(summary.showPercentage).toBe(false);
+    expect(summary).not.toHaveProperty("percentage");
+  });
+
+  it("按版本分组并指出失败集中的版本", () => {
+    const cards = [
+      ...Array.from({ length: 6 }, () => practiceCard("useful", "4.2")),
+      ...Array.from({ length: 3 }, () => practiceCard("not_useful", "4.3"))
+    ];
+    const summary = summarizePractice(cards);
+    expect(summary.total).toBe(9);
+    expect(summary.showPercentage).toBe(true);
+    expect(summary.failureFocus).toBe("4.3");
+    expect(summary.byEnvironment.find((item) => item.environment === "4.2")?.useful).toBe(6);
+  });
+
+  it("未填写环境只标注未注明版本，不代替用户补全", () => {
+    const summary = summarizePractice([practiceCard("partial", null)]);
+    expect(summary.byEnvironment[0]?.environment).toBe("未注明版本");
+    expect(summary.byEnvironment[0]?.partial).toBe(1);
+    expect(summary.showPercentage).toBe(false);
   });
 });
