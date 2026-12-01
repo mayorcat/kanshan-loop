@@ -61,11 +61,12 @@
 
 ## T5 圆桌数据与详情页
 
-- 范围：`src/roundtable/`、`src/data/schema.ts`
+- 范围：`src/roundtable/`、`src/data/schema.ts`、`tests/roundtable.test.ts`
 - 产出：桌主/席位/共识/分歧四类数据可读写；详情页第一屏出现分歧数；收藏与启用分离
 - 验收：`pnpm test -- roundtable`（含席位越权拒绝用例）
-- 禁止：展示下载量、评分、虚构参与人数
+- 禁止：展示下载量、评分、虚构参与人数；把个人笔记计为可核验来源；把 AI 文案展示为答主原文
 - Route：严格
+- 说明：纯 TS 内存仓库＋九区块详情页视图模型，不接 React/SQLite/Rust；指定链接、搜索候选与快照均可成为来源，个人笔记只作辅助；T12 接持久化与真实窗口。
 
 ## T6 经验卡五要素
 
