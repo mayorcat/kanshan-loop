@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createChatFacade, type ChatFacade } from "../src/chat";
 import { ChatError, createChatStore } from "../src/chat/session";
 import { createTaskService } from "../src/task";
 import { createTaskStore } from "../src/task/taskStore";
@@ -67,5 +68,101 @@ describe("任务模块只读门面", () => {
     };
     expect(attempt).toThrow(TypeError);
     expect(view.status).toBe("DRAFT");
+  });
+});
+
+describe("轻聊门面与升级", () => {
+  function buildFacade(): ChatFacade {
+    return createChatFacade(createChatStore(), createTaskService(createTaskStore()));
+  }
+
+  it("气泡与工作台共享同一会话与消息", () => {
+    const facade = buildFacade();
+    const session = facade.openSession();
+    facade.sendMessage(session.sessionId, "c1", "怎么沿 X 轴复制 5 个？");
+    expect(facade.getSession(session.sessionId)?.sessionId).toBe(session.sessionId);
+    expect(facade.listMessages(session.sessionId).map((m) => m.text)).toContain(
+      "怎么沿 X 轴复制 5 个？"
+    );
+  });
+
+  it("重复点击升级只创建一个任务", () => {
+    const facade = buildFacade();
+    const session = facade.openSession();
+    facade.sendMessage(session.sessionId, "c1", "需要连续步骤");
+    const first = facade.escalate({
+      sessionId: session.sessionId,
+      clientMessageId: "c1",
+      mode: "default",
+      moduleVersion: "0.1.0"
+    });
+    const second = facade.escalate({
+      sessionId: session.sessionId,
+      clientMessageId: "c1",
+      mode: "default",
+      moduleVersion: "0.1.0"
+    });
+    expect(first.created).toBe(true);
+    expect(second.created).toBe(false);
+    expect(second.task.taskId).toBe(first.task.taskId);
+    expect(facade.sessionTasks(session.sessionId)).toHaveLength(1);
+  });
+
+  it("从任一入口发起的同一升级看到同一个任务", () => {
+    const chats = createChatStore();
+    const tasks = createTaskService(createTaskStore());
+    const facade = createChatFacade(chats, tasks);
+    const session = facade.openSession();
+    facade.sendMessage(session.sessionId, "c1", "hi");
+    const viaFacade = facade.escalate({
+      sessionId: session.sessionId,
+      clientMessageId: "c1",
+      mode: "default",
+      moduleVersion: "0.1.0"
+    });
+    const message = facade.listMessages(session.sessionId)[0];
+    const viaService = tasks.findTaskByEscalationKey(
+      `${session.sessionId}:${message?.messageId}:0.1.0`
+    );
+    expect(viaService?.taskId).toBe(viaFacade.task.taskId);
+  });
+
+  it("sendMessage 不自动创建任务，升级后才出现", () => {
+    const facade = buildFacade();
+    const session = facade.openSession();
+    facade.sendMessage(session.sessionId, "c1", "闲聊");
+    expect(facade.sessionTasks(session.sessionId)).toHaveLength(0);
+    facade.escalate({
+      sessionId: session.sessionId,
+      clientMessageId: "c1",
+      mode: "default",
+      moduleVersion: "0.1.0"
+    });
+    expect(facade.sessionTasks(session.sessionId)).toHaveLength(1);
+  });
+
+  it("升级引用不存在的消息抛 ChatError", () => {
+    const facade = buildFacade();
+    const session = facade.openSession();
+    expect(() =>
+      facade.escalate({
+        sessionId: session.sessionId,
+        clientMessageId: "ghost",
+        mode: "default",
+        moduleVersion: "0.1.0"
+      })
+    ).toThrow(ChatError);
+  });
+
+  it("ChatFacade 只暴露白名单方法", () => {
+    const facade = buildFacade();
+    expect(Object.keys(facade).sort()).toEqual([
+      "escalate",
+      "getSession",
+      "listMessages",
+      "openSession",
+      "sendMessage",
+      "sessionTasks"
+    ]);
   });
 });
