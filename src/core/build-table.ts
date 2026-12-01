@@ -35,11 +35,19 @@ export type BuildTableResult =
       readonly kind: "draft";
       readonly table: Roundtable;
       readonly warnings: readonly SchemaIssue[];
+      readonly omittedSources: readonly ZhihuAnswerRef[];
+    }
+  | {
+      readonly kind: "conflict";
+      readonly existingTableId: string;
+      readonly message: "该问题已有草稿或圆桌，请先编辑或确认后再建桌";
     };
 
 const SUGGESTIONS = ["补充一个具体的回答或文章链接", "换一个更具体的关键词再搜索"] as const;
 
 function normalizeRef(ref: ZhihuAnswerRef): ZhihuAnswerRef | null {
+  // 只有摘要的来源不算可定位原文，不参与建桌。
+  if (ref.excerptKind === "summary") return null;
   const url = normalizeHttpsUrl(ref.url);
   if (!url || ref.excerpt.trim().length === 0) return null;
   return { ...ref, url };
@@ -62,7 +70,11 @@ function buildDraftTable(
   curator: Roundtable["curator"],
   sources: readonly ZhihuAnswerRef[],
   now: string
-): Roundtable {
+): {
+  table: Roundtable;
+  omittedSources: readonly ZhihuAnswerRef[];
+  warnings: readonly SchemaIssue[];
+} {
   const groups = new Map<string, ZhihuAnswerRef[]>();
   for (const [index, ref] of sources.entries()) {
     const authorName = ref.author?.name.trim() ?? "";
@@ -72,13 +84,17 @@ function buildDraftTable(
     groups.set(key, group);
   }
 
-  const seats = [...groups.values()].map((cards, seatIndex) => {
+  const groupedSources = [...groups.values()];
+  const selectedGroups = groupedSources.slice(0, 8);
+  const omittedSources = groupedSources.slice(8).flat();
+
+  const seats = selectedGroups.map((cards, seatIndex) => {
     const first = cards[0]!;
     const authorName = first.author?.name.trim() ?? "";
     return {
       seat_id: `seat-${seatIndex + 1}`,
       scope: authorName.length > 0 ? `${authorName} 的做法` : `未署名来源 ${seatIndex + 1}`,
-      author: first.author
+      author: first.author && authorName.length > 0
         ? {
             display: authorName,
             profile_ref: first.author.url,
@@ -106,7 +122,7 @@ function buildDraftTable(
     };
   });
 
-  return {
+  const table: Roundtable = {
     schema_version: "1.1",
     kind: "roundtable",
     id: `draft:${query}`,
@@ -121,6 +137,17 @@ function buildDraftTable(
     capabilities: { tools: [], permissions: [], notes: "仅步骤；未声明工具或权限" },
     changelog: []
   };
+  return {
+    table,
+    omittedSources,
+    warnings: omittedSources.length > 0
+      ? [{
+          code: "SEAT_LIMIT_TRIMMED",
+          path: "$.seats",
+          message: `超过 8 席，仅保留前 8 席，${omittedSources.length} 条来源未进入草稿`
+        }]
+      : []
+  };
 }
 
 export async function buildTable(
@@ -131,6 +158,15 @@ export async function buildTable(
   if (query.length === 0) {
     throw new Error("检索词不能为空");
   }
+  const tableId = `draft:${query}`;
+  if (deps.store?.get(tableId)) {
+    return {
+      kind: "conflict",
+      existingTableId: tableId,
+      message: "该问题已有草稿或圆桌，请先编辑或确认后再建桌"
+    };
+  }
+
   const refs = dedupeSources(await deps.source.searchAnswers({ query, limit: 10 }));
   if (refs.length === 0) {
     return { kind: "empty", message: "没有可验证的做法", suggestions: SUGGESTIONS };
@@ -141,20 +177,22 @@ export async function buildTable(
 
   const now = (deps.clock ?? { now: () => new Date().toISOString() }).now();
   const draft = buildDraftTable(query, input.curator, refs, now);
-  const parsed = parseRoundtable(draft);
+  const parsed = parseRoundtable(draft.table);
   if (!parsed.ok) {
-    throw new Error(`建桌清单校验失败: ${parsed.issues[0]?.code ?? "UNKNOWN"}`);
+    const issue = parsed.issues[0];
+    throw new Error(`建桌清单校验失败: ${issue ? `${issue.code} ${issue.path}` : "UNKNOWN"}`);
   }
 
   let table = parsed.value;
-  const warnings = [...parsed.warnings];
+  const warnings = [...parsed.warnings, ...draft.warnings];
   if (deps.store) {
     const stored = deps.store.upsert(parsed.value);
     if (!stored.ok) {
-      throw new Error(`建桌清单写入失败: ${stored.issues[0]?.code ?? "UNKNOWN"}`);
+      const issue = stored.issues[0];
+      throw new Error(`建桌清单写入失败: ${issue ? `${issue.code} ${issue.path}` : "UNKNOWN"}`);
     }
     table = stored.value;
     warnings.push(...stored.warnings);
   }
-  return { kind: "draft", table, warnings };
+  return { kind: "draft", table, warnings, omittedSources: draft.omittedSources };
 }

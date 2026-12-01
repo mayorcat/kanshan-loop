@@ -132,3 +132,116 @@ describe("建桌流水线", () => {
     ).rejects.toThrow("检索词不能为空");
   });
 });
+
+describe("建桌流水线复核回归", () => {
+  it("空白作者名与 null 都按未知作者处理且互不合并", async () => {
+    const refs = [
+      { ...makeRef("1", null), author: { name: "   ", url: null, badge: null } },
+      makeRef("2", null),
+      makeRef("3", "答主 C")
+    ];
+    const result = await buildTable({ query: "Blender 沿轴复制", curator: CURATOR }, { source: sourceOf(refs) });
+    expect(result.kind).toBe("draft");
+    if (result.kind !== "draft") return;
+    expect(result.table.seats).toHaveLength(3);
+    expect(result.table.seats.filter((seat) => seat.author === null)).toHaveLength(2);
+  });
+
+  it("超过 8 席时保留前 8 席并明确列出未入桌来源", async () => {
+    const refs = Array.from({ length: 9 }, (_, index) => makeRef(`${index + 1}`, `答主 ${index + 1}`));
+    const result = await buildTable({ query: "Blender 沿轴复制", curator: CURATOR }, { source: sourceOf(refs) });
+    expect(result.kind).toBe("draft");
+    if (result.kind !== "draft") return;
+    expect(result.table.seats).toHaveLength(8);
+    expect(result.omittedSources).toHaveLength(1);
+    expect(result.warnings.map((issue) => issue.code)).toContain("SEAT_LIMIT_TRIMMED");
+  });
+
+  it("只有概述的来源不算可定位原文，不用于建桌", async () => {
+    const refs = [makeRef("1", "A"), makeRef("2", "B"), makeRef("3", "C")].map((ref) => ({
+      ...ref,
+      excerptKind: "summary" as const
+    }));
+    const result = await buildTable({ query: "Blender 沿轴复制", curator: CURATOR }, { source: sourceOf(refs) });
+    expect(result.kind).toBe("empty");
+  });
+
+  it("同查询已有草稿时返回冲突，不覆盖用户内容", async () => {
+    const store = createRoundtableStore();
+    const first = await buildTable(
+      { query: "Blender 沿轴复制", curator: CURATOR },
+      { source: sourceOf([makeRef("1", "A"), makeRef("2", "B"), makeRef("3", "C")]), store }
+    );
+    expect(first.kind).toBe("draft");
+    if (first.kind !== "draft") return;
+    const second = await buildTable(
+      { query: "Blender 沿轴复制", curator: CURATOR },
+      { source: sourceOf([makeRef("9", "新作者")]), store }
+    );
+    expect(second.kind).toBe("conflict");
+    expect(store.get(first.table.id)?.seats[0]?.cards[0]?.source.answer_ref).toContain("/1");
+  });
+
+  it("同查询已有正式圆桌时也返回冲突，不重新进入草稿", async () => {
+    const store = createRoundtableStore();
+    const first = await buildTable(
+      { query: "Blender 沿轴复制", curator: CURATOR },
+      { source: sourceOf([makeRef("1", "A"), makeRef("2", "B"), makeRef("3", "C")]), store }
+    );
+    if (first.kind !== "draft") throw new Error("预期草稿");
+    expect(store.confirm(first.table.id)).toBe(true);
+    const second = await buildTable(
+      { query: "Blender 沿轴复制", curator: CURATOR },
+      { source: sourceOf([makeRef("9", "新作者")]), store }
+    );
+    expect(second.kind).toBe("conflict");
+    expect(store.get(first.table.id)?.draft).toBe(false);
+  });
+
+  it("同一作者多条回答合并为一席多卡，来源仍按链接计数", async () => {
+    const refs = [makeRef("1", "同作者"), makeRef("2", "同作者"), makeRef("3", "同作者")];
+    const result = await buildTable({ query: "Blender 沿轴复制", curator: CURATOR }, { source: sourceOf(refs) });
+    expect(result.kind).toBe("draft");
+    if (result.kind !== "draft") return;
+    expect(result.table.seats).toHaveLength(1);
+    expect(result.table.seats[0]?.cards).toHaveLength(3);
+  });
+
+  it("同 URL 的不同追踪参数仍会去重，空白摘录被过滤", async () => {
+    const first = makeRef("1", "A");
+    const variants = [
+      { ...first, url: `${first.url}?utm_source=a` },
+      { ...first, url: `${first.url}?utm_source=b` },
+      { ...makeRef("2", "B"), excerpt: "   " }
+    ];
+    const result = await buildTable({ query: "Blender 沿轴复制", curator: CURATOR }, { source: sourceOf(variants) });
+    expect(result.kind).toBe("prompt");
+    expect(result.kind === "prompt" && result.sources).toHaveLength(1);
+  });
+
+  it("时间字段与注入时钟完整透传", async () => {
+    const refs = [makeRef("1", "A"), makeRef("2", "B"), makeRef("3", "C")].map((ref) => ({
+      ...ref,
+      answeredAt: null,
+      fetchedAt: "2026-11-30T09:00:00Z"
+    }));
+    const result = await buildTable(
+      { query: "Blender 沿轴复制", curator: CURATOR },
+      { source: sourceOf(refs), clock: { now: () => "2026-12-01T08:00:00Z" } }
+    );
+    expect(result.kind).toBe("draft");
+    if (result.kind !== "draft") return;
+    expect(result.table.period.starts_at).toBe("2026-12-01");
+    expect(result.table.seats[0]?.cards[0]?.source.answered_at).toBeNull();
+    expect(result.table.seats[0]?.cards[0]?.source.fetched_at).toBe("2026-11-30T09:00:00Z");
+  });
+
+  it("校验错误包含稳定错误码与字段路径", async () => {
+    await expect(
+      buildTable(
+        { query: "Blender 沿轴复制", curator: { ...CURATOR, display: "   " } },
+        { source: sourceOf([makeRef("1", "A"), makeRef("2", "B"), makeRef("3", "C")]) }
+      )
+    ).rejects.toThrow(/INVALID_STRING.*\$\.curator\.display/);
+  });
+});
