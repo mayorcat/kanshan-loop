@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { countVerifiableSources, parseRoundtable, type Seat } from "../src/data/schema";
+import { countVerifiableSources, parseRoundtable, type Roundtable, type Seat } from "../src/data/schema";
 import { createRoundtableStore } from "../src/roundtable/store";
 import { summarizePractice } from "../src/roundtable/practice";
+import { buildRoundtableDetail } from "../src/roundtable/detail";
 
 const validManifest = {
   schema_version: "1.1", kind: "roundtable", id: "table.copy", title: "沿轴复制",
   topic: { primary: "Blender", children: ["复制"] },
-  curator: { display: "@桌主", profile_ref: null, role: "整理经验", verified: false },
+  curator: { display: "@桌主", profile_ref: null, badges: [], role: "整理经验", verified: false },
   period: { edition: "2026 冬", starts_at: "2026-11-01", review_at: null },
   draft: false,
   seats: [{
@@ -22,7 +23,7 @@ const validManifest = {
   }],
   consensus: [], disagreements: [],
   capabilities: { tools: [], permissions: [], notes: "仅步骤" }, changelog: []
-};
+} satisfies Roundtable;
 
 describe("圆桌清单解析", () => {
   it("解析合法清单并保留来源与个人笔记边界", () => {
@@ -220,5 +221,48 @@ describe("结构化实践汇总", () => {
     expect(summary.byEnvironment[0]?.environment).toBe("未注明版本");
     expect(summary.byEnvironment[0]?.partial).toBe(1);
     expect(summary.showPercentage).toBe(false);
+  });
+});
+
+describe("圆桌详情页视图模型", () => {
+  it("九区块顺序固定，首屏出现席位与分歧数", () => {
+    const table = {
+      ...validManifest,
+      disagreements: [{
+        question: "先复制还是先移动",
+        status: "未定论" as const,
+        positions: [
+          { seat_id: "seat-axis", stance: "先复制", condition: "Blender 4.0" },
+          { seat_id: "seat-axis", stance: "先移动", condition: "Blender 4.2" }
+        ]
+      }]
+    };
+    const detail = buildRoundtableDetail(table, { favorite: true, grantedCapabilities: [] });
+    expect(detail.firstScreen.summary).toBe("1 位答主，1 张桌子，1 处仍有分歧");
+    expect(detail.sections.map((section) => section.kind)).toEqual([
+      "header", "metrics", "curator", "scopes", "consensus", "disagreements", "seats", "capabilities", "changelog"
+    ]);
+    expect(detail).not.toHaveProperty("downloadCount");
+    expect(detail).not.toHaveProperty("rating");
+  });
+
+  it("无分歧显示暂无分歧，快照显示获取日期，笔记单独标注", () => {
+    const detail = buildRoundtableDetail(validManifest, {});
+    expect(detail.firstScreen.disagreementCount).toBe(0);
+    expect(detail.sections[5]).toMatchObject({ kind: "disagreements", emptyText: "这桌暂无分歧" });
+    expect(detail.sections[6]).toMatchObject({
+      kind: "seats",
+      items: [{
+        cards: [{ noteLabel: "我的笔记", source: { mode: "snapshot", fetched_at: "2026-12-01T00:00:00Z" } }]
+      }]
+    });
+  });
+
+  it("草稿与单席共识的展示不越过确认边界", () => {
+    const detail = buildRoundtableDetail({ ...validManifest, draft: true }, {});
+    expect(detail.firstScreen.draftLabel).toBe("AI 起草，未经桌主确认");
+    expect(detail.firstScreen.summary).toContain("0 处仍有分歧");
+    const consensusSection = detail.sections[4];
+    expect(consensusSection).toMatchObject({ kind: "consensus", items: [] });
   });
 });
