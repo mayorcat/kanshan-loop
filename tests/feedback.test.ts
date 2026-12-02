@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createFeedbackStore,
+  parseFeedbackSnapshot,
   renderFeedbackText,
   type FeedbackCard,
   type PracticeSubmission
@@ -86,6 +87,25 @@ describe("T13a 实践反馈", () => {
       expect.arrayContaining(["Blender 4.2", "Blender 4.3"])
     );
     expect(summary.failureFocus).toBe("Blender 4.3");
+  });
+
+  it("实践快照可恢复且继续去重", () => {
+    const store = createFeedbackStore();
+    store.submit(submission());
+    const restored = createFeedbackStore({ snapshot: store.snapshot() });
+    expect(restored.listByCard("card-axis")).toHaveLength(1);
+    restored.submit(submission({ result: "partial" }));
+    expect(restored.listByCard("card-axis")).toHaveLength(1);
+    expect(restored.listByCard("card-axis")[0]?.result).toBe("partial");
+  });
+
+  it("损坏或版本不符的快照被拒绝", () => {
+    expect(parseFeedbackSnapshot({ version: 2, records: [] })).toBeNull();
+    expect(parseFeedbackSnapshot({ version: 1, records: [{ cardId: 1 }] })).toBeNull();
+    expect(parseFeedbackSnapshot({ version: 1, records: [] })).toEqual({
+      version: 1,
+      records: []
+    });
   });
 
   it("反馈文本含出处、结果与免责声明，默认不含项目笔记", () => {

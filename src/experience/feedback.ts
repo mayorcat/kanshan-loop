@@ -62,10 +62,21 @@ export class FeedbackError extends Error {
   }
 }
 
+export interface FeedbackSnapshot {
+  readonly version: 1;
+  readonly records: readonly PracticeFeedback[];
+}
+
+export interface FeedbackStoreOptions {
+  readonly clock?: FeedbackClock;
+  readonly snapshot?: FeedbackSnapshot;
+}
+
 export interface FeedbackStore {
   submit(input: PracticeSubmission): PracticeFeedback;
   listByCard(cardId: string): readonly PracticeFeedback[];
   summary(cardId: string): FeedbackSummary;
+  snapshot(): FeedbackSnapshot;
 }
 
 const RESULTS: readonly PracticeResult[] = ["useful", "partial", "not_useful"];
@@ -109,9 +120,44 @@ function failureFocus(groups: readonly FeedbackGroup[]): string | null {
   return leaders.length === 1 ? leaders[0]?.environment ?? null : null;
 }
 
-export function createFeedbackStore(options: { clock?: FeedbackClock } = {}): FeedbackStore {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isFeedback(value: unknown): value is PracticeFeedback {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.feedbackId === "string" &&
+    typeof value.userId === "string" &&
+    typeof value.cardId === "string" &&
+    RESULTS.includes(value.result as PracticeResult) &&
+    (value.environment === null || typeof value.environment === "string") &&
+    (value.cost === null || typeof value.cost === "string") &&
+    typeof value.submittedAt === "string"
+  );
+}
+
+export function parseFeedbackSnapshot(input: unknown): FeedbackSnapshot | null {
+  if (!isRecord(input) || input.version !== 1 || !Array.isArray(input.records)) {
+    return null;
+  }
+  if (!input.records.every(isFeedback)) {
+    return null;
+  }
+  return { version: 1, records: structuredClone(input.records) };
+}
+
+function uniqueRecords(records: readonly PracticeFeedback[]): PracticeFeedback[] {
+  const byKey = new Map<string, PracticeFeedback>();
+  for (const record of records) {
+    byKey.set(`${record.userId}|${record.cardId}`, structuredClone(record));
+  }
+  return [...byKey.values()];
+}
+
+export function createFeedbackStore(options: FeedbackStoreOptions = {}): FeedbackStore {
   const clock = options.clock ?? defaultClock();
-  const records: PracticeFeedback[] = [];
+  const records: PracticeFeedback[] = uniqueRecords(options.snapshot?.records ?? []);
 
   return {
     submit(input) {
@@ -158,6 +204,10 @@ export function createFeedbackStore(options: { clock?: FeedbackClock } = {}): Fe
       }
       const useful = recordsForCard.filter((record) => record.result === "useful").length;
       return { ...base, percentage: Math.round((useful / recordsForCard.length) * 100) };
+    },
+
+    snapshot() {
+      return { version: 1, records: structuredClone(records) };
     }
   };
 }
