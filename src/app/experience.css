@@ -1,16 +1,16 @@
 .experience-list {
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: #fffdf7;
+  min-width: 0;
 }
 
-.experience-list h2 {
-  margin: 0 0 12px;
+.section-note {
+  margin-bottom: var(--s4);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  max-width: 680px;
 }
 
 .experience-card {
-  padding: 14px 0;
+  padding: var(--s6) 0;
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
@@ -19,70 +19,95 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s2);
+}
+
+.experience-head strong {
+  font: 600 1rem var(--serif);
 }
 
 .experience-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--ink-soft);
+  gap: var(--s2);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.experience-badges span {
+  padding: 2px var(--s2);
+  background: var(--surface);
+  border-radius: 3px;
 }
 
 .experience-original {
-  margin: 10px 0 6px;
+  margin: var(--s3) 0 var(--s2);
+  padding-left: var(--s4);
+  border-left: 2px solid var(--line-strong);
   color: var(--ink);
+  font: 1rem/1.85 var(--serif);
 }
 
 .experience-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--s2);
+  margin-top: var(--s3);
 }
 
 .experience-form {
   display: grid;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--paper);
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .experience-form label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--s2);
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 
-.experience-form input[type="text"] {
-  min-height: 32px;
+.experience-form input[type="text"],
+.experience-form select {
+  min-height: 34px;
   flex: 1;
-  min-width: 140px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px 10px;
-  font: inherit;
+  min-width: 150px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--s2);
+  background: var(--sheet);
+  font-size: 0.8125rem;
 }
 
 .experience-form textarea {
   width: 100%;
-  min-height: 220px;
+  min-height: 240px;
   resize: vertical;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px;
-  background: #fffaf0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--s3);
+  background: var(--sheet);
   color: var(--ink);
-  font: 13px/1.55 ui-monospace, "Cascadia Mono", monospace;
+  font: 0.8125rem/1.6 var(--mono);
+}
+
+.experience-form strong {
+  font: 600 1rem var(--serif);
 }
 
 .draft-note {
-  color: var(--accent);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.experience-list .notice {
+  white-space: pre-line;
 }
 
 @media (prefers-reduced-motion: reduce) {

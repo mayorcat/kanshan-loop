@@ -63,6 +63,8 @@ interface ExperienceListProps {
   readonly workspace: DemoWorkspace;
   readonly initialFeedback: FeedbackSnapshot;
   readonly initialDraft: string | null;
+  readonly onFeedbackChange?: (snapshot: FeedbackSnapshot) => void;
+  readonly onDraftChange?: (draft: string | null) => void;
 }
 
 function persist(patch: WorkspacePatch): boolean {
@@ -73,7 +75,9 @@ function persist(patch: WorkspacePatch): boolean {
 export function ExperienceList({
   workspace,
   initialFeedback,
-  initialDraft
+  initialDraft,
+  onFeedbackChange,
+  onDraftChange
 }: ExperienceListProps) {
   const [feedbackStore] = useState(() =>
     createFeedbackStore({ snapshot: initialFeedback })
@@ -106,7 +110,9 @@ export function ExperienceList({
       environment: environment.trim() || null,
       cost: cost.trim() || null
     });
-    const stored = persist({ feedback: feedbackStore.snapshot() });
+    const snapshot = feedbackStore.snapshot();
+    const stored = persist({ feedback: snapshot });
+    onFeedbackChange?.(snapshot);
     setNotice(
       `实践记录已保存在本机；环境与成本可留空。${stored ? "" : "本次状态未能保存。"}`
     );
@@ -155,6 +161,7 @@ export function ExperienceList({
       });
       const markdown = toMarkdown(answer);
       setDraft(markdown);
+      onDraftChange?.(markdown);
       const stored = persist({ draft: markdown });
       setNotice(
         `草稿已保存在本机；发布由你核对后自行完成。${stored ? "" : "本次状态未能保存。"}`
@@ -179,7 +186,9 @@ export function ExperienceList({
 
   return (
     <section className="experience-list" data-revision={revision}>
-      <h2>经验卡 · 快捷操作</h2>
+      <p className="section-note">
+        只记录你实际试过的结果；收藏是记住，不等于授权。草稿只保存在本机，由你核对后自行发布。
+      </p>
       {workspace.experiences.map((card, index) => {
         const id = cardId(index);
         const feedback = feedbackStore.listByCard(id)[0];
@@ -204,9 +213,9 @@ export function ExperienceList({
               </p>
             ) : null}
             <div className="experience-actions">
-              <button type="button" onClick={favorite}>收藏提示</button>
-              <button type="button" onClick={() => setSelected(index)}>我试过</button>
-              <button type="button" onClick={() => write(index)} disabled={!feedback || !card.canonicalUrl}>
+              <button type="button" className="btn small" onClick={favorite}>收藏提示</button>
+              <button type="button" className="btn small" onClick={() => setSelected(index)}>我试过</button>
+              <button type="button" className="btn small" onClick={() => write(index)} disabled={!feedback || !card.canonicalUrl}>
                 写经验
               </button>
             </div>
@@ -238,7 +247,7 @@ export function ExperienceList({
                   <input type="checkbox" checked={practiced} onChange={(event) => setPracticed(event.target.checked)} />
                   我已按步骤实际试过，且操作没有失败
                 </label>
-                <button type="submit">保存实践记录</button>
+                <button type="submit" className="btn primary small">保存实践记录</button>
               </form>
             ) : null}
           </article>
@@ -254,10 +263,11 @@ export function ExperienceList({
             onChange={(event) => {
               const value = event.target.value;
               setDraft(value);
+              onDraftChange?.(value);
               persist({ draft: value });
             }}
           />
-          <button type="button" onClick={copy}>复制草稿</button>
+          <button type="button" className="btn small" onClick={copy}>复制草稿</button>
         </div>
       ) : null}
       {notice ? <p className="notice" role="status">{notice}</p> : null}

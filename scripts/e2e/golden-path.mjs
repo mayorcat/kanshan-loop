@@ -114,6 +114,7 @@ try {
   assert((await page.locator(".source-live").count()) === 0, "没有伪装实时来源");
 
   await page.getByRole("button", { name: "确认这张桌" }).click();
+  await page.locator(".nav button").filter({ hasText: "圆桌" }).click();
   await page.getByRole("button", { name: "收藏", exact: true }).click();
   assert((await page.locator("body").innerText()).includes("收藏已更新"), "收藏与授权分离提示");
   await page.getByRole("button", { name: "启用（仅步骤）" }).click();
@@ -136,6 +137,7 @@ try {
   assert(draft.includes("看山整理，请核对后发布"), "草稿含免责声明");
 
   await page.reload();
+  await page.locator(".nav button").filter({ hasText: "圆桌" }).click();
   await page.getByRole("button", { name: "取消收藏" }).waitFor();
   assert((await page.getByRole("button", { name: "确认这张桌" }).count()) === 0, "重启后恢复已确认状态");
   assert((await page.locator("body").innerText()).includes("Blender 4.3"), "重启后恢复实践记录");

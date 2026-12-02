@@ -1,142 +1,31 @@
-import { useEffect, useState, type ReactNode } from "react";
-
-import { resolveCharacterPresentation } from "../shell/character";
-import type { DetailSection } from "../roundtable/detail";
+import { useEffect, useRef, useState } from "react";
 import type { FeedbackSnapshot } from "../experience/feedback";
-import { ExperienceList } from "./ExperienceList";
+import { FALLBACK_IMAGE, resolveCharacterPresentation } from "../shell/character";
+import { Icon } from "./Icon";
+import { PAGE_TITLES, type PageId } from "./types";
+import type { WorkbenchPageActions, WorkbenchPageData } from "./pageProps";
+import { ChatPage } from "./pages/ChatPage";
+import { DiscoverPage, FavoritesPage, SettingsPage, TopicsPage } from "./pages/LibraryPages";
+import { RoundtablePage } from "./pages/RoundtablePage";
+import { TodayPage } from "./pages/TodayPage";
 import {
   buildDemoDetail,
   createDemoWorkspace,
-  sampleQuestion,
   type DemoWorkspace
 } from "./workspace";
 import {
   DEFAULT_WORKSPACE_STATE,
+  WORKSPACE_STORAGE_KEY,
   browserWorkspaceStorage,
   loadWorkspaceState,
   updateWorkspaceState
 } from "./workspaceStorage";
-import "./workbench.css";
-
-const SOURCE_LABELS = {
-  live: "实时",
-  snapshot: "快照",
-  "user-url": "用户提供"
-} as const;
-
-function SourceBadge({ mode }: { readonly mode: keyof typeof SOURCE_LABELS }) {
-  return <span className={`source source-${mode}`}>{SOURCE_LABELS[mode]}</span>;
-}
-
-function renderSection(section: DetailSection): ReactNode {
-  switch (section.kind) {
-    case "header":
-      return (
-        <header className="panel header-panel">
-          <div className="eyebrow">圆桌 · {section.edition}</div>
-          <h2>{section.title}</h2>
-          <p>{section.summary}</p>
-          {section.draftLabel ? <span className="draft-badge">{section.draftLabel}</span> : null}
-        </header>
-      );
-    case "metrics":
-      return (
-        <section className="metrics" aria-label="数据条">
-          <div><strong>{section.participantCount}</strong><span>席位</span></div>
-          <div><strong>{section.usefulCount}</strong><span>实践有效</span></div>
-          <div><strong>{section.notUsefulCount}</strong><span>实践无效</span></div>
-          <div><strong>{section.favorite ? "已收藏" : "未收藏"}</strong><span>收藏不授权</span></div>
-        </section>
-      );
-    case "curator":
-      return (
-        <p className="curator">
-          桌主：{section.display} · {section.role}
-          {section.verified ? " · 已核验" : " · 未核验"}
-        </p>
-      );
-    case "scopes":
-      return (
-        <section className="panel">
-          <h3>讨论范围</h3>
-          <ul>{section.items.map((item) => <li key={item.seat_id}>{item.scope}</li>)}</ul>
-        </section>
-      );
-    case "consensus":
-      return (
-        <section className="panel">
-          <h3>共识</h3>
-          {section.items.length === 0 ? <p className="muted">这张桌暂无共识。</p> : (
-            <ul>{section.items.map((item) => (
-              <li key={item.statement}>{item.statement}（{item.supporterCount} 席支持）</li>
-            ))}</ul>
-          )}
-        </section>
-      );
-    case "disagreements":
-      return (
-        <section className="panel">
-          <h3>分歧 · {section.count}</h3>
-          {section.items.length === 0 ? <p className="muted">{section.emptyText ?? "这桌暂无分歧"}</p> : (
-            section.items.map((item) => (
-              <article key={item.question}>
-                <h4>{item.question}</h4>
-                {item.positions.map((position) => (
-                  <p key={position.seat_id}>{position.stance}；条件：{position.condition}</p>
-                ))}
-              </article>
-            ))
-          )}
-        </section>
-      );
-    case "seats":
-      return (
-        <section className="panel">
-          <h3>席位 · {section.items.length}</h3>
-          {section.items.map((seat) => (
-            <article className="seat" key={seat.seat_id}>
-              <div className="seat-title">
-                <strong>{seat.authorDisplay}</strong>
-                <span>{seat.versionsLabel}</span>
-              </div>
-              <div className="chips">
-                {seat.badges.map((badge) => <span key={badge}>{badge}</span>)}
-                {seat.cards.map((card) => (
-                  <section className="seat-card" key={card.card_id}>
-                    <p>{card.claim.length > 180 ? `${card.claim.slice(0, 180)}…` : card.claim}</p>
-                    <div className="seat-meta">
-                      <SourceBadge mode={card.source.mode} />
-                      <span>{card.source.answered_at ?? "时间未知"}</span>
-                      <span>获取 {card.source.fetched_at.slice(0, 10)}</span>
-                      {card.noteLabel ? <span>{card.noteLabel}</span> : null}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            </article>
-          ))}
-        </section>
-      );
-    case "capabilities":
-      return (
-        <section className="panel">
-          <h3>能力与权限</h3>
-          <p>工具：{section.tools.length > 0 ? section.tools.join("、") : "未声明"}</p>
-          <p>权限：{section.permissions.length > 0 ? section.permissions.join("、") : "未声明"}</p>
-          <p className="muted">{section.notes}</p>
-        </section>
-      );
-    case "changelog":
-      return (
-        <section className="panel">
-          <h3>编辑记录</h3>
-          {section.items.length === 0 ? <p className="muted">暂无编辑记录。</p> : (
-            <ul>{section.items.map((item) => <li key={`${item.at}-${item.by}`}>{item.at}：{item.change}</li>)}</ul>
-          )}
-        </section>
-      );
-  }
-}
+import "./workbench-base.css";
+import "./workbench-content.css";
+import "./workbench-home-chat.css";
+import "./workbench-library.css";
+import "./workbench-roundtable.css";
+import "./workbench-responsive.css";
 
 interface LoadedWorkspace {
   readonly workspace: DemoWorkspace;
@@ -144,20 +33,32 @@ interface LoadedWorkspace {
   readonly initialDraft: string | null;
 }
 
-function persistWorkspace(patch: {
-  confirmed?: boolean;
-  favorite?: boolean;
-}): boolean {
+const NAV_ITEMS: readonly { id: PageId; label: string; icon: Parameters<typeof Icon>[0]["name"] }[] = [
+  { id: "today", label: "今天", icon: "home" },
+  { id: "chat", label: "对话", icon: "chat" },
+  { id: "discover", label: "发现", icon: "compass" },
+  { id: "topics", label: "话题", icon: "topic" },
+  { id: "roundtable", label: "圆桌", icon: "table" },
+  { id: "favorites", label: "我的收藏", icon: "bookmark" }
+];
+
+function persistWorkspace(patch: { confirmed?: boolean; favorite?: boolean }): boolean {
   const storage = browserWorkspaceStorage();
   return storage ? updateWorkspaceState(storage, patch) : false;
 }
 
 export function Workbench() {
   const [loaded, setLoaded] = useState<LoadedWorkspace | null>(null);
+  const [page, setPage] = useState<PageId>("today");
+  const [query, setQuery] = useState("");
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const [asked, setAsked] = useState<string | null>(null);
-  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const [liveFeedback, setLiveFeedback] = useState<FeedbackSnapshot | null>(null);
+  const [liveDraft, setLiveDraft] = useState<{ value: string | null } | null>(null);
+  const searchInput = useRef<HTMLInputElement | null>(null);
+  const reducedMotion =
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const pet = resolveCharacterPresentation("idle", reducedMotion);
 
   useEffect(() => {
     let active = true;
@@ -183,8 +84,19 @@ export function Workbench() {
     };
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInput.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   if (!loaded) {
-    return <main className="loading">正在整理核对过的经验…</main>;
+    return <main className="wb-loading">正在整理核对过的经验…</main>;
   }
 
   const { workspace, initialFeedback, initialDraft } = loaded;
@@ -192,8 +104,8 @@ export function Workbench() {
   const state = workspace.store.state(workspace.table.id);
   const draft = state?.table.draft ?? true;
   const favorite = state?.favorite ?? false;
-  const granted = state?.grantedCapabilities ?? [];
-  const character = resolveCharacterPresentation("idle", reducedMotion);
+  const feedback = liveFeedback ?? initialFeedback;
+  const savedDraft = liveDraft ? liveDraft.value : initialDraft;
 
   const refresh = (message: string) => {
     setNotice(message);
@@ -203,10 +115,9 @@ export function Workbench() {
   const confirm = () => {
     workspace.store.confirm(workspace.table.id);
     const stored = persistWorkspace({ confirmed: true });
-    refresh(
-      `已确认这张桌。收藏仍不会授予任何执行权限。${stored ? "" : "；本次状态未能保存。"}`
-    );
+    refresh(`已确认这张桌。收藏仍不会授予任何执行权限。${stored ? "" : "本次状态未能保存。"}`);
   };
+
   const toggleFavorite = () => {
     const changed = favorite
       ? workspace.store.unfavorite(workspace.table.id)
@@ -221,6 +132,7 @@ export function Workbench() {
     });
     refresh(`收藏已更新；收藏不授予工具或权限。${stored ? "" : "本次状态未能保存。"}`);
   };
+
   const enable = () => {
     const result = workspace.store.enable(workspace.table.id, []);
     refresh(
@@ -232,55 +144,151 @@ export function Workbench() {
     );
   };
 
+  const clearLocalData = () => {
+    if (!window.confirm("清空本机的确认、收藏、实践与草稿？此操作无法撤销。")) return;
+    try {
+      window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+    } catch {
+      // 存储不可用时无可清空。
+    }
+    window.location.reload();
+  };
+
+  const actions: WorkbenchPageActions = {
+    navigate: setPage,
+    search: setQuery,
+    confirm,
+    toggleFavorite,
+    enable,
+    clearLocalData,
+    feedbackChanged: setLiveFeedback,
+    draftChanged: (value) => setLiveDraft({ value })
+  };
+
+  const data: WorkbenchPageData = {
+    workspace,
+    detail,
+    state,
+    feedback,
+    draft: savedDraft,
+    notice,
+    query
+  };
+
+  const counts = {
+    roundtable: draft ? "待确认" : "1",
+    favorites: favorite ? "1" : "0"
+  };
+
   return (
-    <main className="workbench" data-revision={revision}>
-      <header className="topbar">
-        <div>
-          <div className="brand">看山·共进</div>
-          <h1>把答主的经验，放到手边</h1>
-        </div>
-        <div className="top-meta">
-          <span className="snapshot-note">{workspace.snapshotNote}</span>
-          <span className="offline-note">实时问答未连接 · 先看已核对快照</span>
-        </div>
-      </header>
+    <div className="wb-shell" data-revision={revision}>
+      <aside className="rail" aria-label="主导航">
+        <button type="button" className="brand" onClick={() => setPage("today")} aria-label="回到今天">
+          <img src={FALLBACK_IMAGE} alt="" width="42" height="42" />
+          <span className="brand-text">
+            <span className="brand-name">看山·共进</span>
+            <span className="brand-sub">经验，一起用上</span>
+          </span>
+        </button>
 
-      <div className="layout">
-        <aside className="assistant">
-          <img src={character.source} alt="" className="assistant-image" />
-          <strong>{character.label}</strong>
-          <p>我在桌边。先一起核对这桌经验，再决定要不要做。</p>
-          <button type="button" className="sample" onClick={() => setAsked(sampleQuestion(workspace))}>
-            用一个示例问题开始
-          </button>
-          {asked ? <p className="notice">已放入提问：{asked}<br />实时问答未连接，不伪造回答。</p> : null}
-          <div className="capability-card">
-            <strong>Blender</strong>
-            <span>未连接 · 仅步骤</span>
-            <p>不显示执行按钮，也不声称已经完成本机操作。</p>
-          </div>
-        </aside>
+        <button type="button" className="ask" onClick={() => setPage("chat")}>
+          <Icon name="plus" />
+          <span>问看山</span>
+        </button>
 
-        <section className="content">
-          <div className="actions" aria-label="圆桌操作">
-            {draft ? <button type="button" onClick={confirm}>确认这张桌</button> : null}
-            <button type="button" onClick={toggleFavorite} disabled={draft}>
-              {favorite ? "取消收藏" : "收藏"}
+        <nav className="nav">
+          <p className="nav-label">此刻</p>
+          {NAV_ITEMS.slice(0, 2).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={page === item.id ? "on" : undefined}
+              aria-current={page === item.id ? "page" : undefined}
+              onClick={() => setPage(item.id)}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
             </button>
-            <button type="button" onClick={enable} disabled={draft}>启用（仅步骤）</button>
-            <span className="granted">已授予：{granted.length > 0 ? granted.join("、") : "无"}</span>
+          ))}
+          <p className="nav-label">经验</p>
+          {NAV_ITEMS.slice(2).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={page === item.id ? "on" : undefined}
+              aria-current={page === item.id ? "page" : undefined}
+              onClick={() => setPage(item.id)}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+              {item.id === "roundtable" ? <span className="count">{counts.roundtable}</span> : null}
+              {item.id === "favorites" ? <span className="count">{counts.favorites}</span> : null}
+            </button>
+          ))}
+        </nav>
+
+        <div className="rail-bottom">
+          <nav className="nav" aria-label="系统导航">
+            <button
+              type="button"
+              className={page === "settings" ? "on" : undefined}
+              aria-current={page === "settings" ? "page" : undefined}
+              onClick={() => setPage("settings")}
+            >
+              <Icon name="settings" />
+              <span>设置</span>
+            </button>
+          </nav>
+          <button type="button" className="pet" onClick={() => setPage("chat")}>
+            <img src={pet.source} alt="" width="40" height="40" />
+            <span>
+              <strong>看山在这儿</strong>
+              <small>不读屏 · 不打扰</small>
+            </span>
+          </button>
+          <p className="rail-version">v0.1.0 · 快照版</p>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div className="location">
+            <span className="root">看山·共进</span>
+            <span className="sep">/</span>
+            <strong>{PAGE_TITLES[page]}</strong>
           </div>
-          {notice ? <p className="notice" role="status">{notice}</p> : null}
-          {detail ? detail.sections.map((section) => (
-            <div key={section.kind}>{renderSection(section)}</div>
-          )) : <p className="notice">这张桌暂时不可用。</p>}
-          <ExperienceList
-            workspace={workspace}
-            initialFeedback={initialFeedback}
-            initialDraft={initialDraft}
-          />
-        </section>
-      </div>
-    </main>
+          <form
+            className="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setPage("discover");
+            }}
+          >
+            <Icon name="search" />
+            <input
+              ref={searchInput}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="找经验、话题或答主"
+              aria-label="搜索经验和话题"
+            />
+            <kbd>Ctrl K</kbd>
+          </form>
+          <div className="top-actions">
+            <span className="demo-label">快照数据 · 未连接</span>
+          </div>
+        </header>
+
+        <div className="workspace">
+          {page === "today" ? <TodayPage data={data} actions={actions} /> : null}
+          {page === "chat" ? <ChatPage data={data} actions={actions} /> : null}
+          {page === "discover" ? <DiscoverPage data={data} actions={actions} /> : null}
+          {page === "topics" ? <TopicsPage data={data} actions={actions} /> : null}
+          {page === "roundtable" ? <RoundtablePage data={data} actions={actions} /> : null}
+          {page === "favorites" ? <FavoritesPage data={data} actions={actions} /> : null}
+          {page === "settings" ? <SettingsPage data={data} actions={actions} /> : null}
+        </div>
+      </main>
+    </div>
   );
 }
