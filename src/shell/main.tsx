@@ -1,8 +1,21 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { CompanionWindow } from "./CompanionWindow";
 import "./shell.css";
+import { Workbench } from "../app/Workbench";
+import { CompanionWindow } from "./CompanionWindow";
+
+function isWorkbenchWindow(): boolean {
+  if (new URLSearchParams(window.location.search).get("view") === "workbench") {
+    return true;
+  }
+  try {
+    return getCurrentWindow().label === "workbench";
+  } catch {
+    return false;
+  }
+}
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
@@ -11,6 +24,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <CompanionWindow />
+    {isWorkbenchWindow() ? <Workbench /> : <CompanionWindow />}
   </StrictMode>
 );
