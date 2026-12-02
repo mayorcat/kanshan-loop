@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { resolveCharacterPresentation } from "../shell/character";
 import type { DetailSection } from "../roundtable/detail";
+import { ExperienceList } from "./ExperienceList";
 import {
   buildDemoDetail,
   createDemoWorkspace,
@@ -232,6 +233,7 @@ export function Workbench() {
           {detail ? detail.sections.map((section) => (
             <div key={section.kind}>{renderSection(section)}</div>
           )) : <p className="notice">这张桌暂时不可用。</p>}
+          <ExperienceList workspace={workspace} />
         </section>
       </div>
     </main>

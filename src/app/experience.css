@@ -1,0 +1,92 @@
+.experience-list {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fffdf7;
+}
+
+.experience-list h2 {
+  margin: 0 0 12px;
+}
+
+.experience-card {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.experience-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.experience-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.experience-original {
+  margin: 10px 0 6px;
+  color: var(--ink);
+}
+
+.experience-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.experience-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.experience-form label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.experience-form input[type="text"] {
+  min-height: 32px;
+  flex: 1;
+  min-width: 140px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+}
+
+.experience-form textarea {
+  width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  background: #fffaf0;
+  color: var(--ink);
+  font: 13px/1.55 ui-monospace, "Cascadia Mono", monospace;
+}
+
+.draft-note {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experience-form textarea {
+    scroll-behavior: auto;
+  }
+}
