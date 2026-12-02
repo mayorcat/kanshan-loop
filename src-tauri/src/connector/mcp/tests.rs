@@ -192,6 +192,7 @@ async fn contracts_expose_identity_schema_source_time_and_safe_preview() {
     let status = &host.list_servers()[0];
     assert_eq!(status.server_name.as_deref(), Some("t7-mock"));
     assert_eq!(status.server_version.as_deref(), Some("0.1.0"));
+    assert_eq!(status.protocol_version.as_deref(), Some("2025-11-25"));
     let tools = host.list_tools("mock").await.unwrap();
     let read = tools.iter().find(|tool| tool.name == "read_scene").unwrap();
     assert_eq!(read.input_schema["additionalProperties"], false);
@@ -272,6 +273,38 @@ async fn unmarked_requires_approval_and_invalid_tickets_never_reach_the_server()
             .unwrap_err()
             .code,
         "ARGS_CHANGED"
+    );
+    assert_eq!(marker_text(&marker).matches("call:").count(), 0);
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn invalid_arguments_are_rejected_before_reaching_the_server() {
+    let marker = marker_path("invalid-args");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    let wrong_type = json!({"value": 123}).as_object().unwrap().clone();
+    let missing = serde_json::Map::new();
+    let extra = json!({"value": "x", "extra": true})
+        .as_object()
+        .unwrap()
+        .clone();
+    for args in [wrong_type, missing, extra] {
+        assert_eq!(
+            host.prepare_write("mock", "write_scene", args, 0)
+                .await
+                .unwrap_err()
+                .code,
+            "INVALID_ARGS"
+        );
+    }
+    let read_extra = json!({"extra": 1}).as_object().unwrap().clone();
+    assert_eq!(
+        host.call_tool("mock", "read_scene", read_extra, None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "INVALID_ARGS"
     );
     assert_eq!(marker_text(&marker).matches("call:").count(), 0);
     host.disable("mock").await.unwrap();

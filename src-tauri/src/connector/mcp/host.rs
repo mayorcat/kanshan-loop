@@ -47,6 +47,60 @@ fn tool_view(tool: &Tool) -> ToolView {
     }
 }
 
+fn validate_arguments(
+    view: &ToolView,
+    args: &serde_json::Map<String, serde_json::Value>,
+) -> Result<(), McpError> {
+    let schema = &view.input_schema;
+    let Some(properties) = schema.get("properties").and_then(|value| value.as_object()) else {
+        return Ok(());
+    };
+    if let Some(required) = schema.get("required").and_then(|value| value.as_array()) {
+        for name in required.iter().filter_map(|value| value.as_str()) {
+            if !args.contains_key(name) {
+                return Err(McpError::new("INVALID_ARGS", "参数不符合工具声明"));
+            }
+        }
+    }
+    if schema.get("additionalProperties") == Some(&serde_json::Value::Bool(false))
+        && args.keys().any(|name| !properties.contains_key(name))
+    {
+        return Err(McpError::new("INVALID_ARGS", "参数不符合工具声明"));
+    }
+    for (name, value) in args {
+        let Some(property) = properties.get(name) else {
+            continue;
+        };
+        if let Some(types) = property.get("type") {
+            if !schema_type_matches(types, value) {
+                return Err(McpError::new("INVALID_ARGS", "参数不符合工具声明"));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn schema_type_matches(schema_type: &serde_json::Value, value: &serde_json::Value) -> bool {
+    let matches = |expected: &str| match expected {
+        "null" => value.is_null(),
+        "boolean" => value.is_boolean(),
+        "number" => value.is_number(),
+        "integer" => value.as_i64().is_some() || value.as_u64().is_some(),
+        "string" => value.is_string(),
+        "array" => value.is_array(),
+        "object" => value.is_object(),
+        _ => true,
+    };
+    match schema_type {
+        serde_json::Value::String(expected) => matches(expected),
+        serde_json::Value::Array(expected) => expected
+            .iter()
+            .filter_map(|entry| entry.as_str())
+            .any(matches),
+        _ => true,
+    }
+}
+
 fn unix_millis_now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -75,6 +129,7 @@ struct RunningServer {
     tools: Vec<ToolView>,
     server_name: Option<String>,
     server_version: Option<String>,
+    protocol_version: Option<String>,
     tools_dirty: Arc<AtomicBool>,
     generation: u64,
 }
@@ -104,6 +159,7 @@ pub struct ServerStatus {
     pub name: String,
     pub server_name: Option<String>,
     pub server_version: Option<String>,
+    pub protocol_version: Option<String>,
     pub enabled: bool,
     pub tool_count: usize,
 }
@@ -190,10 +246,17 @@ impl McpHost {
                     .as_ref()
                     .and_then(|info| info.server_info.as_ref())
                     .map(|info| info.version.clone());
-                Ok::<_, &'static str>((client, tools, server_name, server_version))
+                let protocol_version = info.as_ref().map(|info| info.protocol_version.to_string());
+                Ok::<_, &'static str>((
+                    client,
+                    tools,
+                    server_name,
+                    server_version,
+                    protocol_version,
+                ))
             })
             .await;
-        let (client, tools, server_name, server_version) = match startup {
+        let (client, tools, server_name, server_version, protocol_version) = match startup {
             Ok(Ok(started)) => started,
             Ok(Err(message)) => return Err(McpError::new("UPSTREAM", message)),
             Err(_) => return Err(McpError::new("UPSTREAM", "服务启动超时")),
@@ -207,6 +270,7 @@ impl McpHost {
                 tools,
                 server_name,
                 server_version,
+                protocol_version,
                 tools_dirty: dirty,
                 generation,
             },
@@ -260,6 +324,7 @@ impl McpHost {
             return Err(error);
         }
         let view = self.allowed_tool(server, server_id, tool)?;
+        validate_arguments(&view, &args)?;
         if view.safety != ToolSafety::Write {
             return Err(McpError::new("NOT_ALLOWED", "只读工具无需写授权"));
         }
@@ -285,6 +350,7 @@ impl McpHost {
                 return Err(error);
             }
             let view = self.allowed_tool(server, server_id, tool)?;
+            validate_arguments(&view, &args)?;
             (
                 server.client.peer().clone(),
                 server.tools_dirty.clone(),
@@ -319,20 +385,24 @@ impl McpHost {
         let params = CallToolRequestParams::new(tool.to_string()).with_arguments(args);
         let result = tokio::time::timeout(self.call_timeout, peer.call_tool(params)).await;
         match result {
-            Ok(Ok(result)) => Ok(ToolCallOutput {
-                server_id: server_id.to_string(),
-                tool: tool.to_string(),
-                fetched_at_ms: unix_millis_now(),
-                content_text: result
-                    .content
-                    .iter()
-                    .filter_map(|block| block.as_text())
-                    .map(|text| text.text.as_str())
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-                structured_content: result.structured_content,
-                is_error: result.is_error == Some(true),
-            }),
+            Ok(Ok(result)) => {
+                let is_error = result.is_error == Some(true);
+                tracing::info!(server_id, tool, is_error, "MCP 工具调用完成");
+                Ok(ToolCallOutput {
+                    server_id: server_id.to_string(),
+                    tool: tool.to_string(),
+                    fetched_at_ms: unix_millis_now(),
+                    content_text: result
+                        .content
+                        .iter()
+                        .filter_map(|block| block.as_text())
+                        .map(|text| text.text.as_str())
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    structured_content: result.structured_content,
+                    is_error,
+                })
+            }
             Ok(Err(_)) => {
                 let current = self.retire_connection(server_id, generation).await;
                 let (code, message) = if write {
@@ -342,6 +412,7 @@ impl McpHost {
                 } else {
                     ("NOT_CONNECTED", "本地服务未连接")
                 };
+                tracing::warn!(server_id, tool, code, "MCP 工具调用失败");
                 Err(McpError::new(code, message))
             }
             Err(_) => {
@@ -353,6 +424,7 @@ impl McpHost {
                 } else {
                     ("NOT_CONNECTED", "本地服务未连接")
                 };
+                tracing::warn!(server_id, tool, code, "MCP 工具调用失败");
                 Err(McpError::new(code, message))
             }
         }
@@ -376,6 +448,8 @@ impl McpHost {
                             server_name: connection.and_then(|server| server.server_name.clone()),
                             server_version: connection
                                 .and_then(|server| server.server_version.clone()),
+                            protocol_version: connection
+                                .and_then(|server| server.protocol_version.clone()),
                             enabled: config.enabled && connection.is_some(),
                             tool_count: connection.map(|server| server.tools.len()).unwrap_or(0),
                         }

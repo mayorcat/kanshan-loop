@@ -4,7 +4,7 @@ import fs from "node:fs";
 const marker = process.env.MCP_MOCK_MARKER ?? "";
 const tools = [
   { name: "read_scene", description: "Read mock scene", inputSchema: { type: "object", properties: {}, additionalProperties: false }, outputSchema: { type: "object", properties: { scene: { type: "string" } } }, annotations: { readOnlyHint: true } },
-  { name: "write_scene", inputSchema: { type: "object", properties: { value: { type: "string" } }, required: ["value"] }, annotations: { readOnlyHint: false, destructiveHint: true } },
+  { name: "write_scene", inputSchema: { type: "object", properties: { value: { type: "string" } }, required: ["value"], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: true } },
   { name: "unmarked_tool", inputSchema: { type: "object", properties: {} } },
   { name: "hang", inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: true } },
   { name: "fail", inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: true } },
