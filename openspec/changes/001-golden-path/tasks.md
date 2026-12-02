@@ -128,13 +128,14 @@
 
 ---
 
-## T12 命令接线与持久化（承接 T3 规则层）
+## T12 工作台窗口与本地成品（冲刺重排）
 
-- 范围：`src-tauri/`（send_message / escalate_chat 命令、会话与任务持久化）、`src/chat/` 与 `src/task/` 的接线层、`src/shell/` 点击/拖动仲裁
-- 产出：气泡与工作台经真实命令创建会话与任务；规则层状态落库并在持久化成功后广播 `task.event.v1`；点击与拖动互不吞没
-- 验收：`pnpm test` ＋ `cargo test --manifest-path src-tauri/Cargo.toml` ＋ 手动清单（双击升级不重复、拖动中点击不触发轻聊）
-- 禁止：绕过 T3 规则层的状态语义直接改任务状态；持久化成功前广播事件
-- Route：标准（涉数据迁移部分提交前人工逐条审查）
+- 范围：`src/app/`、`src/styles/`、`src/data/demo-snapshot.ts`、`src/shell/`、`src-tauri/tauri.conf.json`、`src-tauri/src/{window,commands,tray,lib}.rs`、`src-tauri/capabilities/default.json`、`tests/workspace.test.ts`、`tests/shell-gesture.test.ts`
+- 产出：单击角色或托盘打开单 `workbench` 窗口；用 `tests/fixtures/zhihu/blender-copy.json` 的真实快照走既有建桌/圆桌/经验规则层，生成一张标明「AI 起草，未经确认」的草稿桌；支持确认、收藏、启用、我试过、写经验与 Markdown 导出；Blender 无连接时明确「仅步骤」
+- 验收：`pnpm test -- workspace shell-gesture` ＋ 全量 `pnpm gate` ＋ `cargo test --manifest-path src-tauri/Cargo.toml` ＋ 手动清单（单击开窗、拖动 8px 不触发、关闭工作台只隐藏、快照标注、草稿确认、收藏不授权）
+- 禁止：伪造实时来源或模型回答；伪造 Blender 已连接/执行成功；自动发布、评论或私信；新增 SQLite/模型 SDK/UI 组件库依赖；前端直接执行 SQL
+- Route：标准
+- 说明：为最快出成品，原 T12「Rust 会话/任务持久化＋气泡窗口」拆为后置 T12b，不在本轮实现；本轮工作台为前端内存＋既有纯 TS 规则层，关闭工作台不丢、整机重启丢失属已知限制，运行说明必须如实披露。快照、草稿、仅步骤均为产品允许的降级路径，不得冒充实时或执行能力。
 
 ## T13 实践反馈与回答草稿
 
