@@ -7,6 +7,7 @@ use crate::app_state::{PlacementMode, ShellState, SizeTier};
 use crate::geometry::{self, MonitorInfo, Rect};
 
 pub const WINDOW_LABEL: &str = "companion";
+pub const WORKBENCH_LABEL: &str = "workbench";
 const MIN_VISIBLE_LOGICAL: f64 = 48.0;
 const INITIAL_INSET_LOGICAL: f64 = 24.0;
 const DEFAULT_LOGICAL_SIZE: f64 = 144.0;

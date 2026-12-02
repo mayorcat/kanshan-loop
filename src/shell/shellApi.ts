@@ -10,3 +10,12 @@ export async function getShellState(): Promise<ShellSnapshot> {
     return DEFAULT_SHELL_SNAPSHOT;
   }
 }
+
+export async function openWorkbench(): Promise<boolean> {
+  try {
+    await invoke("open_workbench");
+    return true;
+  } catch {
+    return false;
+  }
+}

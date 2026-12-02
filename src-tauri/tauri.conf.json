@@ -28,6 +28,18 @@
         "visible": false,
         "noRedirectionBitmap": true,
         "dragDropEnabled": false
+      },
+      {
+        "label": "workbench",
+        "title": "看山·共进 · 工作台",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true,
+        "visible": false,
+        "skipTaskbar": false
       }
     ],
     "security": {

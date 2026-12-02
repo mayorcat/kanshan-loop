@@ -1,8 +1,14 @@
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { FALLBACK_IMAGE, resolveCharacterPresentation, type CharacterState } from "./character";
-import { getShellState } from "./shellApi";
+import {
+  classifyPointerGesture,
+  DRAG_THRESHOLD_PX,
+  type PointerPoint
+} from "./gesture";
+import { getShellState, openWorkbench } from "./shellApi";
 import { DEFAULT_SHELL_SNAPSHOT, parseShellSnapshot, type ShellSnapshot } from "./shellState";
 
 const DEFAULT_STATE: CharacterState = "idle";
@@ -70,9 +76,76 @@ export function CompanionWindow() {
 
   const presentation = resolveCharacterPresentation(DEFAULT_STATE, reducedMotion);
   const source = failed ? FALLBACK_IMAGE : presentation.source;
+  const gesture = useRef<{ point: PointerPoint; startedAt: number } | null>(null);
+  const dragStarted = useRef(false);
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    dragStarted.current = false;
+    gesture.current = {
+      point: { x: event.clientX, y: event.clientY },
+      startedAt: Date.now()
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const start = gesture.current;
+    if (!start || dragStarted.current) {
+      return;
+    }
+    const distance = Math.hypot(
+      event.clientX - start.point.x,
+      event.clientY - start.point.y
+    );
+    if (distance >= DRAG_THRESHOLD_PX) {
+      dragStarted.current = true;
+      gesture.current = null;
+      void getCurrentWindow().startDragging().catch(() => {});
+    }
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const start = gesture.current;
+    gesture.current = null;
+    if (!start || dragStarted.current) {
+      return;
+    }
+    const action = classifyPointerGesture(
+      start.point,
+      { x: event.clientX, y: event.clientY },
+      Date.now() - start.startedAt,
+      event.button
+    );
+    if (action === "click") {
+      void openWorkbench();
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      void openWorkbench();
+    }
+  };
 
   return (
-    <div className="companion" data-tauri-drag-region data-size={shell.sizeTier}>
+    <div
+      className="companion"
+      data-size={shell.sizeTier}
+      role="button"
+      tabIndex={0}
+      aria-label="打开看山工作台"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        gesture.current = null;
+      }}
+      onKeyDown={handleKeyDown}
+    >
       <img
         className="character"
         src={source}

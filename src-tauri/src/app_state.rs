@@ -69,6 +69,13 @@ impl ShellError {
             message: "角色窗口状态暂时不可用".to_string(),
         }
     }
+
+    pub fn workbench_unavailable() -> Self {
+        Self {
+            code: "WORKBENCH_UNAVAILABLE".to_string(),
+            message: "工作台窗口暂时不可用".to_string(),
+        }
+    }
 }
 
 #[cfg(test)]

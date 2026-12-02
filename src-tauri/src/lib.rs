@@ -16,7 +16,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(single_instance::plugin())
         .manage(Mutex::new(app_state::ShellState::default()))
-        .invoke_handler(tauri::generate_handler![commands::shell_get_state])
+        .invoke_handler(tauri::generate_handler![
+            commands::shell_get_state,
+            commands::open_workbench
+        ])
         .setup(|app| {
             if let Some(companion) = app.get_webview_window(window::WINDOW_LABEL) {
                 window::setup(&companion)?;
@@ -44,6 +47,13 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == window::WORKBENCH_LABEL {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+                return;
+            }
             if window.label() != window::WINDOW_LABEL {
                 return;
             }

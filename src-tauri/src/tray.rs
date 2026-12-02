@@ -59,6 +59,7 @@ fn build_menu(app: &AppHandle<Wry>, state: ShellState) -> tauri::Result<Menu<Wry
         state.visible,
         None::<&str>,
     )?;
+    let workbench = MenuItem::with_id(app, "tray.workbench", "打开工作台", true, None::<&str>)?;
     let always_on_top = CheckMenuItem::with_id(
         app,
         "tray.always_on_top",
@@ -108,6 +109,7 @@ fn build_menu(app: &AppHandle<Wry>, state: ShellState) -> tauri::Result<Menu<Wry
         app,
         &[
             &show,
+            &workbench,
             &always_on_top,
             &sizes,
             &separator_one,
@@ -119,6 +121,14 @@ fn build_menu(app: &AppHandle<Wry>, state: ShellState) -> tauri::Result<Menu<Wry
 }
 
 fn handle_menu(app: &AppHandle<Wry>, id: &str) {
+    if id == "tray.workbench" {
+        if let Some(workbench) = app.get_webview_window(window::WORKBENCH_LABEL) {
+            let _ = workbench.show();
+            let _ = workbench.unminimize();
+            let _ = workbench.set_focus();
+        }
+        return;
+    }
     let Some(companion) = app.get_webview_window(window::WINDOW_LABEL) else {
         return;
     };
