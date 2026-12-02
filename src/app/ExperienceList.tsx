@@ -4,6 +4,7 @@ import {
   createFeedbackStore,
   renderFeedbackText,
   type FeedbackCard,
+  type FeedbackSnapshot,
   type PracticeResult
 } from "../experience/feedback";
 import {
@@ -12,6 +13,11 @@ import {
 } from "../experience/draft";
 import type { ExperienceCardView } from "../experience";
 import type { DemoWorkspace } from "./workspace";
+import {
+  browserWorkspaceStorage,
+  updateWorkspaceState,
+  type WorkspacePatch
+} from "./workspaceStorage";
 import "./experience.css";
 
 const MODE_LABELS = { live: "实时", snapshot: "快照", "user-url": "用户提供" } as const;
@@ -53,15 +59,32 @@ function feedbackCard(card: ExperienceCardView, cardId: string): FeedbackCard {
   };
 }
 
-export function ExperienceList({ workspace }: { readonly workspace: DemoWorkspace }) {
-  const [feedbackStore] = useState(() => createFeedbackStore());
+interface ExperienceListProps {
+  readonly workspace: DemoWorkspace;
+  readonly initialFeedback: FeedbackSnapshot;
+  readonly initialDraft: string | null;
+}
+
+function persist(patch: WorkspacePatch): boolean {
+  const storage = browserWorkspaceStorage();
+  return storage ? updateWorkspaceState(storage, patch) : false;
+}
+
+export function ExperienceList({
+  workspace,
+  initialFeedback,
+  initialDraft
+}: ExperienceListProps) {
+  const [feedbackStore] = useState(() =>
+    createFeedbackStore({ snapshot: initialFeedback })
+  );
   const [selected, setSelected] = useState<number | null>(null);
   const [result, setResult] = useState<PracticeResult>("useful");
   const [environment, setEnvironment] = useState("");
   const [cost, setCost] = useState("");
   const [practiced, setPracticed] = useState(false);
   const [notice, setNotice] = useState("");
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(initialDraft);
   const [revision, setRevision] = useState(0);
 
   const cardId = (index: number) => `demo-card-${index + 1}`;
@@ -83,7 +106,10 @@ export function ExperienceList({ workspace }: { readonly workspace: DemoWorkspac
       environment: environment.trim() || null,
       cost: cost.trim() || null
     });
-    setNotice("实践记录已保存在本次运行内；环境与成本可留空。");
+    const stored = persist({ feedback: feedbackStore.snapshot() });
+    setNotice(
+      `实践记录已保存在本机；环境与成本可留空。${stored ? "" : "本次状态未能保存。"}`
+    );
     setSelected(null);
     setPracticed(false);
     setRevision(revision + 1);
@@ -127,8 +153,12 @@ export function ExperienceList({ workspace }: { readonly workspace: DemoWorkspac
           }
         ]
       });
-      setDraft(toMarkdown(answer));
-      setNotice("草稿只保存在本次运行内；发布由你核对后自行完成。");
+      const markdown = toMarkdown(answer);
+      setDraft(markdown);
+      const stored = persist({ draft: markdown });
+      setNotice(
+        `草稿已保存在本机；发布由你核对后自行完成。${stored ? "" : "本次状态未能保存。"}`
+      );
     } catch {
       setNotice("当前来源缺少可核验作者或 https 原文，不能生成草稿。");
     }
@@ -217,8 +247,16 @@ export function ExperienceList({ workspace }: { readonly workspace: DemoWorkspac
       {draft ? (
         <div className="experience-form">
           <strong>本地回答草稿 · 看山整理，请核对后发布</strong>
-          <p className="draft-note">六段已生成。可直接编辑，系统不会自动发布、评论或私信。</p>
-          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="回答草稿" />
+          <p className="draft-note">六段已生成。可直接编辑；草稿保存在本机，系统不会自动发布、评论或私信。</p>
+          <textarea
+            value={draft}
+            aria-label="回答草稿"
+            onChange={(event) => {
+              const value = event.target.value;
+              setDraft(value);
+              persist({ draft: value });
+            }}
+          />
           <button type="button" onClick={copy}>复制草稿</button>
         </div>
       ) : null}

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { resolveCharacterPresentation } from "../shell/character";
 import type { DetailSection } from "../roundtable/detail";
+import type { FeedbackSnapshot } from "../experience/feedback";
 import { ExperienceList } from "./ExperienceList";
 import {
   buildDemoDetail,
@@ -9,6 +10,12 @@ import {
   sampleQuestion,
   type DemoWorkspace
 } from "./workspace";
+import {
+  DEFAULT_WORKSPACE_STATE,
+  browserWorkspaceStorage,
+  loadWorkspaceState,
+  updateWorkspaceState
+} from "./workspaceStorage";
 import "./workbench.css";
 
 const SOURCE_LABELS = {
@@ -131,8 +138,22 @@ function renderSection(section: DetailSection): ReactNode {
   }
 }
 
+interface LoadedWorkspace {
+  readonly workspace: DemoWorkspace;
+  readonly initialFeedback: FeedbackSnapshot;
+  readonly initialDraft: string | null;
+}
+
+function persistWorkspace(patch: {
+  confirmed?: boolean;
+  favorite?: boolean;
+}): boolean {
+  const storage = browserWorkspaceStorage();
+  return storage ? updateWorkspaceState(storage, patch) : false;
+}
+
 export function Workbench() {
-  const [workspace, setWorkspace] = useState<DemoWorkspace | null>(null);
+  const [loaded, setLoaded] = useState<LoadedWorkspace | null>(null);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [asked, setAsked] = useState<string | null>(null);
@@ -140,9 +161,21 @@ export function Workbench() {
 
   useEffect(() => {
     let active = true;
-    void createDemoWorkspace().then((value) => {
+    const storage = browserWorkspaceStorage();
+    const saved = storage ? loadWorkspaceState(storage) : DEFAULT_WORKSPACE_STATE;
+    void createDemoWorkspace().then((workspace) => {
+      if (saved.confirmed) {
+        workspace.store.confirm(workspace.table.id);
+      }
+      if (saved.favorite) {
+        workspace.store.favorite(workspace.table.id);
+      }
       if (active) {
-        setWorkspace(value);
+        setLoaded({
+          workspace,
+          initialFeedback: saved.feedback,
+          initialDraft: saved.draft
+        });
       }
     });
     return () => {
@@ -150,10 +183,11 @@ export function Workbench() {
     };
   }, []);
 
-  if (!workspace) {
+  if (!loaded) {
     return <main className="loading">正在整理核对过的经验…</main>;
   }
 
+  const { workspace, initialFeedback, initialDraft } = loaded;
   const detail = buildDemoDetail(workspace);
   const state = workspace.store.state(workspace.table.id);
   const draft = state?.table.draft ?? true;
@@ -168,7 +202,10 @@ export function Workbench() {
 
   const confirm = () => {
     workspace.store.confirm(workspace.table.id);
-    refresh("已确认这张桌。收藏仍不会授予任何执行权限。");
+    const stored = persistWorkspace({ confirmed: true });
+    refresh(
+      `已确认这张桌。收藏仍不会授予任何执行权限。${stored ? "" : "；本次状态未能保存。"}`
+    );
   };
   const toggleFavorite = () => {
     const changed = favorite
@@ -178,7 +215,11 @@ export function Workbench() {
       refresh("草稿桌确认后才能收藏。");
       return;
     }
-    refresh("收藏已更新；收藏不授予工具或权限。");
+    const stored = persistWorkspace({
+      confirmed: state ? !state.table.draft : false,
+      favorite: !favorite
+    });
+    refresh(`收藏已更新；收藏不授予工具或权限。${stored ? "" : "本次状态未能保存。"}`);
   };
   const enable = () => {
     const result = workspace.store.enable(workspace.table.id, []);
@@ -233,7 +274,11 @@ export function Workbench() {
           {detail ? detail.sections.map((section) => (
             <div key={section.kind}>{renderSection(section)}</div>
           )) : <p className="notice">这张桌暂时不可用。</p>}
-          <ExperienceList workspace={workspace} />
+          <ExperienceList
+            workspace={workspace}
+            initialFeedback={initialFeedback}
+            initialDraft={initialDraft}
+          />
         </section>
       </div>
     </main>

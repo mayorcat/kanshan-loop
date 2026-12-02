@@ -124,6 +124,8 @@ try {
   const firstCard = page.locator(".experience-card").first();
   assert((await firstCard.innerText()).includes("条件未说明"), "五要素缺失显式标注");
   await firstCard.getByRole("button", { name: "我试过" }).click();
+  await firstCard.getByLabel("环境（可留空）").fill("Blender 4.3");
+  await firstCard.getByLabel("成本（可留空）").fill("约 2 分钟");
   await firstCard.getByRole("checkbox").check();
   await firstCard.getByRole("button", { name: "保存实践记录" }).click();
   await firstCard.getByRole("button", { name: "写经验" }).click();
@@ -132,6 +134,12 @@ try {
     assert(draft.includes(`## ${heading}`), `草稿包含 ${heading}`);
   }
   assert(draft.includes("看山整理，请核对后发布"), "草稿含免责声明");
+
+  await page.reload();
+  await page.getByRole("button", { name: "取消收藏" }).waitFor();
+  assert((await page.getByRole("button", { name: "确认这张桌" }).count()) === 0, "重启后恢复已确认状态");
+  assert((await page.locator("body").innerText()).includes("Blender 4.3"), "重启后恢复实践记录");
+  assert((await page.getByLabel("回答草稿").inputValue()) === draft, "重启后恢复草稿内容");
 
   const fullText = await page.locator("body").innerText();
   assert(!fullText.includes("已连接"), "不声称 Blender 已连接");
