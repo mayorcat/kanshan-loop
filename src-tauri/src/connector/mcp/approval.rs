@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -29,13 +30,19 @@ struct StoredApproval {
 pub struct ApprovalStore {
     approvals: Mutex<HashMap<String, StoredApproval>>,
     next_operation_id: AtomicU64,
+    ttl_ms: u64,
 }
 
 impl ApprovalStore {
     pub fn new() -> Self {
+        Self::with_ttl(Duration::from_millis(APPROVAL_TTL_MS))
+    }
+
+    pub fn with_ttl(ttl: Duration) -> Self {
         Self {
             approvals: Mutex::new(HashMap::new()),
             next_operation_id: AtomicU64::new(1),
+            ttl_ms: u64::try_from(ttl.as_millis()).unwrap_or(u64::MAX),
         }
     }
 
@@ -48,7 +55,7 @@ impl ApprovalStore {
     ) -> Result<ApprovalTicket, McpError> {
         let args_digest = digest_args(&args)?;
         let expires_at_ms = now_ms
-            .checked_add(APPROVAL_TTL_MS)
+            .checked_add(self.ttl_ms)
             .ok_or_else(|| McpError::new("APPROVAL_EXPIRED", "授权有效期无效"))?;
         let operation_id = format!(
             "mcp-op-{}",

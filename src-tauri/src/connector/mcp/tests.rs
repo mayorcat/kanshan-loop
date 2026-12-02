@@ -4,8 +4,9 @@ use super::host::McpHost;
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tokio::time::sleep;
 
 fn args() -> serde_json::Map<String, serde_json::Value> {
     json!({"value": "x"}).as_object().unwrap().clone()
@@ -58,6 +59,62 @@ fn mock_server() -> McpServerConfig {
     }
 }
 
+fn empty_args() -> serde_json::Map<String, serde_json::Value> {
+    serde_json::Map::new()
+}
+
+fn marker_path(label: &str) -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "kanshan-mcp-marker-{}-{label}.log",
+        std::process::id()
+    ))
+}
+
+fn marker_text(path: &Path) -> String {
+    fs::read_to_string(path).unwrap_or_default()
+}
+
+async fn wait_for_marker(path: &Path, needle: &str) -> bool {
+    for _ in 0..20 {
+        if marker_text(path).contains(needle) {
+            return true;
+        }
+        sleep(Duration::from_millis(100)).await;
+    }
+    false
+}
+
+async fn mock_host(marker: &Path, timeout: Duration) -> McpHost {
+    let _ = fs::remove_file(marker);
+    let mut server = mock_server();
+    server
+        .env
+        .insert("MCP_MOCK_MARKER".into(), marker.display().to_string());
+    let host = McpHost::new(
+        McpConfig {
+            servers: vec![server],
+        },
+        None,
+        timeout,
+        Duration::from_secs(60),
+    );
+    host.enable("mock").await.unwrap();
+    host.set_allowed_tools(
+        "mock",
+        vec![
+            "read_scene".into(),
+            "write_scene".into(),
+            "unmarked_tool".into(),
+            "hang".into(),
+            "fail".into(),
+            "crash".into(),
+        ],
+    )
+    .await
+    .unwrap();
+    host
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn enabling_lists_tools_and_whitelist_rejects_unknown_tools() {
     let host = McpHost::new(
@@ -86,6 +143,177 @@ async fn enabling_lists_tools_and_whitelist_rejects_unknown_tools() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn read_only_calls_directly_and_write_requires_one_shot_ticket() {
+    let marker = marker_path("calls");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    let read = host
+        .call_tool("mock", "read_scene", empty_args(), None, 0)
+        .await
+        .unwrap();
+    assert!(read.content_text.contains("<script>alert(1)</script>"));
+    assert_eq!(
+        host.call_tool("mock", "write_scene", args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "APPROVAL_REQUIRED"
+    );
+    let ticket = host
+        .prepare_write("mock", "write_scene", args(), 0)
+        .await
+        .unwrap();
+    assert_eq!(
+        host.call_tool("mock", "write_scene", args(), Some(&ticket), 1)
+            .await
+            .unwrap()
+            .content_text,
+        "written"
+    );
+    assert_eq!(
+        host.call_tool("mock", "write_scene", args(), Some(&ticket), 2)
+            .await
+            .unwrap_err()
+            .code,
+        "OPERATION_REPLAYED"
+    );
+    assert_eq!(marker_text(&marker).matches("call:write_scene").count(), 1);
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unmarked_requires_approval_and_invalid_tickets_never_reach_the_server() {
+    let marker = marker_path("approval");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    assert_eq!(
+        host.call_tool("mock", "unmarked_tool", args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "APPROVAL_REQUIRED"
+    );
+    assert_eq!(
+        host.prepare_write("mock", "read_scene", empty_args(), 0)
+            .await
+            .unwrap_err()
+            .code,
+        "NOT_ALLOWED"
+    );
+    let expired = host
+        .prepare_write("mock", "unmarked_tool", args(), 0)
+        .await
+        .unwrap();
+    assert_eq!(
+        host.call_tool("mock", "unmarked_tool", args(), Some(&expired), 61_000)
+            .await
+            .unwrap_err()
+            .code,
+        "APPROVAL_EXPIRED"
+    );
+    let ticket = host
+        .prepare_write("mock", "write_scene", args(), 0)
+        .await
+        .unwrap();
+    let changed = json!({"value": "y"}).as_object().unwrap().clone();
+    assert_eq!(
+        host.call_tool("mock", "write_scene", changed, Some(&ticket), 1)
+            .await
+            .unwrap_err()
+            .code,
+        "ARGS_CHANGED"
+    );
+    assert_eq!(
+        host.call_tool("mock", "unmarked_tool", args(), Some(&ticket), 1)
+            .await
+            .unwrap_err()
+            .code,
+        "ARGS_CHANGED"
+    );
+    assert_eq!(marker_text(&marker).matches("call:").count(), 0);
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn whitelist_and_failure_paths_are_enforced() {
+    let marker = marker_path("whitelist");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    let failed = host
+        .call_tool("mock", "fail", empty_args(), None, 0)
+        .await
+        .unwrap();
+    assert!(failed.is_error);
+    assert_eq!(
+        host.call_tool("mock", "ghost", empty_args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "UNKNOWN_TOOL"
+    );
+    host.set_allowed_tools("mock", vec!["read_scene".into()])
+        .await
+        .unwrap();
+    assert_eq!(
+        host.call_tool("mock", "write_scene", args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "NOT_ALLOWED"
+    );
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn timeout_crash_and_disable_cleanup_the_child_process() {
+    let marker = marker_path("timeout");
+    let host = mock_host(&marker, Duration::from_millis(100)).await;
+    assert_eq!(
+        host.call_tool("mock", "hang", empty_args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "TIMEOUT"
+    );
+    assert!(wait_for_marker(&marker, "exit").await);
+    assert_eq!(
+        host.call_tool("mock", "read_scene", empty_args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "NOT_CONNECTED"
+    );
+    let _ = fs::remove_file(marker);
+
+    let crash_marker = marker_path("crash");
+    let crashed = mock_host(&crash_marker, Duration::from_millis(500)).await;
+    assert_eq!(
+        crashed
+            .call_tool("mock", "crash", empty_args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "UPSTREAM"
+    );
+    assert!(wait_for_marker(&crash_marker, "exit").await);
+    assert_eq!(
+        crashed
+            .call_tool("mock", "read_scene", empty_args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "NOT_CONNECTED"
+    );
+    let _ = fs::remove_file(crash_marker);
+
+    let disable_marker = marker_path("disable");
+    let second = mock_host(&disable_marker, Duration::from_millis(500)).await;
+    second.disable("mock").await.unwrap();
+    assert!(wait_for_marker(&disable_marker, "exit").await);
+    let _ = fs::remove_file(disable_marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn missing_executable_is_reported_and_stays_disconnected() {
     let mut broken = mock_server();
     broken.id = "broken".into();
@@ -100,6 +328,20 @@ async fn missing_executable_is_reported_and_stays_disconnected() {
     );
     assert_eq!(host.enable("broken").await.unwrap_err().code, "UPSTREAM");
     assert!(!host.list_servers()[0].enabled);
+    assert_eq!(
+        host.call_tool("broken", "read_scene", empty_args(), None, 0)
+            .await
+            .unwrap_err()
+            .code,
+        "NOT_CONNECTED"
+    );
+}
+
+#[test]
+fn approval_store_uses_the_configured_ttl() {
+    let store = ApprovalStore::with_ttl(Duration::from_millis(25));
+    let ticket = store.prepare("mock", "write_scene", args(), 10).unwrap();
+    assert_eq!(ticket.expires_at_ms, 35);
 }
 
 #[test]
