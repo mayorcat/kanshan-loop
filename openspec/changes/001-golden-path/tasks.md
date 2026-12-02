@@ -101,11 +101,12 @@
 
 ## T9 首启第一分钟
 
-- 范围：`src/onboarding/`
+- 范围：`src/onboarding/`、`openspec/specs/onboarding/spec.md`、`tests/onboarding.test.ts`
 - 产出：角色先说话、单问兴趣、推荐圆桌、示例问题可点击；任一步可跳过
 - 验收：`pnpm test -- onboarding` + 干净机计时
 - 禁止：出现模型/Key/Agent/MCP 术语；强制配置
 - Route：标准
+- 说明：本轮为纯 TS 状态机＋可序列化快照，真实问答、网络、安装检测、干净机 90 秒计时归 T12/T10；推荐只从真实圆桌仓库读取，无匹配时明确为空，不伪造桌或答主。
 
 ## T10 端到端冒烟与演示脚本
 
