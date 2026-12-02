@@ -1,0 +1,251 @@
+/* 今天 */
+.today-hero {
+  margin-bottom: var(--s8);
+}
+
+.date-line {
+  color: var(--blue);
+  font: 600 0.75rem/1.5 var(--mono);
+  letter-spacing: 0.08em;
+  margin-bottom: var(--s3);
+}
+
+.today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(250px, 0.85fr);
+  gap: var(--s10);
+}
+
+.continue {
+  border-top: 3px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+  padding: var(--s6) 0;
+}
+
+.continue h2 {
+  max-width: 620px;
+  margin-top: var(--s4);
+  font: 700 clamp(1.65rem, 2.6vw, 2.4rem)/1.4 var(--serif);
+}
+
+.continue .summary {
+  margin-top: var(--s4);
+  color: var(--muted);
+  max-width: 640px;
+}
+
+.steps-inline {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  margin-top: var(--s5);
+  font-size: 0.75rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.steps-inline .done {
+  color: var(--green);
+}
+
+.steps-inline .active {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.steps-inline .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.today-aside {
+  border-left: 1px solid var(--line);
+  padding-left: var(--s6);
+}
+
+.today-aside .pet-large {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  margin: -12px 0 0 -12px;
+}
+
+.today-aside h3 {
+  font: 700 1.375rem var(--serif);
+  margin-bottom: var(--s2);
+}
+
+.today-aside p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.aside-quote {
+  margin: 0 0 var(--s2);
+  padding-left: var(--s3);
+  border-left: 2px solid var(--line-strong);
+  color: var(--ink);
+  font: 0.9375rem/1.75 var(--serif);
+}
+
+.signal-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.signal {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: var(--s4);
+  width: 100%;
+  padding: var(--s5) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+
+.signal:hover .signal-title {
+  color: var(--blue);
+}
+
+.signal-index {
+  font: 0.8125rem var(--mono);
+  color: var(--faint);
+  padding-top: 3px;
+}
+
+.signal-title {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: color var(--fast);
+}
+
+.signal-desc {
+  display: block;
+  margin-top: var(--s1);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.signal-meta {
+  margin-top: var(--s2);
+}
+
+.signal-arrow {
+  color: var(--faint);
+  padding-top: var(--s1);
+}
+
+/* 对话 */
+.chat-page {
+  max-width: 900px;
+}
+
+.chat-head {
+  padding-bottom: var(--s6);
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-head .meta {
+  margin-top: var(--s3);
+}
+
+.thread {
+  padding: var(--s6) 0;
+}
+
+.message {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--s4);
+  margin-bottom: var(--s8);
+}
+
+.message-mark {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.message-author {
+  margin-bottom: var(--s2);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.message-body {
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.source-card {
+  margin: var(--s5) 0 var(--s8);
+  padding: var(--s5) 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.source-card blockquote {
+  margin: var(--s4) 0 0;
+  padding-left: var(--s4);
+  border-left: 2px solid var(--line-strong);
+  font: 1rem/1.85 var(--serif);
+}
+
+.source-label {
+  margin-top: var(--s3);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.composer-wrap {
+  padding: var(--s4) 0 var(--s5);
+  border-top: 1px solid var(--line);
+}
+
+.composer {
+  border: 1px solid var(--line-strong);
+  background: var(--sheet);
+  padding: var(--s3) var(--s4);
+  box-shadow: var(--shadow);
+}
+
+.composer label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.composer-row {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-end;
+}
+
+.composer textarea {
+  flex: 1;
+  resize: none;
+  min-height: 52px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.composer-bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.composer-hint {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
