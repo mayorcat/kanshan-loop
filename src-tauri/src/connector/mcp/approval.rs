@@ -22,6 +22,7 @@ pub struct ApprovalTicket {
     pub server_id: String,
     pub tool: String,
     pub args_digest: String,
+    pub generation: u64,
     pub expires_at_ms: u64,
     pub summary: String,
     pub arguments: Vec<ApprovalArgument>,
@@ -32,6 +33,7 @@ struct StoredApproval {
     server_id: String,
     tool: String,
     args_digest: String,
+    generation: u64,
     expires_at_ms: u64,
 }
 
@@ -72,6 +74,18 @@ impl ApprovalStore {
         now_ms: u64,
         destructive: bool,
     ) -> Result<ApprovalTicket, McpError> {
+        self.prepare_for_generation(server_id, tool, args, now_ms, 0, destructive)
+    }
+
+    pub fn prepare_for_generation(
+        &self,
+        server_id: &str,
+        tool: &str,
+        args: Map<String, Value>,
+        now_ms: u64,
+        generation: u64,
+        destructive: bool,
+    ) -> Result<ApprovalTicket, McpError> {
         let args_digest = digest_args(&args)?;
         let arguments = preview_arguments(&args);
         let impact = if destructive {
@@ -90,6 +104,7 @@ impl ApprovalStore {
             server_id: server_id.to_string(),
             tool: tool.to_string(),
             args_digest: args_digest.clone(),
+            generation,
             expires_at_ms,
         };
         self.approvals
@@ -102,6 +117,7 @@ impl ApprovalStore {
             server_id: server_id.to_string(),
             tool: tool.to_string(),
             args_digest,
+            generation,
             expires_at_ms,
             summary: format!(
                 "{tool} · {} 个参数 · {} · {impact}",
@@ -137,6 +153,7 @@ impl ApprovalStore {
         }
         if stored.server_id != ticket.server_id
             || stored.tool != ticket.tool
+            || stored.generation != ticket.generation
             || stored.args_digest != args_digest
             || ticket.args_digest != args_digest
         {
@@ -144,6 +161,14 @@ impl ApprovalStore {
         }
         approvals.remove(&ticket.operation_id);
         Ok(())
+    }
+
+    pub fn clear_server(&self, server_id: &str) -> bool {
+        let Ok(mut approvals) = self.approvals.lock() else {
+            return false;
+        };
+        approvals.retain(|_, approval| approval.server_id != server_id);
+        true
     }
 }
 

@@ -1,10 +1,12 @@
 use super::approval::ApprovalStore;
 use super::config::{load_config, McpConfig, McpServerConfig};
-use super::host::McpHost;
+use super::contract::{ToolSafety, ToolView};
+use super::host::{validate_arguments, McpHost};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::time::sleep;
 
@@ -394,9 +396,9 @@ async fn timeout_crash_and_disable_cleanup_the_child_process() {
 async fn tools_list_change_fails_closed_without_using_the_old_safety() {
     let marker = marker_path("tools-change");
     let host = mock_host(&marker, Duration::from_millis(500)).await;
-    host.call_tool("mock", "trigger_tools_change", empty_args(), None, 0)
-        .await
-        .unwrap();
+    let _ = host
+        .call_tool("mock", "trigger_tools_change", empty_args(), None, 0)
+        .await;
     for _ in 0..20 {
         if !host.list_servers()[0].enabled {
             break;
@@ -547,6 +549,134 @@ async fn idle_exit_clears_status_and_tools_without_a_call() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn stale_and_idle_services_can_be_reenabled() {
+    let marker = marker_path("reenable");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    let _ = host
+        .call_tool("mock", "trigger_tools_change", empty_args(), None, 0)
+        .await;
+    for _ in 0..20 {
+        if !host.list_servers()[0].enabled {
+            break;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    host.enable("mock").await.unwrap();
+    assert!(host.list_servers()[0].enabled);
+    assert_eq!(host.list_servers()[0].tool_count, 10);
+    assert_eq!(host.list_tools("mock").await.unwrap().len(), 10);
+
+    host.call_tool("mock", "exit_idle", empty_args(), None, 0)
+        .await
+        .unwrap();
+    assert!(wait_for_marker(&marker, "exit").await);
+    for _ in 0..20 {
+        if !host.list_servers()[0].enabled {
+            break;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    assert!(!host.list_servers()[0].enabled);
+    host.enable("mock").await.unwrap();
+    assert!(host.list_servers()[0].enabled);
+    assert_eq!(host.list_tools("mock").await.unwrap().len(), 10);
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn write_ticket_does_not_survive_a_new_connection() {
+    let marker = marker_path("ticket-generation");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    let old = host
+        .prepare_write("mock", "write_scene", args(), 0)
+        .await
+        .unwrap();
+    let _ = host
+        .call_tool("mock", "trigger_tools_change", empty_args(), None, 0)
+        .await;
+    for _ in 0..20 {
+        if !host.list_servers()[0].enabled {
+            break;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    host.enable("mock").await.unwrap();
+    assert!(matches!(
+        host.call_tool("mock", "write_scene", args(), Some(&old), 1)
+            .await
+            .unwrap_err()
+            .code,
+        "ARGS_CHANGED" | "OPERATION_REPLAYED"
+    ));
+    assert_eq!(marker_text(&marker).matches("call:write_scene").count(), 0);
+
+    let second = host
+        .prepare_write("mock", "write_scene", args(), 0)
+        .await
+        .unwrap();
+    host.disable("mock").await.unwrap();
+    host.enable("mock").await.unwrap();
+    assert!(matches!(
+        host.call_tool("mock", "write_scene", args(), Some(&second), 1)
+            .await
+            .unwrap_err()
+            .code,
+        "ARGS_CHANGED" | "OPERATION_REPLAYED"
+    ));
+    assert_eq!(marker_text(&marker).matches("call:write_scene").count(), 0);
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn hung_startup_of_one_server_does_not_block_another() {
+    let hang_marker = marker_path("multi-hang");
+    let ok_marker = marker_path("multi-ok");
+    let _ = fs::remove_file(&hang_marker);
+    let _ = fs::remove_file(&ok_marker);
+    let mut hanging = mock_server();
+    hanging.id = "hanging".into();
+    hanging
+        .env
+        .insert("MCP_MOCK_MARKER".into(), hang_marker.display().to_string());
+    hanging
+        .env
+        .insert("MCP_MOCK_STARTUP".into(), "hang-init".into());
+    let mut healthy = mock_server();
+    healthy.id = "healthy".into();
+    healthy
+        .env
+        .insert("MCP_MOCK_MARKER".into(), ok_marker.display().to_string());
+    let host = Arc::new(McpHost::new(
+        McpConfig {
+            servers: vec![hanging, healthy],
+        },
+        None,
+        Duration::from_secs(2),
+        Duration::from_secs(60),
+    ));
+    let starter = {
+        let host = host.clone();
+        tokio::spawn(async move { host.enable("hanging").await })
+    };
+    sleep(Duration::from_millis(50)).await;
+    let started = Instant::now();
+    host.enable("healthy").await.unwrap();
+    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(host.list_servers()[1].enabled);
+    host.disable("healthy").await.unwrap();
+    let hung = tokio::time::timeout(Duration::from_secs(4), starter)
+        .await
+        .expect("hung startup must be bounded")
+        .unwrap();
+    assert_eq!(hung.unwrap_err().code, "UPSTREAM");
+    assert!(wait_for_marker(&hang_marker, "beat").await);
+    let _ = fs::remove_file(hang_marker);
+    let _ = fs::remove_file(ok_marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn missing_executable_is_reported_and_stays_disconnected() {
     let mut broken = mock_server();
     broken.id = "broken".into();
@@ -568,6 +698,49 @@ async fn missing_executable_is_reported_and_stays_disconnected() {
             .code,
         "NOT_CONNECTED"
     );
+}
+
+#[test]
+fn top_level_argument_validation_handles_required_patterns_and_integers() {
+    let view = |schema: serde_json::Value| ToolView {
+        name: "tool".into(),
+        title: None,
+        description: None,
+        input_schema: schema,
+        output_schema: None,
+        destructive_hint: false,
+        safety: ToolSafety::ReadOnly,
+    };
+    let required_without_properties = view(json!({
+        "type": "object",
+        "required": ["value"]
+    }));
+    assert_eq!(
+        validate_arguments(&required_without_properties, &serde_json::Map::new())
+            .unwrap_err()
+            .code,
+        "INVALID_ARGS"
+    );
+    assert!(validate_arguments(
+        &required_without_properties,
+        json!({"value": "x"}).as_object().unwrap()
+    )
+    .is_ok());
+
+    let pattern = view(json!({
+        "type": "object",
+        "properties": {},
+        "patternProperties": {"^file_": {"type": "string"}},
+        "additionalProperties": false
+    }));
+    assert!(validate_arguments(&pattern, json!({"file_path": "x"}).as_object().unwrap()).is_ok());
+
+    let integer = view(json!({
+        "type": "object",
+        "properties": {"value": {"type": "integer"}},
+        "additionalProperties": false
+    }));
+    assert!(validate_arguments(&integer, json!({"value": 1.0}).as_object().unwrap()).is_ok());
 }
 
 #[test]

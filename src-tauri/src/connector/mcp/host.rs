@@ -47,14 +47,12 @@ fn tool_view(tool: &Tool) -> ToolView {
     }
 }
 
-fn validate_arguments(
+pub(super) fn validate_arguments(
     view: &ToolView,
     args: &serde_json::Map<String, serde_json::Value>,
 ) -> Result<(), McpError> {
     let schema = &view.input_schema;
-    let Some(properties) = schema.get("properties").and_then(|value| value.as_object()) else {
-        return Ok(());
-    };
+    let properties = schema.get("properties").and_then(|value| value.as_object());
     if let Some(required) = schema.get("required").and_then(|value| value.as_array()) {
         for name in required.iter().filter_map(|value| value.as_str()) {
             if !args.contains_key(name) {
@@ -62,13 +60,20 @@ fn validate_arguments(
             }
         }
     }
+    let patterns_are_unverifiable = schema
+        .get("patternProperties")
+        .and_then(|value| value.as_object())
+        .is_some_and(|patterns| !patterns.is_empty());
     if schema.get("additionalProperties") == Some(&serde_json::Value::Bool(false))
-        && args.keys().any(|name| !properties.contains_key(name))
+        && !patterns_are_unverifiable
+        && args
+            .keys()
+            .any(|name| !properties.is_some_and(|properties| properties.contains_key(name)))
     {
         return Err(McpError::new("INVALID_ARGS", "参数不符合工具声明"));
     }
     for (name, value) in args {
-        let Some(property) = properties.get(name) else {
+        let Some(property) = properties.and_then(|properties| properties.get(name)) else {
             continue;
         };
         if let Some(types) = property.get("type") {
@@ -85,7 +90,11 @@ fn schema_type_matches(schema_type: &serde_json::Value, value: &serde_json::Valu
         "null" => value.is_null(),
         "boolean" => value.is_boolean(),
         "number" => value.is_number(),
-        "integer" => value.as_i64().is_some() || value.as_u64().is_some(),
+        "integer" => {
+            value.as_i64().is_some()
+                || value.as_u64().is_some()
+                || value.as_f64().is_some_and(|number| number.fract() == 0.0)
+        }
         "string" => value.is_string(),
         "array" => value.is_array(),
         "object" => value.is_object(),
@@ -132,6 +141,7 @@ struct RunningServer {
     protocol_version: Option<String>,
     tools_dirty: Arc<AtomicBool>,
     generation: u64,
+    lifecycle: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl RunningServer {
@@ -168,7 +178,7 @@ pub struct McpHost {
     config: Mutex<Vec<McpServerConfig>>,
     config_path: Option<PathBuf>,
     running: tokio::sync::Mutex<HashMap<String, RunningServer>>,
-    start_gate: tokio::sync::Mutex<()>,
+    lifecycle: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     next_generation: AtomicU64,
     call_timeout: Duration,
     approvals: ApprovalStore,
@@ -185,7 +195,7 @@ impl McpHost {
             config: Mutex::new(config.servers),
             config_path,
             running: tokio::sync::Mutex::new(HashMap::new()),
-            start_gate: tokio::sync::Mutex::new(()),
+            lifecycle: Mutex::new(HashMap::new()),
             next_generation: AtomicU64::new(1),
             call_timeout,
             approvals: ApprovalStore::with_ttl(approval_ttl),
@@ -193,10 +203,25 @@ impl McpHost {
     }
 
     pub async fn enable(&self, server_id: &str) -> Result<(), McpError> {
-        let _start = self.start_gate.lock().await;
+        let gate = self.lifecycle_gate(server_id);
+        let _start = gate.lock().await;
         let server = self.server(server_id)?;
-        if self.running.lock().await.contains_key(server_id) {
-            return Ok(());
+        let stale = {
+            let mut running = self.running.lock().await;
+            match running.get(server_id) {
+                Some(existing) if existing.is_active() => return Ok(()),
+                Some(_) => running.remove(server_id),
+                None => None,
+            }
+        };
+        if let Some(mut stale) = stale {
+            if !self.approvals.clear_server(server_id) {
+                tracing::warn!(server_id, "MCP 旧授权清理失败");
+            }
+            let _ = stale
+                .client
+                .close_with_timeout(Duration::from_secs(3))
+                .await;
         }
 
         let mut command = tokio::process::Command::new(&server.command);
@@ -273,6 +298,7 @@ impl McpHost {
                 protocol_version,
                 tools_dirty: dirty,
                 generation,
+                lifecycle: gate.clone(),
             },
         );
 
@@ -289,9 +315,13 @@ impl McpHost {
     }
 
     pub async fn disable(&self, server_id: &str) -> Result<(), McpError> {
-        let _start = self.start_gate.lock().await;
+        let gate = self.lifecycle_gate(server_id);
+        let _start = gate.lock().await;
         self.server(server_id)?;
         let mut server = self.running.lock().await.remove(server_id);
+        if !self.approvals.clear_server(server_id) {
+            tracing::warn!(server_id, "MCP 旧授权清理失败");
+        }
         self.set_enabled(server_id, false)?;
         let persistence = self.persist();
         if let Some(server) = server.as_mut() {
@@ -328,8 +358,14 @@ impl McpHost {
         if view.safety != ToolSafety::Write {
             return Err(McpError::new("NOT_ALLOWED", "只读工具无需写授权"));
         }
-        self.approvals
-            .prepare_with_impact(server_id, tool, args, now_ms, view.destructive_hint)
+        self.approvals.prepare_for_generation(
+            server_id,
+            tool,
+            args,
+            now_ms,
+            server.generation,
+            view.destructive_hint,
+        )
     }
 
     pub async fn call_tool(
@@ -341,7 +377,7 @@ impl McpHost {
         now_ms: u64,
     ) -> Result<ToolCallOutput, McpError> {
         self.require_enabled(server_id)?;
-        let (peer, tools_dirty, generation, view) = {
+        let target = {
             let running = self.running.lock().await;
             let server = running
                 .get(server_id)
@@ -356,13 +392,18 @@ impl McpHost {
                 server.tools_dirty.clone(),
                 server.generation,
                 view,
+                server.lifecycle.clone(),
             )
         };
+        let (peer, tools_dirty, generation, view, lifecycle) = target;
         let write = view.safety == ToolSafety::Write;
         if write {
             let ticket =
                 approval.ok_or_else(|| McpError::new("APPROVAL_REQUIRED", "写操作需要逐次确认"))?;
-            if ticket.server_id != server_id || ticket.tool != tool {
+            if ticket.server_id != server_id
+                || ticket.tool != tool
+                || ticket.generation != generation
+            {
                 return Err(McpError::new("ARGS_CHANGED", "授权目标已变化"));
             }
             if tools_dirty.load(Ordering::SeqCst) {
@@ -386,6 +427,21 @@ impl McpHost {
         let result = tokio::time::timeout(self.call_timeout, peer.call_tool(params)).await;
         match result {
             Ok(Ok(result)) => {
+                let _commit = lifecycle.lock().await;
+                let still_active = {
+                    let running = self.running.lock().await;
+                    running
+                        .get(server_id)
+                        .is_some_and(|server| server.generation == generation && server.is_active())
+                        && !tools_dirty.load(Ordering::SeqCst)
+                };
+                if !still_active {
+                    return Err(if write {
+                        McpError::new("OUTCOME_UNKNOWN", "写操作已发出，结果未知，请勿自动重试")
+                    } else {
+                        McpError::new("NOT_CONNECTED", "本地服务未连接")
+                    });
+                }
                 let is_error = result.is_error == Some(true);
                 tracing::info!(server_id, tool, is_error, "MCP 工具调用完成");
                 Ok(ToolCallOutput {
@@ -539,7 +595,8 @@ impl McpHost {
     }
 
     async fn retire_connection(&self, server_id: &str, generation: u64) -> bool {
-        let _start = self.start_gate.lock().await;
+        let gate = self.lifecycle_gate(server_id);
+        let _start = gate.lock().await;
         let server = {
             let mut running = self.running.lock().await;
             if running.get(server_id).map(|server| server.generation) != Some(generation) {
@@ -550,6 +607,9 @@ impl McpHost {
         let Some(mut server) = server else {
             return false;
         };
+        if !self.approvals.clear_server(server_id) {
+            tracing::warn!(server_id, "MCP 旧授权清理失败");
+        }
         if let Err(error) = self
             .set_enabled(server_id, false)
             .and_then(|_| self.persist())
@@ -566,6 +626,16 @@ impl McpHost {
             Err(_) => tracing::warn!(server_id, "MCP 故障后进程清理失败"),
         }
         true
+    }
+
+    fn lifecycle_gate(&self, server_id: &str) -> Arc<tokio::sync::Mutex<()>> {
+        let Ok(mut gates) = self.lifecycle.lock() else {
+            return Arc::new(tokio::sync::Mutex::new(()));
+        };
+        gates
+            .entry(server_id.to_string())
+            .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+            .clone()
     }
 
     fn server(&self, server_id: &str) -> Result<McpServerConfig, McpError> {
