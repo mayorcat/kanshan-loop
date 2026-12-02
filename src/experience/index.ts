@@ -10,3 +10,4 @@ export {
   type StalenessKind
 } from "./card";
 export * from "./feedback";
+export * from "./draft";
