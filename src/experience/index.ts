@@ -9,3 +9,4 @@ export {
   type StalenessInput,
   type StalenessKind
 } from "./card";
+export * from "./feedback";
