@@ -1,0 +1,39 @@
+{
+  "query": "Blender 沿轴复制",
+  "mode": "snapshot",
+  "fetchedAt": "2026-12-01T10:30:00Z",
+  "reviewedAt": "2026-12-01",
+  "reviewNote": "Z2 实测后人工挑选的 3 条公开搜索结果；仅保留五要素所需字段，不含头像/评论/点赞等非必要字段",
+  "items": [
+    {
+      "Title": "blender快捷键|复制你只知道有shift+d吗? - 知乎",
+      "ContentType": "Article",
+      "ContentID": "3148165080784057334",
+      "ContentText": "原位复制：在物体模式下，Shift+D/Ctrl+V 可以快速复制物体。\n轴向复制：Shfit+D+X 沿着X轴复制，Shfit+D+Y 沿着Y轴复制,Shfit+D+Z沿着Z轴复制。\n连续复制：Shift+D 复制物体，按住Shift+R键，可以连续复制物体。\n连续复制-关联：Alt+D 复制物体，+Y是让物体沿着Y轴连续复制。再按住Shift+R,可以连续复制物体，当编辑关联的中的物体任何一个单体，其他都会同步改变。\n旋转复制：将物体原点设置对齐3D游标，然后沿Z轴移动物体，先原地复制物体shift+D，按住R键，角度调整为-45度，再按住Shift+R,物体就会围绕中心游标旋转。\n连续复制-关联：将物体原点设置对齐3D游标，然后沿着Z轴移动物体，Alt+D 复制物体，+R旋转角度选择-45度，Shif+R连续复制物体，只需要编辑关联物体的一个单体，其他都会同步改变。",
+      "Url": "https://zhuanlan.zhihu.com/p/2020558982914348921?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "AuthorName": "祈秋玺",
+      "CreateTime": 1774518966,
+      "EditTime": 1774518966
+    },
+    {
+      "Title": "64球三维结构推导生命之花二维图案 - 知乎",
+      "ContentType": "Article",
+      "ContentID": "-5950738871937682736",
+      "ContentText": "64球三维结构推导生命之花二维图案\n1、Blender创建64球三维结构\n透明球体更直观，目前没找到方便的软件展示，这里先以空心圆暂时代替球,后面用不透明球再表现一次\n沿X轴复制3次，间距1m（Shift+D复制 → 按X锁定X轴 → 输入1）\n沿Y轴复制3次，间距1m（Shift+D复制 → 按Y锁定Y轴 → 输入1）\n沿Z轴复制3次，间距1m（Shift+D复制 → 按Z锁定Z轴 → 输入1）\n视角转为对角中轴线上，并切换到“正交投影”（小键盘5）\n2.将二维生命之花与64球三维结构对比\n除略有畸变，其实一致。\n（上图二维生命之花最外围的小圆并未绘制完全，有所省略）\n这就是推导过程。\n下面贴出实体球的图，以供参考。",
+      "Url": "https://zhuanlan.zhihu.com/p/1890425250065383614?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "AuthorName": "敦煌石榴",
+      "CreateTime": 1743497950,
+      "EditTime": 1743497954
+    },
+    {
+      "Title": "Blender快捷键 - 知乎",
+      "ContentType": "Article",
+      "ContentID": "-3888765329575970659",
+      "ContentText": "常用键：\n原位复制：CTRL+C/CTRL+V\n复制物体并进入Grab模式：SHIFT+D\n选中一个物体：按下G，进入Grab状态\n・再按x，锁定沿x轴移动\n・再按y，锁定沿y轴移动\n・再按z，锁定沿z轴移动\n坐标归零：ALT+G\n旋转归零：ALT+R\n缩放归零：ALT+S\n侧边栏：N\n透视图：7\n正视图：1\n右视图：3\n四格视图：CTRL+ALT+Q\n旋转：鼠标滚轮按住拖动\n缩放：鼠标滚轮\n平移：SHIFT+鼠标滚轮\n其他键参考：\n“编辑”菜单->偏好设置->键位映射",
+      "Url": "https://zhuanlan.zhihu.com/p/547803574?utm_medium=openapi_platform&utm_source=b38f6831b176",
+      "AuthorName": "问我",
+      "CreateTime": 1659107477,
+      "EditTime": 1659107488
+    }
+  ]
+}
