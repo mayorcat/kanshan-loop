@@ -52,20 +52,26 @@ function normalizeKeywords(keywords: readonly string[] | undefined): readonly st
     .slice(0, 8);
 }
 
+export function validateMemoryText(text: string): string {
+  const trimmed = text.trim();
+  if (SENSITIVE.test(trimmed)) {
+    throw new MemoryError("SENSITIVE_MEMORY", "敏感内容不得进入长期记忆");
+  }
+  if (trimmed.length === 0 || trimmed.length > MAX_TEXT_LENGTH) {
+    throw new MemoryError("INVALID_FACT", "记忆事实格式无效");
+  }
+  return trimmed;
+}
+
 export function makeCandidate(
   input: MemoryFactInput,
   clock: MemoryClock,
   action: "create" | "update",
   previousMemoryId?: string
 ): MemoryCandidate {
-  const text = input.text.trim();
-  if (SENSITIVE.test(text)) {
-    throw new MemoryError("SENSITIVE_MEMORY", "敏感内容不得进入长期记忆");
-  }
+  const text = validateMemoryText(input.text);
   if (
     FACT_KEY.test(input.factKey) === false ||
-    text.length === 0 ||
-    text.length > MAX_TEXT_LENGTH ||
     input.sourceSessionId.trim().length === 0 ||
     input.sourceTaskId.trim().length === 0
   ) {

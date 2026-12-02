@@ -50,6 +50,25 @@ export interface MemorySnapshot {
   readonly items: readonly MemoryItem[];
   readonly dismissedFingerprints: readonly string[];
 }
+
+export interface MemoryRecallInput {
+  readonly query: string;
+  readonly sessionId: string;
+  readonly projectId?: string;
+  readonly ownerModule?: string;
+  readonly limit?: number;
+}
+
+export interface MemoryRecallHit {
+  readonly memoryId: string;
+  readonly factKey: string;
+  readonly text: string;
+  readonly layer: MemoryLayer;
+  readonly scope: MemoryScope;
+  readonly sourceSessionId: string;
+  readonly sourceTaskId: string;
+  readonly confirmedAt: string;
+}
 export type MemoryErrorCode =
   | "INVALID_FACT"
   | "INVALID_SCOPE"
@@ -75,5 +94,10 @@ export interface MemoryStore {
   confirm(candidateId: string): MemoryItem;
   reject(candidateId: string): void;
   list(): readonly MemoryItem[];
+  recall(input: MemoryRecallInput): readonly MemoryRecallHit[];
+  ignoreForSession(memoryId: string, sessionId: string): void;
+  edit(memoryId: string, text: string): MemoryItem;
+  remove(memoryId: string): void;
+  clearAll(): void;
   snapshot(): MemorySnapshot;
 }

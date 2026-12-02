@@ -102,3 +102,160 @@ describe("T8a 候选与确认", () => {
     ).toThrowError(expect.objectContaining({ code: "INVALID_SCOPE" }));
   });
 });
+
+describe("T8b 快照、召回与维护", () => {
+  it("拒绝指纹可随快照恢复", () => {
+    const store = createMemoryStore({ clock: fixedClock() });
+    const candidate = store.propose(fact());
+    if (!candidate) throw new Error("candidate missing");
+    store.reject(candidate.candidateId);
+
+    const restored = createMemoryStore({
+      clock: fixedClock(),
+      snapshot: store.snapshot()
+    });
+    expect(restored.propose(fact())).toBeNull();
+  });
+
+  it("同一作用域同键的新内容只生成更新候选，确认前旧记忆不变", () => {
+    const store = createMemoryStore({ clock: fixedClock() });
+    const first = store.propose(fact());
+    if (!first) throw new Error("candidate missing");
+    const old = store.confirm(first.candidateId);
+
+    const update = store.propose(fact({ text: "本项目保持现有拓扑" }));
+    expect(update?.action).toBe("update");
+    expect(update?.previousMemoryId).toBe(old.memoryId);
+    expect(store.list()[0]?.text).toBe("本项目不改拓扑");
+
+    if (!update) throw new Error("update missing");
+    const updated = store.confirm(update.candidateId);
+    expect(updated.text).toBe("本项目保持现有拓扑");
+    expect(updated.version).toBe(2);
+    expect(updated.history).toEqual([old]);
+  });
+
+  it("快照恢复后已确认记忆可召回，项目记忆不跨项目", () => {
+    const store = createMemoryStore({ clock: fixedClock() });
+    const global = store.propose(
+      fact({
+        factKey: "blender-shortcut",
+        text: "拓扑操作先备份",
+        layer: "user",
+        scope: { kind: "global" }
+      })
+    );
+    const projectA = store.propose(
+      fact({
+        factKey: "project-rule",
+        text: "A 项目不改拓扑",
+        scope: { kind: "project", projectId: "project-a" }
+      })
+    );
+    const projectB = store.propose(
+      fact({
+        factKey: "project-rule-b",
+        text: "B 项目可以改拓扑",
+        scope: { kind: "project", projectId: "project-b" }
+      })
+    );
+    for (const candidate of [global, projectA, projectB]) {
+      if (candidate) store.confirm(candidate.candidateId);
+    }
+
+    const restored = createMemoryStore({
+      clock: fixedClock(),
+      snapshot: store.snapshot()
+    });
+    const hits = restored.recall({
+      query: "拓扑",
+      sessionId: "session-2",
+      projectId: "project-a"
+    });
+    expect(hits.map((hit) => hit.text)).toEqual(
+      expect.arrayContaining(["拓扑操作先备份", "A 项目不改拓扑"])
+    );
+    expect(hits.map((hit) => hit.text)).not.toContain("B 项目可以改拓扑");
+    expect(hits[0]).toEqual(
+      expect.objectContaining({
+        memoryId: expect.any(String),
+        sourceSessionId: expect.any(String),
+        confirmedAt: expect.any(String),
+        scope: expect.anything()
+      })
+    );
+  });
+
+  it("召回最多 5 条，无命中返回空且不编造", () => {
+    const store = createMemoryStore({ clock: fixedClock() });
+    for (let index = 0; index < 7; index += 1) {
+      const candidate = store.propose(
+        fact({
+          factKey: `topology-${index}`,
+          text: `拓扑习惯 ${index}`,
+          layer: "user",
+          scope: { kind: "global" }
+        })
+      );
+      if (candidate) store.confirm(candidate.candidateId);
+    }
+    expect(
+      store.recall({ query: "拓扑", sessionId: "session-1" })
+    ).toHaveLength(5);
+    expect(
+      store.recall({ query: "完全无关", sessionId: "session-1" })
+    ).toEqual([]);
+  });
+
+  it("仅本次忽略只影响当前会话且不删除记录", () => {
+    const store = createMemoryStore({ clock: fixedClock() });
+    const candidate = store.propose(
+      fact({
+        factKey: "topology-ignore",
+        text: "改拓扑前备份",
+        layer: "user",
+        scope: { kind: "global" }
+      })
+    );
+    if (!candidate) throw new Error("candidate missing");
+    const memory = store.confirm(candidate.candidateId);
+
+    store.ignoreForSession(memory.memoryId, "session-1");
+    expect(store.recall({ query: "拓扑", sessionId: "session-1" })).toEqual([]);
+    expect(store.recall({ query: "拓扑", sessionId: "session-2" })[0]?.memoryId).toBe(
+      memory.memoryId
+    );
+    expect(store.list()).toHaveLength(1);
+  });
+
+  it("编辑保留历史与版本，删除和清空后不可召回", () => {
+    const store = createMemoryStore({ clock: fixedClock() });
+    const first = store.propose(fact());
+    if (!first) throw new Error("candidate missing");
+    const old = store.confirm(first.candidateId);
+
+    const edited = store.edit(old.memoryId, "本项目保持低面数拓扑");
+    expect(edited.version).toBe(2);
+    expect(edited.history).toEqual([old]);
+    expect(() => store.edit(old.memoryId, "password: abcdef")).toThrowError(
+      expect.objectContaining({ code: "SENSITIVE_MEMORY" })
+    );
+
+    store.remove(old.memoryId);
+    expect(store.list()).toEqual([]);
+    expect(
+      store.recall({
+        query: "拓扑",
+        sessionId: "session-1",
+        projectId: "project-a"
+      })
+    ).toEqual([]);
+
+    const second = store.propose(
+      fact({ factKey: "temporary", text: "临时偏好" })
+    );
+    if (second) store.confirm(second.candidateId);
+    store.clearAll();
+    expect(store.list()).toEqual([]);
+  });
+});

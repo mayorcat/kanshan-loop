@@ -1,10 +1,12 @@
-import { dismissalFingerprint, makeCandidate, scopeKey } from "./extract";
+import { dismissalFingerprint, makeCandidate, scopeKey, validateMemoryText } from "./extract";
 import {
   MemoryError,
   type MemoryCandidate,
   type MemoryClock,
   type MemoryFactInput,
   type MemoryItem,
+  type MemoryRecallHit,
+  type MemoryRecallInput,
   type MemoryStore,
   type MemoryStoreOptions
 } from "./types";
@@ -24,11 +26,32 @@ function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
+function visibleInContext(item: MemoryItem, input: MemoryRecallInput): boolean {
+  if (item.scope.kind === "global") {
+    return true;
+  }
+  if (item.scope.kind === "project") {
+    return item.scope.projectId === input.projectId;
+  }
+  return item.scope.ownerModule === input.ownerModule;
+}
+
+function relevance(item: MemoryItem, query: string): number {
+  const keywordScore = item.keywords.reduce(
+    (score, keyword) => score + (query.includes(keyword) ? 3 : 0),
+    0
+  );
+  const textScore = item.text.includes(query) ? 2 : 0;
+  const keyScore = item.factKey.includes(query) ? 1 : 0;
+  return keywordScore + textScore + keyScore;
+}
+
 export function createMemoryStore(options: MemoryStoreOptions = {}): MemoryStore {
   const clock = options.clock ?? defaultClock();
   const items: MemoryItem[] = clone([...(options.snapshot?.items ?? [])]);
   const pending: MemoryCandidate[] = [];
   const dismissed = new Set<string>(options.snapshot?.dismissedFingerprints ?? []);
+  const ignored = new Map<string, Set<string>>();
 
   return {
     propose(input) {
@@ -113,6 +136,71 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): MemoryStore
 
     list() {
       return clone(items);
+    },
+
+    recall(input) {
+      const query = input.query.trim();
+      if (query.length === 0) {
+        return [];
+      }
+      const sessionIgnored = ignored.get(input.sessionId);
+      const hits: Array<{ item: MemoryItem; score: number }> = items
+        .filter((item) => !sessionIgnored?.has(item.memoryId))
+        .filter((item) => visibleInContext(item, input))
+        .map((item) => ({ item, score: relevance(item, query) }))
+        .filter(({ score }) => score > 0)
+        .sort(
+          (left, right) =>
+            right.score - left.score ||
+            right.item.confirmedAt.localeCompare(left.item.confirmedAt)
+        )
+        .slice(0, Math.min(input.limit ?? 5, 5));
+      return hits.map(({ item }): MemoryRecallHit => ({
+        memoryId: item.memoryId,
+        factKey: item.factKey,
+        text: item.text,
+        layer: item.layer,
+        scope: item.scope,
+        sourceSessionId: item.sourceSessionId,
+        sourceTaskId: item.sourceTaskId,
+        confirmedAt: item.confirmedAt
+      }));
+    },
+
+    ignoreForSession(memoryId, sessionId) {
+      const current = ignored.get(sessionId) ?? new Set<string>();
+      current.add(memoryId);
+      ignored.set(sessionId, current);
+    },
+
+    edit(memoryId, text) {
+      const index = items.findIndex((item) => item.memoryId === memoryId);
+      const old = items[index];
+      if (!old) {
+        throw new MemoryError("CANDIDATE_NOT_FOUND", "记忆不存在");
+      }
+      const now = clock.now();
+      const updated: MemoryItem = {
+        ...old,
+        text: validateMemoryText(text),
+        updatedAt: now,
+        version: old.version + 1,
+        history: [...old.history, old]
+      };
+      items[index] = updated;
+      return clone(updated);
+    },
+
+    remove(memoryId) {
+      const index = items.findIndex((item) => item.memoryId === memoryId);
+      if (index >= 0) {
+        items.splice(index, 1);
+      }
+    },
+
+    clearAll() {
+      items.splice(0, items.length);
+      pending.splice(0, pending.length);
     },
 
     snapshot() {
