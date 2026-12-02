@@ -1,14 +1,26 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use rmcp::model::{
     CallToolRequestParams, ClientCapabilities, ClientConfig, Implementation, ProtocolVersion, Tool,
 };
-use rmcp::service::{ClientCacheConfig, RoleClient, RunningService};
+use rmcp::service::{ClientCacheConfig, NotificationContext, RoleClient, RunningService};
 use rmcp::transport::TokioChildProcess;
-use rmcp::ServiceExt;
+use rmcp::{ClientHandler, ServiceExt};
+
+const STARTUP_TIMEOUT_FLOOR: Duration = Duration::from_millis(500);
+const INHERITED_ENV: [&str; 6] = [
+    "PATH",
+    "SystemRoot",
+    "PATHEXT",
+    "SYSTEMDRIVE",
+    "TEMP",
+    "TMP",
+];
 
 use super::approval::{ApprovalStore, ApprovalTicket};
 use super::config::{save_config, McpConfig, McpServerConfig};
@@ -42,11 +54,48 @@ fn unix_millis_now() -> u64 {
         .unwrap_or(0)
 }
 
+#[derive(Clone)]
+struct HostClient {
+    config: ClientConfig,
+    tools_dirty: Arc<AtomicBool>,
+}
+
+impl ClientHandler for HostClient {
+    fn get_info(&self) -> ClientConfig {
+        self.config.clone()
+    }
+
+    async fn on_tool_list_changed(&self, _context: NotificationContext<RoleClient>) {
+        self.tools_dirty.store(true, Ordering::SeqCst);
+    }
+}
+
 struct RunningServer {
-    client: RunningService<RoleClient, ClientConfig>,
+    client: RunningService<RoleClient, HostClient>,
     tools: Vec<ToolView>,
     server_name: Option<String>,
     server_version: Option<String>,
+    tools_dirty: Arc<AtomicBool>,
+    generation: u64,
+}
+
+impl RunningServer {
+    fn is_active(&self) -> bool {
+        !self.tools_dirty.load(Ordering::SeqCst) && !self.client.is_closed()
+    }
+
+    fn stale_error(&self) -> Option<McpError> {
+        if self.tools_dirty.load(Ordering::SeqCst) {
+            Some(McpError::new(
+                "TOOLS_CHANGED",
+                "工具清单已变化，请重新启用并核对",
+            ))
+        } else if self.client.is_closed() {
+            Some(McpError::new("NOT_CONNECTED", "本地服务未连接"))
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Debug, Clone, serde::Serialize, PartialEq, Eq)]
@@ -63,6 +112,8 @@ pub struct McpHost {
     config: Mutex<Vec<McpServerConfig>>,
     config_path: Option<PathBuf>,
     running: tokio::sync::Mutex<HashMap<String, RunningServer>>,
+    start_gate: tokio::sync::Mutex<()>,
+    next_generation: AtomicU64,
     call_timeout: Duration,
     approvals: ApprovalStore,
 }
@@ -78,87 +129,119 @@ impl McpHost {
             config: Mutex::new(config.servers),
             config_path,
             running: tokio::sync::Mutex::new(HashMap::new()),
+            start_gate: tokio::sync::Mutex::new(()),
+            next_generation: AtomicU64::new(1),
             call_timeout,
             approvals: ApprovalStore::with_ttl(approval_ttl),
         }
     }
 
     pub async fn enable(&self, server_id: &str) -> Result<(), McpError> {
+        let _start = self.start_gate.lock().await;
         let server = self.server(server_id)?;
-        let mut running = self.running.lock().await;
-        if running.contains_key(server_id) {
+        if self.running.lock().await.contains_key(server_id) {
             return Ok(());
         }
 
         let mut command = tokio::process::Command::new(&server.command);
-        command
-            .args(&server.args)
-            .envs(&server.env)
-            .kill_on_drop(true);
-        let transport = TokioChildProcess::new(command)
+        command.args(&server.args).env_clear().kill_on_drop(true);
+        for key in INHERITED_ENV {
+            if let Some(value) = std::env::var_os(key) {
+                command.env(key, value);
+            }
+        }
+        command.envs(&server.env);
+        let (transport, _stderr) = TokioChildProcess::builder(command)
+            .stderr(Stdio::null())
+            .spawn()
             .map_err(|_| McpError::new("UPSTREAM", "无法启动本地服务"))?;
+
+        let tools_dirty = Arc::new(AtomicBool::new(false));
         let client_config = ClientConfig::new(
             ClientCapabilities::default(),
             Implementation::new("kanshan-companion", env!("CARGO_PKG_VERSION")),
         )
         .with_protocol_version(ProtocolVersion::LATEST_WITH_INITIALIZE);
-        let mut client = client_config
-            .serve(transport)
-            .await
-            .map_err(|_| McpError::new("UPSTREAM", "服务初始化失败"))?;
-        client
-            .peer()
-            .set_response_cache_config(ClientCacheConfig::disabled())
+        let startup =
+            tokio::time::timeout(self.call_timeout.max(STARTUP_TIMEOUT_FLOOR), async move {
+                let client = HostClient {
+                    config: client_config,
+                    tools_dirty,
+                }
+                .serve(transport)
+                .await
+                .map_err(|_| "服务初始化失败")?;
+                client
+                    .peer()
+                    .set_response_cache_config(ClientCacheConfig::disabled())
+                    .await;
+                let list = client
+                    .peer()
+                    .list_tools(None)
+                    .await
+                    .map_err(|_| "无法读取工具清单")?;
+                let tools = list.tools.iter().map(tool_view).collect();
+                let info = client.peer().peer_info();
+                let server_name = info
+                    .as_ref()
+                    .and_then(|info| info.server_info.as_ref())
+                    .map(|info| info.name.clone());
+                let server_version = info
+                    .as_ref()
+                    .and_then(|info| info.server_info.as_ref())
+                    .map(|info| info.version.clone());
+                Ok::<_, &'static str>((client, tools, server_name, server_version))
+            })
             .await;
-        let list = match client.peer().list_tools(None).await {
-            Ok(list) => list,
-            Err(_) => {
-                let _ = client.close().await;
-                return Err(McpError::new("UPSTREAM", "无法读取工具清单"));
-            }
+        let (client, tools, server_name, server_version) = match startup {
+            Ok(Ok(started)) => started,
+            Ok(Err(message)) => return Err(McpError::new("UPSTREAM", message)),
+            Err(_) => return Err(McpError::new("UPSTREAM", "服务启动超时")),
         };
-        let tools = list.tools.iter().map(tool_view).collect();
-        let info = client.peer().peer_info();
-        let server_name = info
-            .as_ref()
-            .and_then(|info| info.server_info.as_ref())
-            .map(|info| info.name.clone());
-        let server_version = info
-            .as_ref()
-            .and_then(|info| info.server_info.as_ref())
-            .map(|info| info.version.clone());
-        running.insert(
+        let dirty = client.service().tools_dirty.clone();
+        let generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
+        self.running.lock().await.insert(
             server_id.to_string(),
             RunningServer {
                 client,
                 tools,
                 server_name,
                 server_version,
+                tools_dirty: dirty,
+                generation,
             },
         );
-        drop(running);
 
         self.set_enabled(server_id, true)?;
         if let Err(error) = self.persist() {
-            self.disable(server_id).await?;
+            if let Some(mut server) = self.running.lock().await.remove(server_id) {
+                let _ = server.client.close().await;
+            }
+            let _ = self.set_enabled(server_id, false);
+            let _ = self.persist();
             return Err(error);
         }
         Ok(())
     }
 
     pub async fn disable(&self, server_id: &str) -> Result<(), McpError> {
+        let _start = self.start_gate.lock().await;
         self.server(server_id)?;
         let mut server = self.running.lock().await.remove(server_id);
         self.set_enabled(server_id, false)?;
-        self.persist()?;
+        let persistence = self.persist();
         if let Some(server) = server.as_mut() {
-            server
+            match server
                 .client
-                .close()
+                .close_with_timeout(Duration::from_secs(3))
                 .await
-                .map_err(|_| McpError::new("UPSTREAM", "本地服务清理失败"))?;
+            {
+                Ok(Some(_)) => {}
+                Ok(None) => tracing::warn!(server_id, "MCP 服务清理超时"),
+                Err(_) => return Err(McpError::new("UPSTREAM", "本地服务清理失败")),
+            }
         }
-        Ok(())
+        persistence
     }
 
     pub async fn prepare_write(
@@ -173,6 +256,9 @@ impl McpHost {
         let server = running
             .get(server_id)
             .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?;
+        if let Some(error) = server.stale_error() {
+            return Err(error);
+        }
         let view = self.allowed_tool(server, server_id, tool)?;
         if view.safety != ToolSafety::Write {
             return Err(McpError::new("NOT_ALLOWED", "只读工具无需写授权"));
@@ -194,6 +280,10 @@ impl McpHost {
         let server = running
             .get(server_id)
             .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?;
+        if let Some(error) = server.stale_error() {
+            return Err(error);
+        }
+        let generation = server.generation;
         let view = self.allowed_tool(server, server_id, tool)?;
         if view.safety == ToolSafety::Write {
             let ticket =
@@ -231,10 +321,22 @@ impl McpHost {
                 is_error: result.is_error == Some(true),
             }),
             Ok(Err(_)) => Err(self
-                .disconnect_after_failure(&mut running, server_id, "UPSTREAM", "本地服务调用失败")
+                .disconnect_after_failure(
+                    &mut running,
+                    server_id,
+                    generation,
+                    "UPSTREAM",
+                    "本地服务调用失败",
+                )
                 .await),
             Err(_) => Err(self
-                .disconnect_after_failure(&mut running, server_id, "TIMEOUT", "本地服务调用超时")
+                .disconnect_after_failure(
+                    &mut running,
+                    server_id,
+                    generation,
+                    "TIMEOUT",
+                    "本地服务调用超时",
+                )
                 .await),
         }
     }
@@ -246,23 +348,20 @@ impl McpHost {
             .map(|servers| {
                 servers
                     .iter()
-                    .map(|server| ServerStatus {
-                        id: server.id.clone(),
-                        name: server.name.clone(),
-                        server_name: running
+                    .map(|config| {
+                        let connection = running
                             .as_ref()
-                            .and_then(|all| all.get(&server.id))
-                            .and_then(|server| server.server_name.clone()),
-                        server_version: running
-                            .as_ref()
-                            .and_then(|all| all.get(&server.id))
-                            .and_then(|server| server.server_version.clone()),
-                        enabled: server.enabled,
-                        tool_count: running
-                            .as_ref()
-                            .and_then(|all| all.get(&server.id))
-                            .map(|server| server.tools.len())
-                            .unwrap_or(0),
+                            .and_then(|all| all.get(&config.id))
+                            .filter(|server| server.is_active());
+                        ServerStatus {
+                            id: config.id.clone(),
+                            name: config.name.clone(),
+                            server_name: connection.and_then(|server| server.server_name.clone()),
+                            server_version: connection
+                                .and_then(|server| server.server_version.clone()),
+                            enabled: config.enabled && connection.is_some(),
+                            tool_count: connection.map(|server| server.tools.len()).unwrap_or(0),
+                        }
                     })
                     .collect()
             })
@@ -271,12 +370,14 @@ impl McpHost {
 
     pub async fn list_tools(&self, server_id: &str) -> Result<Vec<ToolView>, McpError> {
         self.require_enabled(server_id)?;
-        self.running
-            .lock()
-            .await
+        let running = self.running.lock().await;
+        let server = running
             .get(server_id)
-            .map(|server| server.tools.clone())
-            .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))
+            .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?;
+        if let Some(error) = server.stale_error() {
+            return Err(error);
+        }
+        Ok(server.tools.clone())
     }
 
     pub async fn set_allowed_tools(
@@ -286,13 +387,13 @@ impl McpHost {
     ) -> Result<(), McpError> {
         self.require_enabled(server_id)?;
         let running = self.running.lock().await;
-        let known: HashSet<String> = running
+        let server = running
             .get(server_id)
-            .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?
-            .tools
-            .iter()
-            .map(|tool| tool.name.clone())
-            .collect();
+            .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?;
+        if let Some(error) = server.stale_error() {
+            return Err(error);
+        }
+        let known: HashSet<String> = server.tools.iter().map(|tool| tool.name.clone()).collect();
         if tools.iter().any(|tool| !known.contains(tool)) {
             return Err(McpError::new("UNKNOWN_TOOL", "工具未由服务声明"));
         }
@@ -350,9 +451,13 @@ impl McpHost {
         &self,
         running: &mut HashMap<String, RunningServer>,
         server_id: &str,
+        generation: u64,
         code: &'static str,
         message: &str,
     ) -> McpError {
+        if running.get(server_id).map(|server| server.generation) != Some(generation) {
+            return McpError::new(code, message);
+        }
         if let Some(mut server) = running.remove(server_id) {
             if let Err(error) = self
                 .set_enabled(server_id, false)

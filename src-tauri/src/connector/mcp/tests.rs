@@ -108,6 +108,10 @@ async fn mock_host(marker: &Path, timeout: Duration) -> McpHost {
             "hang".into(),
             "fail".into(),
             "crash".into(),
+            "trigger_tools_change".into(),
+            "exit_idle".into(),
+            "env_probe".into(),
+            "write_then_hang".into(),
         ],
     )
     .await
@@ -127,9 +131,9 @@ async fn enabling_lists_tools_and_whitelist_rejects_unknown_tools() {
     );
     host.enable("mock").await.unwrap();
     let tools = host.list_tools("mock").await.unwrap();
-    assert_eq!(tools.len(), 6);
+    assert_eq!(tools.len(), 10);
     assert!(host.list_servers()[0].enabled);
-    assert_eq!(host.list_servers()[0].tool_count, 6);
+    assert_eq!(host.list_servers()[0].tool_count, 10);
     assert_eq!(
         host.set_allowed_tools("mock", vec!["ghost".into()])
             .await
@@ -351,6 +355,92 @@ async fn timeout_crash_and_disable_cleanup_the_child_process() {
     second.disable("mock").await.unwrap();
     assert!(wait_for_marker(&disable_marker, "exit").await);
     let _ = fs::remove_file(disable_marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tools_list_change_fails_closed_without_using_the_old_safety() {
+    let marker = marker_path("tools-change");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    host.call_tool("mock", "trigger_tools_change", empty_args(), None, 0)
+        .await
+        .unwrap();
+    for _ in 0..20 {
+        if !host.list_servers()[0].enabled {
+            break;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    let error = host
+        .call_tool("mock", "read_scene", empty_args(), None, 1)
+        .await
+        .unwrap_err();
+    assert!(matches!(error.code, "TOOLS_CHANGED" | "NOT_CONNECTED"));
+    assert_eq!(marker_text(&marker).matches("call:read_scene").count(), 0);
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn startup_that_ignores_initialize_or_tools_list_times_out_and_exits() {
+    for mode in ["hang-init", "hang-list"] {
+        let marker = marker_path(mode);
+        let _ = fs::remove_file(&marker);
+        let mut server = mock_server();
+        server
+            .env
+            .insert("MCP_MOCK_MARKER".into(), marker.display().to_string());
+        server.env.insert("MCP_MOCK_STARTUP".into(), mode.into());
+        let host = McpHost::new(
+            McpConfig {
+                servers: vec![server],
+            },
+            None,
+            Duration::from_millis(100),
+            Duration::from_secs(60),
+        );
+        let enable = tokio::time::timeout(Duration::from_secs(1), host.enable("mock")).await;
+        let error = enable.expect("enable must be bounded").unwrap_err();
+        assert_eq!(error.code, "UPSTREAM");
+        assert!(!host.list_servers()[0].enabled);
+        assert!(wait_for_marker(&marker, "beat").await);
+        let beats = marker_text(&marker).matches("beat").count();
+        sleep(Duration::from_millis(300)).await;
+        assert_eq!(marker_text(&marker).matches("beat").count(), beats);
+        let _ = fs::remove_file(marker);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn child_process_does_not_inherit_unrelated_parent_secrets() {
+    let marker = marker_path("env");
+    let _ = fs::remove_file(&marker);
+    std::env::set_var("MCP_PARENT_PROBE", "parent-leaked");
+    let mut server = mock_server();
+    server
+        .env
+        .insert("MCP_MOCK_MARKER".into(), marker.display().to_string());
+    server
+        .env
+        .insert("MCP_CONFIG_PROBE".into(), "configured-ok".into());
+    let host = McpHost::new(
+        McpConfig {
+            servers: vec![server],
+        },
+        None,
+        Duration::from_millis(500),
+        Duration::from_secs(60),
+    );
+    host.enable("mock").await.unwrap();
+    host.set_allowed_tools("mock", vec!["env_probe".into()])
+        .await
+        .unwrap();
+    let output = host
+        .call_tool("mock", "env_probe", empty_args(), None, 0)
+        .await
+        .unwrap();
+    std::env::remove_var("MCP_PARENT_PROBE");
+    assert_eq!(output.content_text, "clean|configured-ok");
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
 }
 
 #[tokio::test(flavor = "multi_thread")]
