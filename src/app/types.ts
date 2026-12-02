@@ -1,0 +1,18 @@
+export type PageId =
+  | "today"
+  | "chat"
+  | "discover"
+  | "topics"
+  | "roundtable"
+  | "favorites"
+  | "settings";
+
+export const PAGE_TITLES: Record<PageId, string> = {
+  today: "今天",
+  chat: "对话",
+  discover: "发现",
+  topics: "话题",
+  roundtable: "圆桌",
+  favorites: "我的收藏",
+  settings: "设置"
+};
