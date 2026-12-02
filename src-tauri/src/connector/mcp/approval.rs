@@ -11,6 +11,12 @@ use super::contract::McpError;
 const APPROVAL_TTL_MS: u64 = 60_000;
 
 #[derive(Debug, Clone, serde::Serialize, PartialEq, Eq)]
+pub struct ApprovalArgument {
+    pub name: String,
+    pub value_type: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, PartialEq, Eq)]
 pub struct ApprovalTicket {
     pub operation_id: String,
     pub server_id: String,
@@ -18,6 +24,8 @@ pub struct ApprovalTicket {
     pub args_digest: String,
     pub expires_at_ms: u64,
     pub summary: String,
+    pub arguments: Vec<ApprovalArgument>,
+    pub impact: String,
 }
 
 struct StoredApproval {
@@ -53,7 +61,24 @@ impl ApprovalStore {
         args: Map<String, Value>,
         now_ms: u64,
     ) -> Result<ApprovalTicket, McpError> {
+        self.prepare_with_impact(server_id, tool, args, now_ms, true)
+    }
+
+    pub fn prepare_with_impact(
+        &self,
+        server_id: &str,
+        tool: &str,
+        args: Map<String, Value>,
+        now_ms: u64,
+        destructive: bool,
+    ) -> Result<ApprovalTicket, McpError> {
         let args_digest = digest_args(&args)?;
+        let arguments = preview_arguments(&args);
+        let impact = if destructive {
+            "可能破坏现有内容"
+        } else {
+            "仅新增或修改目标内容"
+        };
         let expires_at_ms = now_ms
             .checked_add(self.ttl_ms)
             .ok_or_else(|| McpError::new("APPROVAL_EXPIRED", "授权有效期无效"))?;
@@ -78,7 +103,17 @@ impl ApprovalStore {
             tool: tool.to_string(),
             args_digest,
             expires_at_ms,
-            summary: format!("{tool} · {} 个参数", args.len()),
+            summary: format!(
+                "{tool} · {} 个参数 · {} · {impact}",
+                arguments.len(),
+                arguments
+                    .iter()
+                    .map(|argument| format!("{}:{}", argument.name, argument.value_type))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            arguments,
+            impact: impact.to_string(),
         })
     }
 
@@ -109,6 +144,29 @@ impl ApprovalStore {
         }
         approvals.remove(&ticket.operation_id);
         Ok(())
+    }
+}
+
+fn preview_arguments(args: &Map<String, Value>) -> Vec<ApprovalArgument> {
+    let mut arguments: Vec<ApprovalArgument> = args
+        .iter()
+        .map(|(name, value)| ApprovalArgument {
+            name: name.clone(),
+            value_type: value_type(value).to_string(),
+        })
+        .collect();
+    arguments.sort_by(|left, right| left.name.cmp(&right.name));
+    arguments
+}
+
+fn value_type(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "null",
+        Value::Bool(_) => "boolean",
+        Value::Number(_) => "number",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
     }
 }
 

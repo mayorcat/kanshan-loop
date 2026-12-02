@@ -182,6 +182,46 @@ async fn read_only_calls_directly_and_write_requires_one_shot_ticket() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn contracts_expose_identity_schema_source_time_and_safe_preview() {
+    let marker = marker_path("contracts");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    let status = &host.list_servers()[0];
+    assert_eq!(status.server_name.as_deref(), Some("t7-mock"));
+    assert_eq!(status.server_version.as_deref(), Some("0.1.0"));
+    let tools = host.list_tools("mock").await.unwrap();
+    let read = tools.iter().find(|tool| tool.name == "read_scene").unwrap();
+    assert_eq!(read.input_schema["additionalProperties"], false);
+    assert!(read.output_schema.is_some());
+    let write = tools
+        .iter()
+        .find(|tool| tool.name == "write_scene")
+        .unwrap();
+    assert!(write.destructive_hint);
+
+    let sentinel = json!({"value": "SENTINEL-ARG-9981"})
+        .as_object()
+        .unwrap()
+        .clone();
+    let ticket = host
+        .prepare_write("mock", "write_scene", sentinel, 0)
+        .await
+        .unwrap();
+    assert!(ticket.summary.contains("value:string"));
+    assert!(ticket.summary.contains("可能破坏"));
+    assert!(!ticket.summary.contains("SENTINEL-ARG-9981"));
+
+    let output = host
+        .call_tool("mock", "read_scene", empty_args(), None, 0)
+        .await
+        .unwrap();
+    assert_eq!(output.server_id, "mock");
+    assert_eq!(output.tool, "read_scene");
+    assert!(output.fetched_at_ms > 0);
+    host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn unmarked_requires_approval_and_invalid_tickets_never_reach_the_server() {
     let marker = marker_path("approval");
     let host = mock_host(&marker, Duration::from_millis(500)).await;

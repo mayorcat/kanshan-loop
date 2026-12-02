@@ -26,11 +26,17 @@ pub struct ToolView {
     pub name: String,
     pub title: Option<String>,
     pub description: Option<String>,
+    pub input_schema: serde_json::Value,
+    pub output_schema: Option<serde_json::Value>,
+    pub destructive_hint: bool,
     pub safety: ToolSafety,
 }
 
 #[derive(Debug, Clone, serde::Serialize, PartialEq)]
 pub struct ToolCallOutput {
+    pub server_id: String,
+    pub tool: String,
+    pub fetched_at_ms: u64,
     pub content_text: String,
     pub structured_content: Option<serde_json::Value>,
     pub is_error: bool,

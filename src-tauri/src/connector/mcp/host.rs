@@ -4,7 +4,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use rmcp::model::{
-    CallToolRequestParams, ClientCapabilities, ClientConfig, Implementation, ProtocolVersion,
+    CallToolRequestParams, ClientCapabilities, ClientConfig, Implementation, ProtocolVersion, Tool,
 };
 use rmcp::service::{ClientCacheConfig, RoleClient, RunningService};
 use rmcp::transport::TokioChildProcess;
@@ -14,15 +14,47 @@ use super::approval::{ApprovalStore, ApprovalTicket};
 use super::config::{save_config, McpConfig, McpServerConfig};
 use super::contract::{McpError, ToolCallOutput, ToolSafety, ToolView};
 
+fn tool_view(tool: &Tool) -> ToolView {
+    let annotations = tool.annotations.as_ref();
+    let safety = match annotations.and_then(|a| a.read_only_hint) {
+        Some(true) => ToolSafety::ReadOnly,
+        _ => ToolSafety::Write,
+    };
+    ToolView {
+        name: tool.name.to_string(),
+        title: tool.title.clone(),
+        description: tool.description.as_ref().map(|value| value.to_string()),
+        input_schema: serde_json::Value::Object((*tool.input_schema).clone()),
+        output_schema: tool
+            .output_schema
+            .as_ref()
+            .map(|schema| serde_json::Value::Object((**schema).clone())),
+        destructive_hint: safety == ToolSafety::Write
+            && annotations.and_then(|a| a.destructive_hint) != Some(false),
+        safety,
+    }
+}
+
+fn unix_millis_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as u64)
+        .unwrap_or(0)
+}
+
 struct RunningServer {
     client: RunningService<RoleClient, ClientConfig>,
     tools: Vec<ToolView>,
+    server_name: Option<String>,
+    server_version: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, PartialEq, Eq)]
 pub struct ServerStatus {
     pub id: String,
     pub name: String,
+    pub server_name: Option<String>,
+    pub server_version: Option<String>,
     pub enabled: bool,
     pub tool_count: usize,
 }
@@ -85,20 +117,25 @@ impl McpHost {
                 return Err(McpError::new("UPSTREAM", "无法读取工具清单"));
             }
         };
-        let tools = list
-            .tools
-            .iter()
-            .map(|tool| ToolView {
-                name: tool.name.to_string(),
-                title: tool.title.clone(),
-                description: tool.description.as_ref().map(|value| value.to_string()),
-                safety: match tool.annotations.as_ref().and_then(|a| a.read_only_hint) {
-                    Some(true) => ToolSafety::ReadOnly,
-                    _ => ToolSafety::Write,
-                },
-            })
-            .collect();
-        running.insert(server_id.to_string(), RunningServer { client, tools });
+        let tools = list.tools.iter().map(tool_view).collect();
+        let info = client.peer().peer_info();
+        let server_name = info
+            .as_ref()
+            .and_then(|info| info.server_info.as_ref())
+            .map(|info| info.name.clone());
+        let server_version = info
+            .as_ref()
+            .and_then(|info| info.server_info.as_ref())
+            .map(|info| info.version.clone());
+        running.insert(
+            server_id.to_string(),
+            RunningServer {
+                client,
+                tools,
+                server_name,
+                server_version,
+            },
+        );
         drop(running);
 
         self.set_enabled(server_id, true)?;
@@ -140,7 +177,8 @@ impl McpHost {
         if view.safety != ToolSafety::Write {
             return Err(McpError::new("NOT_ALLOWED", "只读工具无需写授权"));
         }
-        self.approvals.prepare(server_id, tool, args, now_ms)
+        self.approvals
+            .prepare_with_impact(server_id, tool, args, now_ms, view.destructive_hint)
     }
 
     pub async fn call_tool(
@@ -179,6 +217,9 @@ impl McpHost {
         .await;
         match result {
             Ok(Ok(result)) => Ok(ToolCallOutput {
+                server_id: server_id.to_string(),
+                tool: tool.to_string(),
+                fetched_at_ms: unix_millis_now(),
                 content_text: result
                     .content
                     .iter()
@@ -208,6 +249,14 @@ impl McpHost {
                     .map(|server| ServerStatus {
                         id: server.id.clone(),
                         name: server.name.clone(),
+                        server_name: running
+                            .as_ref()
+                            .and_then(|all| all.get(&server.id))
+                            .and_then(|server| server.server_name.clone()),
+                        server_version: running
+                            .as_ref()
+                            .and_then(|all| all.get(&server.id))
+                            .and_then(|server| server.server_version.clone()),
                         enabled: server.enabled,
                         tool_count: running
                             .as_ref()
