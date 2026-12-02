@@ -1,8 +1,11 @@
 use super::approval::ApprovalStore;
-use super::config::load_config;
+use super::config::{load_config, McpConfig, McpServerConfig};
+use super::host::McpHost;
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
+use std::time::Duration;
 
 fn args() -> serde_json::Map<String, serde_json::Value> {
     json!({"value": "x"}).as_object().unwrap().clone()
@@ -37,6 +40,66 @@ fn expired_ticket_is_rejected() {
 
 fn temp_path(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!("kanshan-mcp-{}-{label}.json", std::process::id()))
+}
+
+fn mock_server() -> McpServerConfig {
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/connector/mcp/tests/mock_server.mjs"
+    );
+    McpServerConfig {
+        id: "mock".into(),
+        name: "Mock MCP".into(),
+        command: "node".into(),
+        args: vec![script.to_string()],
+        env: BTreeMap::new(),
+        enabled: false,
+        allowed_tools: vec![],
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn enabling_lists_tools_and_whitelist_rejects_unknown_tools() {
+    let host = McpHost::new(
+        McpConfig {
+            servers: vec![mock_server()],
+        },
+        None,
+        Duration::from_millis(500),
+        Duration::from_secs(60),
+    );
+    host.enable("mock").await.unwrap();
+    let tools = host.list_tools("mock").await.unwrap();
+    assert_eq!(tools.len(), 6);
+    assert!(host.list_servers()[0].enabled);
+    assert_eq!(host.list_servers()[0].tool_count, 6);
+    assert_eq!(
+        host.set_allowed_tools("mock", vec!["ghost".into()])
+            .await
+            .unwrap_err()
+            .code,
+        "UNKNOWN_TOOL"
+    );
+    host.disable("mock").await.unwrap();
+    assert!(!host.list_servers()[0].enabled);
+    assert_eq!(host.list_servers()[0].tool_count, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn missing_executable_is_reported_and_stays_disconnected() {
+    let mut broken = mock_server();
+    broken.id = "broken".into();
+    broken.command = "kanshan-command-that-does-not-exist".into();
+    let host = McpHost::new(
+        McpConfig {
+            servers: vec![broken],
+        },
+        None,
+        Duration::from_millis(500),
+        Duration::from_secs(60),
+    );
+    assert_eq!(host.enable("broken").await.unwrap_err().code, "UPSTREAM");
+    assert!(!host.list_servers()[0].enabled);
 }
 
 #[test]
