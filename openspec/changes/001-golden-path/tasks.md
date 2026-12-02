@@ -136,12 +136,13 @@
 
 ## T13 实践反馈与回答草稿
 
-- 范围：`src/experience/`、`tests/`（本任务新增的 feedback / answer-draft 测试）
+- 范围：`src/experience/`、`openspec/specs/roundtable/spec.md`、`tests/feedback.test.ts`、`tests/answer-draft.test.ts`
 - 产出：单篇提示可收藏与反馈；「我试过」三段式记录（结果/环境/成本），可跳过环境成本；同人去重、仅本地统计；少于 5 条只显示条数；回答草稿含问题、背景、已尝试、做法、结果、引用来源，可编辑与导出 Markdown
 - 验收：`pnpm test -- feedback` ＋ `pnpm test -- answer-draft` ＋ 全量 `pnpm gate`
 - 禁止：未实践提交反馈；自动发布、自动评论或自动私信；虚构跨用户统计；删除引用后仍保留依赖该引用的确定结论
 - Route：标准
 - 说明：反馈可整理为原回答评论草稿或新回答草稿，统一标注「看山整理，请核对后发布」；发布由用户自行完成，T12 负责持久化与链接解析。
+- 子步骤：T13a 实践反馈（未实践拒绝、同人去重、本地汇总、可复制文本）；T13b 回答草稿（六段、引用校验、删除引用降级、Markdown）。每个代码提交 <400 行。
 
 ## 停止规则
 
