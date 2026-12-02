@@ -81,7 +81,7 @@ struct RunningServer {
 
 impl RunningServer {
     fn is_active(&self) -> bool {
-        !self.tools_dirty.load(Ordering::SeqCst) && !self.client.is_closed()
+        self.stale_error().is_none()
     }
 
     fn stale_error(&self) -> Option<McpError> {
@@ -90,7 +90,7 @@ impl RunningServer {
                 "TOOLS_CHANGED",
                 "工具清单已变化，请重新启用并核对",
             ))
-        } else if self.client.is_closed() {
+        } else if self.client.is_closed() || self.client.is_transport_closed() {
             Some(McpError::new("NOT_CONNECTED", "本地服务未连接"))
         } else {
             None
@@ -276,35 +276,48 @@ impl McpHost {
         now_ms: u64,
     ) -> Result<ToolCallOutput, McpError> {
         self.require_enabled(server_id)?;
-        let mut running = self.running.lock().await;
-        let server = running
-            .get(server_id)
-            .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?;
-        if let Some(error) = server.stale_error() {
-            return Err(error);
-        }
-        let generation = server.generation;
-        let view = self.allowed_tool(server, server_id, tool)?;
-        if view.safety == ToolSafety::Write {
+        let (peer, tools_dirty, generation, view) = {
+            let running = self.running.lock().await;
+            let server = running
+                .get(server_id)
+                .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?;
+            if let Some(error) = server.stale_error() {
+                return Err(error);
+            }
+            let view = self.allowed_tool(server, server_id, tool)?;
+            (
+                server.client.peer().clone(),
+                server.tools_dirty.clone(),
+                server.generation,
+                view,
+            )
+        };
+        let write = view.safety == ToolSafety::Write;
+        if write {
             let ticket =
                 approval.ok_or_else(|| McpError::new("APPROVAL_REQUIRED", "写操作需要逐次确认"))?;
             if ticket.server_id != server_id || ticket.tool != tool {
                 return Err(McpError::new("ARGS_CHANGED", "授权目标已变化"));
             }
+            if tools_dirty.load(Ordering::SeqCst) {
+                let _ = self.retire_connection(server_id, generation).await;
+                return Err(McpError::new(
+                    "TOOLS_CHANGED",
+                    "工具清单已变化，请重新启用并核对",
+                ));
+            }
             self.approvals.consume(ticket, args.clone(), now_ms)?;
+        }
+        if tools_dirty.load(Ordering::SeqCst) {
+            let _ = self.retire_connection(server_id, generation).await;
+            return Err(McpError::new(
+                "TOOLS_CHANGED",
+                "工具清单已变化，请重新启用并核对",
+            ));
         }
 
         let params = CallToolRequestParams::new(tool.to_string()).with_arguments(args);
-        let result = tokio::time::timeout(
-            self.call_timeout,
-            running
-                .get(server_id)
-                .ok_or_else(|| McpError::new("NOT_CONNECTED", "本地服务未连接"))?
-                .client
-                .peer()
-                .call_tool(params),
-        )
-        .await;
+        let result = tokio::time::timeout(self.call_timeout, peer.call_tool(params)).await;
         match result {
             Ok(Ok(result)) => Ok(ToolCallOutput {
                 server_id: server_id.to_string(),
@@ -320,24 +333,28 @@ impl McpHost {
                 structured_content: result.structured_content,
                 is_error: result.is_error == Some(true),
             }),
-            Ok(Err(_)) => Err(self
-                .disconnect_after_failure(
-                    &mut running,
-                    server_id,
-                    generation,
-                    "UPSTREAM",
-                    "本地服务调用失败",
-                )
-                .await),
-            Err(_) => Err(self
-                .disconnect_after_failure(
-                    &mut running,
-                    server_id,
-                    generation,
-                    "TIMEOUT",
-                    "本地服务调用超时",
-                )
-                .await),
+            Ok(Err(_)) => {
+                let current = self.retire_connection(server_id, generation).await;
+                let (code, message) = if write {
+                    ("OUTCOME_UNKNOWN", "写操作已发出，结果未知，请勿自动重试")
+                } else if current {
+                    ("UPSTREAM", "本地服务调用失败")
+                } else {
+                    ("NOT_CONNECTED", "本地服务未连接")
+                };
+                Err(McpError::new(code, message))
+            }
+            Err(_) => {
+                let current = self.retire_connection(server_id, generation).await;
+                let (code, message) = if write {
+                    ("OUTCOME_UNKNOWN", "写操作已发出，结果未知，请勿自动重试")
+                } else if current {
+                    ("TIMEOUT", "本地服务调用超时")
+                } else {
+                    ("NOT_CONNECTED", "本地服务未连接")
+                };
+                Err(McpError::new(code, message))
+            }
         }
     }
 
@@ -447,29 +464,34 @@ impl McpHost {
         Ok(view)
     }
 
-    async fn disconnect_after_failure(
-        &self,
-        running: &mut HashMap<String, RunningServer>,
-        server_id: &str,
-        generation: u64,
-        code: &'static str,
-        message: &str,
-    ) -> McpError {
-        if running.get(server_id).map(|server| server.generation) != Some(generation) {
-            return McpError::new(code, message);
-        }
-        if let Some(mut server) = running.remove(server_id) {
-            if let Err(error) = self
-                .set_enabled(server_id, false)
-                .and_then(|_| self.persist())
-            {
-                tracing::warn!(server_id, code = error.code, "MCP 故障后配置清理失败");
+    async fn retire_connection(&self, server_id: &str, generation: u64) -> bool {
+        let _start = self.start_gate.lock().await;
+        let server = {
+            let mut running = self.running.lock().await;
+            if running.get(server_id).map(|server| server.generation) != Some(generation) {
+                return false;
             }
-            if server.client.close().await.is_err() {
-                tracing::warn!(server_id, "MCP 故障后进程清理失败");
-            }
+            running.remove(server_id)
+        };
+        let Some(mut server) = server else {
+            return false;
+        };
+        if let Err(error) = self
+            .set_enabled(server_id, false)
+            .and_then(|_| self.persist())
+        {
+            tracing::warn!(server_id, code = error.code, "MCP 故障后配置清理失败");
         }
-        McpError::new(code, message)
+        match server
+            .client
+            .close_with_timeout(Duration::from_secs(3))
+            .await
+        {
+            Ok(Some(_)) => {}
+            Ok(None) => tracing::warn!(server_id, "MCP 故障后进程清理超时"),
+            Err(_) => tracing::warn!(server_id, "MCP 故障后进程清理失败"),
+        }
+        true
     }
 
     fn server(&self, server_id: &str) -> Result<McpServerConfig, McpError> {

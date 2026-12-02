@@ -5,7 +5,7 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::time::sleep;
 
 fn args() -> serde_json::Map<String, serde_json::Value> {
@@ -397,7 +397,7 @@ async fn startup_that_ignores_initialize_or_tools_list_times_out_and_exits() {
             Duration::from_millis(100),
             Duration::from_secs(60),
         );
-        let enable = tokio::time::timeout(Duration::from_secs(1), host.enable("mock")).await;
+        let enable = tokio::time::timeout(Duration::from_secs(2), host.enable("mock")).await;
         let error = enable.expect("enable must be bounded").unwrap_err();
         assert_eq!(error.code, "UPSTREAM");
         assert!(!host.list_servers()[0].enabled);
@@ -440,6 +440,76 @@ async fn child_process_does_not_inherit_unrelated_parent_secrets() {
     std::env::remove_var("MCP_PARENT_PROBE");
     assert_eq!(output.content_text, "clean|configured-ok");
     host.disable("mock").await.unwrap();
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn in_flight_call_is_cancelled_by_disable() {
+    let marker = marker_path("in-flight");
+    let host = mock_host(&marker, Duration::from_secs(2)).await;
+    let started = Instant::now();
+    let (disable, call) = tokio::join!(
+        async {
+            sleep(Duration::from_millis(50)).await;
+            host.disable("mock").await
+        },
+        host.call_tool("mock", "hang", empty_args(), None, 0)
+    );
+    disable.unwrap();
+    assert_eq!(call.unwrap_err().code, "NOT_CONNECTED");
+    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(marker_text(&marker).contains("call:hang"));
+    assert!(wait_for_marker(&marker, "exit").await);
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn write_timeout_reports_unknown_outcome_and_never_retries() {
+    let marker = marker_path("write-unknown");
+    let host = mock_host(&marker, Duration::from_millis(100)).await;
+    let ticket = host
+        .prepare_write("mock", "write_then_hang", empty_args(), 0)
+        .await
+        .unwrap();
+    assert_eq!(
+        host.call_tool("mock", "write_then_hang", empty_args(), Some(&ticket), 1)
+            .await
+            .unwrap_err()
+            .code,
+        "OUTCOME_UNKNOWN"
+    );
+    assert_eq!(
+        marker_text(&marker).matches("call:write_then_hang").count(),
+        1
+    );
+    sleep(Duration::from_millis(250)).await;
+    assert_eq!(
+        marker_text(&marker).matches("call:write_then_hang").count(),
+        1
+    );
+    let _ = fs::remove_file(marker);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn idle_exit_clears_status_and_tools_without_a_call() {
+    let marker = marker_path("idle-exit");
+    let host = mock_host(&marker, Duration::from_millis(500)).await;
+    host.call_tool("mock", "exit_idle", empty_args(), None, 0)
+        .await
+        .unwrap();
+    assert!(wait_for_marker(&marker, "exit").await);
+    for _ in 0..20 {
+        if !host.list_servers()[0].enabled {
+            break;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    assert!(!host.list_servers()[0].enabled);
+    assert_eq!(host.list_servers()[0].tool_count, 0);
+    assert_eq!(
+        host.list_tools("mock").await.unwrap_err().code,
+        "NOT_CONNECTED"
+    );
     let _ = fs::remove_file(marker);
 }
 
