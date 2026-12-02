@@ -15,6 +15,7 @@
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "sdd": "python scripts/sdd_check.py",
     "test:prototype": "node scripts/prototype_check.mjs",
+    "e2e": "node scripts/e2e/golden-path.mjs",
     "gate": "pnpm typecheck && pnpm lint && pnpm test && pnpm sdd"
   },
   "devDependencies": {
