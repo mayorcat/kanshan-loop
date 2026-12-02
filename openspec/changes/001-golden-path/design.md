@@ -168,7 +168,8 @@ Tauri 单实例
 - 窗口模型：保留 `companion` 角色窗，新增单 `workbench` 窗口（1180×760，min 900×600，`visible:false`，关闭只隐藏）。角色窗去掉整窗原生拖拽：pointerdown 记录起点，位移 ≥6px 才 `startDragging`；未移动且 ≤400ms 的 pointerup 视为单击，调用 `open_workbench`；键盘 Enter/Space 同样打开。托盘新增「打开工作台」，且在处理菜单时优先于 companion 存在性守卫。
 - 数据：`demo-snapshot.ts` 读取项目内 3 条人工核对快照，经 `toZhihuAnswerRef` → `createZhihuSource(snapshot)` → `buildTable` → `createRoundtableStore`，生成草稿桌。来源统一标「快照」与获取日期；草稿确认前收藏/启用禁用，确认后收藏不授权，启用只列桌主声明能力（本样本为空，明示「未声明工具或权限」）。
 - UI：单窗口左侧角色/对话状态，右侧圆桌九区块与经验卡；实时问答未接入时显示「实时问答未连接，先看已核对的经验」，示例问题只发起本地提问占位，不伪造回答。Blender 能力卡固定「未连接／仅步骤」，不出现执行按钮。
-- 动作：确认桌子、收藏、启用、我试过三段式反馈、写经验六段草稿与 Markdown 复制都在前端内存完成；收藏/启用继续调用既有 `RoundtableStore`，反馈与草稿调用 T13 规则层。状态在窗口隐藏/再开时保留，整机重启丢失属已知限制。
+- 动作：确认桌子、收藏、启用、我试过三段式反馈、写经验六段草稿与 Markdown 复制都在前端完成；收藏/启用继续调用既有 `RoundtableStore`，反馈与草稿调用 T13 规则层。
+- 持久化：`workspaceStorage.ts` 使用版本化 `localStorage` 快照保存 `confirmed/favorite/feedback/draft`；严格校验 version 与反馈字段，解析失败按默认快照启动。保存失败（配额/隐私模式）只提示本次未持久化，不伪造成功。启用授权不回填为已授予，恢复收藏不授权；不保存任何凭证、完整聊天或屏幕图像。整机重启可恢复桌面工作台状态，跨设备不同步。
 - 权限：workbench 仅 `core:default`，不开放 shell/fs/process；Rust 只新增 `open_workbench` 与窗口生命周期，不新增持久化或模型命令。完整 T12b（命令接线、数据库、任务事件）为 P0 后置。
 
 ## 未决
