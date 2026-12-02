@@ -250,6 +250,106 @@ export function FavoritesPage({ data, actions }: WorkbenchPageProps) {
   );
 }
 
+export function WorkbenchTaskPage({ data, actions }: WorkbenchPageProps) {
+  const table = data.workspace.table;
+  const seat = table.seats[0];
+  const card = seat?.cards[0];
+  const experience = data.workspace.experiences[0];
+  const draft = data.state?.table.draft ?? true;
+
+  return (
+    <div className="page on">
+      <div className="canvas">
+        <div className="page-head">
+          <div>
+            <p className="eyebrow">WORKBENCH / 工作台</p>
+            <h1>沿轴复制，<br />还差最后一步。</h1>
+            <p className="page-desc">
+              这张桌只提供手动步骤。实时任务、模型调用与 Blender 执行均未接通，所以这里不会出现“执行”或“完成”的假按钮。
+            </p>
+          </div>
+        </div>
+
+        <div className="continue">
+          <div className="meta">
+            <span className="tag blue">仅步骤</span>
+            <span className="tag amber">Blender 未连接</span>
+            <span>{data.workspace.snapshotNote}</span>
+          </div>
+          <h2>{table.title}</h2>
+          <p className="summary">
+            {draft ? "圆桌还是草稿，先确认来源。" : "圆桌已确认，但当前没有可执行能力。"}
+            三条依据都来自人工核对快照；条件缺失处保持「条件未说明」。
+          </p>
+          <div className="steps-inline">
+            <span className="done"><Icon name="check" /> 找到经验</span>
+            <Icon name="arrow" />
+            <span className={draft ? "active" : "done"}><Icon name={draft ? "clock" : "check"} /> 核对版本</span>
+            <Icon name="arrow" />
+            <span className="active">03 确认执行（未连接）</span>
+          </div>
+          <div className="actions">
+            <button type="button" className="btn primary" onClick={() => actions.navigate("roundtable")}>
+              回到圆桌
+            </button>
+            <button type="button" className="btn" disabled>启动任务（未连接）</button>
+          </div>
+        </div>
+
+        {data.notice ? <p className="notice" role="status">{data.notice}</p> : null}
+
+        {seat && card ? (
+          <section className="section">
+            <div className="section-head">
+              <h2>可以手动照做的步骤</h2>
+              <span>答主原文摘录 · 不做自动执行</span>
+            </div>
+            <article className="claim">
+              <div className="claim-number">01</div>
+              <div>
+                <h3>{seat.scope}</h3>
+                <div className="byline">
+                  <Avatar name={seat.author?.display ?? "作者信息不可用"} />
+                  <strong>{seat.author?.display ?? "作者信息不可用"}</strong>
+                  <span>{seat.applies_to.versions ?? "条件未说明"}</span>
+                  <ModeTag mode={card.source.mode} />
+                </div>
+                <blockquote className="claim-quote">{shortText(card.claim, 600)}</blockquote>
+                <div className="meta">
+                  <span>获取 {card.source.fetched_at.slice(0, 10)}</span>
+                  <span>{card.source.answered_at ?? "时间未知"}</span>
+                  {experience?.canOpenOriginal && experience.canonicalUrl ? (
+                    <a className="link-btn" href={experience.canonicalUrl} target="_blank" rel="noreferrer">
+                      查看原文
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            </article>
+          </section>
+        ) : null}
+
+        <section className="section">
+          <div className="section-head">
+            <h2>能力与权限</h2>
+            <span>当前没有连接，也没有声明权限</span>
+          </div>
+          <div className="permission">
+            <Icon name="shield" />
+            <div>
+              <strong>仅步骤 · 不启动进程 · 不读写工程</strong>
+              <p>
+                收藏不授权；启用只按桌主声明授予能力。本桌工具与权限均为空，
+                因此不会有任何本机操作。需要真实执行时，必须先显式连接第三方服务并逐次确认。
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export function SettingsPage({ data, actions }: WorkbenchPageProps) {
   const [tab, setTab] = useState<"data" | "connection">("data");
   const confirmed = data.state ? !data.state.table.draft : false;

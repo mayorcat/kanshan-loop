@@ -4,6 +4,7 @@ export type IconName =
   | "plus"
   | "home"
   | "chat"
+  | "work"
   | "compass"
   | "topic"
   | "table"
@@ -26,6 +27,7 @@ const ICONS: Record<IconName, ReactNode> = {
   chat: (
     <path d="M20 15a3 3 0 0 1-3 3H9l-5 3v-6a3 3 0 0 1-1-2V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z" />
   ),
+  work: <path d="M4 7h16v12H4zM9 7V4h6v3M4 12h16M10 12v2h4v-2" />,
   compass: (
     <>
       <circle cx="12" cy="12" r="9" />

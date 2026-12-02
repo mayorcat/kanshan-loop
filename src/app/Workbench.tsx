@@ -5,7 +5,13 @@ import { Icon } from "./Icon";
 import { PAGE_TITLES, type PageId } from "./types";
 import type { WorkbenchPageActions, WorkbenchPageData } from "./pageProps";
 import { ChatPage } from "./pages/ChatPage";
-import { DiscoverPage, FavoritesPage, SettingsPage, TopicsPage } from "./pages/LibraryPages";
+import {
+  DiscoverPage,
+  FavoritesPage,
+  SettingsPage,
+  TopicsPage,
+  WorkbenchTaskPage
+} from "./pages/LibraryPages";
 import { RoundtablePage } from "./pages/RoundtablePage";
 import { TodayPage } from "./pages/TodayPage";
 import {
@@ -33,9 +39,15 @@ interface LoadedWorkspace {
   readonly initialDraft: string | null;
 }
 
-const NAV_ITEMS: readonly { id: PageId; label: string; icon: Parameters<typeof Icon>[0]["name"] }[] = [
+type NavItem = { id: PageId; label: string; icon: Parameters<typeof Icon>[0]["name"] };
+
+const NAV_NOW: readonly NavItem[] = [
   { id: "today", label: "今天", icon: "home" },
   { id: "chat", label: "对话", icon: "chat" },
+  { id: "workbench", label: "工作台", icon: "work" }
+];
+
+const NAV_EXPERIENCE: readonly NavItem[] = [
   { id: "discover", label: "发现", icon: "compass" },
   { id: "topics", label: "话题", icon: "topic" },
   { id: "roundtable", label: "圆桌", icon: "table" },
@@ -198,7 +210,7 @@ export function Workbench() {
 
         <nav className="nav">
           <p className="nav-label">此刻</p>
-          {NAV_ITEMS.slice(0, 2).map((item) => (
+          {NAV_NOW.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -211,7 +223,7 @@ export function Workbench() {
             </button>
           ))}
           <p className="nav-label">经验</p>
-          {NAV_ITEMS.slice(2).map((item) => (
+          {NAV_EXPERIENCE.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -282,6 +294,7 @@ export function Workbench() {
         <div className="workspace">
           {page === "today" ? <TodayPage data={data} actions={actions} /> : null}
           {page === "chat" ? <ChatPage data={data} actions={actions} /> : null}
+          {page === "workbench" ? <WorkbenchTaskPage data={data} actions={actions} /> : null}
           {page === "discover" ? <DiscoverPage data={data} actions={actions} /> : null}
           {page === "topics" ? <TopicsPage data={data} actions={actions} /> : null}
           {page === "roundtable" ? <RoundtablePage data={data} actions={actions} /> : null}

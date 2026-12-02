@@ -1,6 +1,7 @@
 export type PageId =
   | "today"
   | "chat"
+  | "workbench"
   | "discover"
   | "topics"
   | "roundtable"
@@ -10,6 +11,7 @@ export type PageId =
 export const PAGE_TITLES: Record<PageId, string> = {
   today: "今天",
   chat: "对话",
+  workbench: "工作台",
   discover: "发现",
   topics: "话题",
   roundtable: "圆桌",
