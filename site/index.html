@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>看山·共进｜Windows 桌面经验伙伴</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f4efe4;
+        --paper-deep: #e8dfcd;
+        --ink: #2c2924;
+        --ink-soft: #6b6255;
+        --accent: #8a4b2f;
+        --line: #d2c5ae;
+        --good: #35624c;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+        line-height: 1.7;
+      }
+      main { width: min(960px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 72px; }
+      .eyebrow { color: var(--accent); letter-spacing: .18em; font-size: 12px; }
+      h1 { margin: 10px 0 12px; font-size: clamp(32px, 5vw, 56px); line-height: 1.18; }
+      .lead { max-width: 720px; color: var(--ink-soft); font-size: 18px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 32px 0; }
+      .card { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf7; }
+      .card strong { display: block; margin-bottom: 6px; }
+      .downloads { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
+      .button {
+        display: inline-block; padding: 12px 18px; border: 1px solid var(--accent);
+        border-radius: 10px; background: var(--accent); color: #fff8ee; text-decoration: none;
+      }
+      .button.secondary { background: #fffaf0; color: var(--ink); border-color: var(--line); }
+      .hash { margin-top: 24px; overflow-wrap: anywhere; }
+      .hash code { display: block; padding: 10px 12px; border-radius: 8px; background: var(--paper-deep); font-size: 12px; }
+      h2 { margin-top: 42px; font-size: 22px; }
+      ul { padding-left: 20px; }
+      .good { color: var(--good); }
+      .note { padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--paper-deep); border-radius: 6px; }
+      footer { margin-top: 48px; color: var(--ink-soft); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">知乎黑客松 S3 · 桌面数字伙伴</div>
+      <h1>把答主的经验，放到桌面手边</h1>
+      <p class="lead">
+        看山·共进把知乎里“在具体场景踩过坑”的经验，整理成可追溯、可确认、可实践的圆桌。
+        每条经验保留答主、时间、条件、原文链接与摘录；收藏不授权，启用只按桌主声明授予能力。
+      </p>
+
+      <div class="downloads">
+        <a class="button" href="./看山·共进_0.1.0_x64-setup.exe">下载安装包（Windows x64）</a>
+        <a class="button secondary" href="./看山·共进_0.1.0_x64_portable.zip">免安装 zip</a>
+      </div>
+      <p class="note">
+        安装包未做商业代码签名；Windows 提示“已保护你的电脑”时，选择“更多信息 → 仍要运行”。
+        发布时请把两个产物与本页放在同一目录，或改为实际下载地址。
+      </p>
+
+      <h2>一分钟看到什么</h2>
+      <div class="grid">
+        <div class="card"><strong>真实快照圆桌</strong>三条人工核对来源组成一张草稿桌，标「快照」与获取日期，不伪装实时。</div>
+        <div class="card"><strong>确认与授权分离</strong>确认草稿后才能收藏；收藏不授予工具或权限，启用只列桌主声明能力。</div>
+        <div class="card"><strong>实践与回答草稿</strong>「我试过」记录结果、环境、成本；「写经验」生成六段本地草稿，可编辑复制。</div>
+        <div class="card"><strong>如实降级</strong>未接实时问答与 Blender 时明确显示“未连接 / 仅步骤”，不伪造回答或执行成功。</div>
+      </div>
+
+      <h2>系统要求</h2>
+      <ul>
+        <li>Windows 10（1809 及以上）或 Windows 11，64 位。</li>
+        <li>约 150MB 磁盘空间；主流程不需要联网。</li>
+        <li>无需 Node、Rust、Python、第三方 Agent、MCP 客户端或 Blender。</li>
+      </ul>
+
+      <h2>已知限制</h2>
+      <ul>
+        <li>工作台状态只保存在本次运行内；整机重启会丢失收藏、实践与草稿。</li>
+        <li>实时模型问答、知乎实时检索与 Blender 执行不在本版本内。</li>
+        <li>本版本不自动发布、不自动评论、不自动私信。</li>
+      </ul>
+
+      <h2>校验和</h2>
+      <div class="hash">
+        <strong>安装包 · SHA256</strong>
+        <code>2576e92a131732c4a8100afb9e831439a2612b5b6c1c316e92a1788fcf9b3601</code>
+        <strong>免安装 zip · SHA256</strong>
+        <code>54ff42b54fe8711464e766940cd982d75197a99d1079544a1063630d31fba828</code>
+      </div>
+
+      <h2>验证与说明</h2>
+      <ul>
+        <li>安装后从开始菜单或桌面快捷方式启动；角色在桌面右下角，单击角色或托盘「打开工作台」。</li>
+        <li>安装包默认安装到当前用户目录，不需要管理员权限。</li>
+        <li>完整运行说明与验收路径随包提供，也可查看仓库内 <code>docs/运行说明.md</code>。</li>
+        <li>若杀毒软件误报，可改用免安装 zip；zip 内含主程序、WebView2 安装器与运行说明。</li>
+      </ul>
+
+      <footer>版本 v0.1.0 · 2026-12-02 · 刘看山形象与相关素材由赛事方提供，使用遵循赛事规则。</footer>
+    </main>
+  </body>
+</html>
