@@ -10,7 +10,8 @@ import {
   FavoritesPage,
   SettingsPage,
   TopicsPage,
-  WorkbenchTaskPage
+  WorkbenchTaskPage,
+  WorkshopPage
 } from "./pages/LibraryPages";
 import { RoundtablePage } from "./pages/RoundtablePage";
 import { TodayPage } from "./pages/TodayPage";
@@ -51,6 +52,7 @@ const NAV_EXPERIENCE: readonly NavItem[] = [
   { id: "discover", label: "发现", icon: "compass" },
   { id: "topics", label: "话题", icon: "topic" },
   { id: "roundtable", label: "圆桌", icon: "table" },
+  { id: "workshop", label: "共进工坊", icon: "shield" },
   { id: "favorites", label: "我的收藏", icon: "bookmark" }
 ];
 
@@ -298,6 +300,7 @@ export function Workbench() {
           {page === "discover" ? <DiscoverPage data={data} actions={actions} /> : null}
           {page === "topics" ? <TopicsPage data={data} actions={actions} /> : null}
           {page === "roundtable" ? <RoundtablePage data={data} actions={actions} /> : null}
+          {page === "workshop" ? <WorkshopPage data={data} actions={actions} /> : null}
           {page === "favorites" ? <FavoritesPage data={data} actions={actions} /> : null}
           {page === "settings" ? <SettingsPage data={data} actions={actions} /> : null}
         </div>

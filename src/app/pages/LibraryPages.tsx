@@ -210,6 +210,84 @@ export function TopicsPage({ data, actions }: WorkbenchPageProps) {
   );
 }
 
+export function WorkshopPage({ data, actions }: WorkbenchPageProps) {
+  const table = data.workspace.table;
+  const cards = table.seats.flatMap((seat) => seat.cards);
+
+  return (
+    <div className="page on">
+      <div className="canvas">
+        <div className="page-head">
+          <div>
+            <p className="eyebrow">WORKSHOP / 共进工坊</p>
+            <h1>经验不是流量，<br />是能被核对的做法。</h1>
+            <p className="page-desc">
+              工坊只维护有来源、有条件、有实践反馈的圆桌。这里没有下载榜、评分和公开上传。
+            </p>
+          </div>
+        </div>
+
+        <div className="topic-layout">
+          <aside className="topic-index">
+            <h2>当前工坊</h2>
+            <p>只内置一张 Blender 沿轴复制快照圆桌；公开上传与创作者后台尚未开放。</p>
+            <div className="topic-stats">
+              <div className="topic-stat"><strong>1</strong><span>张圆桌</span></div>
+              <div className="topic-stat"><strong>{table.seats.length}</strong><span>位答主</span></div>
+              <div className="topic-stat"><strong>{cards.length}</strong><span>条依据</span></div>
+            </div>
+          </aside>
+          <main className="topic-content">
+            <section className="section">
+              <div className="section-head">
+                <h2>工坊的三条原则</h2>
+                <span>可见、可回溯、可纠正</span>
+              </div>
+              <article className="contribution">
+                <h3>署名与原文可回溯</h3>
+                <p>每条经验保留答主、回答时间、适用条件、原文链接与定位摘录；缺失就标缺失，不猜作者。</p>
+              </article>
+              <article className="contribution">
+                <h3>实践替代赞同</h3>
+                <p>用「我试过」记录结果、环境与成本，不把点赞或收藏当作可用性。少于 5 条只显示条数。</p>
+              </article>
+              <article className="contribution">
+                <h3>分歧保留条件</h3>
+                <p>不同答主的做法并列展示适用版本与条件，不替用户裁决谁对谁错，也不隐藏仍未定论的部分。</p>
+              </article>
+            </section>
+
+            <section className="section">
+              <div className="section-head">
+                <h2>正在维护的圆桌</h2>
+                <span>草稿与快照均如实标注</span>
+              </div>
+              <div className="library-row">
+                <div>
+                  <h3>{table.title}</h3>
+                  <p>{table.seats.length} 位答主 · {table.disagreements.length} 处分歧 · {data.workspace.snapshotNote}</p>
+                  <div className="meta">
+                    <span className="tag amber">{data.state?.table.draft ? "AI 起草，未经桌主确认" : "已确认"}</span>
+                    <span className="tag">未开放公开上传</span>
+                  </div>
+                </div>
+                <button type="button" className="btn" onClick={() => actions.navigate("roundtable")}>查看圆桌</button>
+              </div>
+            </section>
+
+            <section className="section">
+              <div className="empty-note">
+                <h3>未开放的部分</h3>
+                <p>公开上传、评分、下载榜、创作者后台和跨用户聚合都不在本版本里。不会用假数字填充工坊。</p>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FavoritesPage({ data, actions }: WorkbenchPageProps) {
   const table = data.workspace.table;
   const favorite = data.state?.favorite ?? false;

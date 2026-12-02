@@ -5,6 +5,7 @@ export type PageId =
   | "discover"
   | "topics"
   | "roundtable"
+  | "workshop"
   | "favorites"
   | "settings";
 
@@ -15,6 +16,7 @@ export const PAGE_TITLES: Record<PageId, string> = {
   discover: "发现",
   topics: "话题",
   roundtable: "圆桌",
+  workshop: "共进工坊",
   favorites: "我的收藏",
   settings: "设置"
 };

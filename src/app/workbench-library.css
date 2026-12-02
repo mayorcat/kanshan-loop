@@ -145,6 +145,21 @@
 }
 
 /* 收藏与设置 */
+.contribution {
+  padding: var(--s5) 0;
+  border-top: 1px solid var(--line);
+}
+
+.contribution h3 {
+  font: 700 1.0625rem var(--serif);
+}
+
+.contribution p {
+  margin-top: var(--s2);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
 .library-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
