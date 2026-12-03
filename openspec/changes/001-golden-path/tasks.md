@@ -251,6 +251,24 @@
 - Route：标准
 - **状态：已完成 2026-12-04**　规格先行（roundtable 列表标题取来源标题、companion-shell 角色跟随对话与短状态文字），随后落地：来源标题贯通到经验卡与列表（`normalizeTitle` + `itemTitle` 回退摘录首行）、角色窗口监听既有 `chat-status-v1` 切换素材与短状态文字、状态文字移到左上角并新增失败态去色。`pnpm gate` 234 测试全绿、`pnpm e2e` 46 项 PASS；144×144 三倍截图目视待机 / 进行中 / 完成 / 失败四态，状态文字不遮挡角色、无横向溢出。MCP 等非对话能力按用户 2026-12-04 裁决本轮不做。
 
+## T15g 0.1.3 重新打包与交付同步
+
+- 范围：`src-tauri/tauri.conf.json`、`package.json`、`docs/运行说明.md`、`site/index.html`、`docs/00-索引与决策记录.md`、`docs/07-交接说明.md`、`openspec/changes/001-golden-path/tasks.md`、`release/0.1.3/`（构建产物，已 git 忽略）
+- 产出：版本号升到 0.1.3；`pnpm tauri build` 出 NSIS 安装包；免安装 zip、`SHA256SUMS.txt`、运行说明与下载页同步到 0.1.3；本机安装版实测角色窗口跟随真实对话状态
+- 验收：`pnpm gate`、`pnpm test:rust`、`pnpm e2e` 全绿；安装包与 zip 的 SHA256 同时写入 `SHA256SUMS.txt` 与下载页；本机安装后角色窗口四态、气泡与托盘实测通过
+- 禁止：把干净机验收写成已通过；把未接入能力写进运行说明；改功能代码；覆盖已发布的 0.1.2 产物
+- Route：标准
+- **状态：已完成 2026-12-04**　版本升到 0.1.3 并重新出包：`看山·共进_0.1.3_x64-setup.exe`（10,068,782 字节，SHA256 `54d2953c…6788`）与免安装 zip（10,940,541 字节，SHA256 `d5ef686e…d92c`），`certutil` 独立复核一致；`release/0.1.3/` 含产物、`SHA256SUMS.txt`、运行说明与下载页。本机安装版实测：模型配置→鉴权连通→按经验处理→角色状态序列 `安静待机→我看看→我在说→完成啦→说完啦→安静待机`，控制台错误 0。**干净机安装验收未做**（用户 2026-12-04 答复暂时没有干净机），口径按「本机安装版已验证，干净机未验收」记录。
+
+## T15h 安装版实测暴露的连接缺陷修复
+
+- 范围：`openspec/specs/companion-shell/spec.md`、`src/shell/BubbleWindow.tsx`、`src/shell/CompanionWindow.tsx`、`src/chat/useLiveChat.ts`、`src/core/retry.ts`、`src-tauri/tauri.conf.json`、`tests/retry.test.ts`、`openspec/changes/001-golden-path/tasks.md`
+- 产出：气泡「到工作台继续」不再传入被拒绝的页面参数（现有规格已要求该入口必须打开工作台，属实现违规）；窗口内容安全策略放行应用自身的本地命令与事件通道；气泡与角色窗口在初始化失败后自动重试
+- 验收：`pnpm gate`、`pnpm test:rust`、`pnpm e2e` 全绿；重新打包并安装后，气泡可打开工作台、控制台无策略拒绝错误、角色窗口状态序列仍完整
+- 禁止：把工作台页面白名单放宽到 `settings` 之外；用假连接掩盖失败；改测试迁就实现
+- Route：标准
+- **状态：已完成 2026-12-04**　安装版实测（2026-12-04）发现三处缺陷并修复：气泡「到工作台继续」传 `page="chat"` 被 `INVALID_PAGE` 拒绝（改为不带页面参数，白名单未放宽）；窗口内容安全策略拦截本地命令与事件通道（补 `connect-src ipc: http://ipc.localhost`，控制台错误由 6 条降到 0）；气泡与角色窗口初始化失败后不重试（新增 `src/core/retry.ts` 退避重试，上限 8 次）。`pnpm gate` 236 测试、`pnpm test:rust` 77 测试、`pnpm e2e` 46 项全绿；重新打包安装后复测：气泡入口可开工作台、控制台错误 0、角色状态序列完整。失败态（`没接上`＋去色）仅在预览版截图目视，未在安装版复测。
+
 ## 停止规则
 
 1. 同一任务连续两轮测试仍红 → 回滚该任务提交，重写规格或拆任务。
