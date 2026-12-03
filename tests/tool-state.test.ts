@@ -37,6 +37,21 @@ describe("单页工具状态", () => {
     }
   });
 
+  it("列表标题取来源标题，缺失时回退摘录首行", async () => {
+    const workspace = await createDemoWorkspace();
+    const items = buildToolItems(workspace);
+    expect(items.map((item) => itemTitle(item))).toEqual([
+      "blender快捷键|复制你只知道有shift+d吗?",
+      "64球三维结构推导生命之花二维图案",
+      "Blender快捷键"
+    ]);
+    const withoutTitle = {
+      ...items[2]!,
+      view: { ...items[2]!.view, title: null }
+    };
+    expect(itemTitle(withoutTitle)).toBe("常用键：");
+  });
+
   it("按关键词匹配经验", async () => {
     const workspace = await createDemoWorkspace();
     const items = buildToolItems(workspace);

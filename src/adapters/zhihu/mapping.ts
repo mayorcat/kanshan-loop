@@ -11,6 +11,7 @@ export interface ZhihuAnswerRef {
   readonly answerId: string;
   readonly questionId: string;
   readonly url: string;
+  readonly title?: string | null;
   readonly author: { readonly name: string; readonly url: string | null; readonly badge?: string | null } | null;
   readonly answeredAt: string | null;
   readonly excerpt: string;
@@ -82,6 +83,15 @@ export function normalizeHttpsUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** 标题只做首尾空白与站点后缀归一，其余字符逐字保留；空白标题视为缺失。 */
+export function normalizeTitle(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const trimmed = raw.replace(/\s+-\s*知乎$/u, "").trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 /** 秒级时间戳 → ISO 年月（UTC）；非整数、非正、或年份超出 1900—2100 返回 null。 */

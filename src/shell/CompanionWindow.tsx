@@ -1,8 +1,16 @@
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-import { FALLBACK_IMAGE, resolveCharacterPresentation, type CharacterState } from "./character";
+import { chatStatusFact, initialChatCompanion, reduceChatCompanion } from "../chat/chatPhase";
+import { parseChatStatusEvent } from "../chat/protocol";
+import { systemCompanionClock } from "../companion/phases";
+import { DEFAULT_SETTINGS, present } from "../companion/presentation";
+import {
+  FALLBACK_IMAGE,
+  resolveCompanionAsset,
+  shortPhaseLabel
+} from "./character";
 import {
   classifyPointerGesture,
   DRAG_THRESHOLD_PX,
@@ -10,8 +18,6 @@ import {
 } from "./gesture";
 import { getShellState, openBubble } from "./shellApi";
 import { DEFAULT_SHELL_SNAPSHOT, parseShellSnapshot, type ShellSnapshot } from "./shellState";
-
-const DEFAULT_STATE: CharacterState = "idle";
 
 function prefersReducedMotion(): boolean {
   return (
@@ -25,6 +31,10 @@ export function CompanionWindow() {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const [failed, setFailed] = useState(false);
   const [shell, setShell] = useState<ShellSnapshot>(DEFAULT_SHELL_SNAPSHOT);
+  const clock = useMemo(() => systemCompanionClock(), []);
+  const [companion, setCompanion] = useState(() =>
+    initialChatCompanion(clock.now())
+  );
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") {
@@ -74,8 +84,46 @@ export function CompanionWindow() {
     };
   }, []);
 
-  const presentation = resolveCharacterPresentation(DEFAULT_STATE, reducedMotion);
-  const source = failed ? FALLBACK_IMAGE : presentation.source;
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void listen<unknown>("chat-status-v1", (event) => {
+      const parsed = parseChatStatusEvent(event.payload);
+      const fact = parsed ? chatStatusFact(parsed.status) : null;
+      if (active && fact) {
+        setCompanion((previous) => reduceChatCompanion(previous, fact, clock));
+      }
+    })
+      .then((stop) => {
+        if (active) {
+          unlisten = stop;
+        } else {
+          stop();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      if (unlisten) {
+        unlisten();
+      }
+    };
+  }, [clock]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCompanion((previous) => reduceChatCompanion(previous, { kind: "tick" }, clock));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [clock]);
+
+  const presentation = present(companion.phase, {
+    ...DEFAULT_SETTINGS,
+    reducedMotion
+  });
+  const source = failed
+    ? FALLBACK_IMAGE
+    : resolveCompanionAsset(presentation.asset, reducedMotion).source;
   const gesture = useRef<{ point: PointerPoint; startedAt: number } | null>(null);
   const dragStarted = useRef(false);
 
@@ -147,14 +195,14 @@ export function CompanionWindow() {
       onKeyDown={handleKeyDown}
     >
       <img
-        className="character"
+        className={`character${presentation.desaturated ? " desaturated" : ""}`}
         src={source}
         alt=""
         draggable={false}
         onError={() => setFailed(true)}
       />
       <span className="status" role="status" aria-live="polite">
-        {presentation.label}
+        {shortPhaseLabel(companion.phase)}
       </span>
     </div>
   );

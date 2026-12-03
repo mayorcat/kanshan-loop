@@ -1,4 +1,4 @@
-import type { CompanionAsset } from "../companion/presentation";
+import type { CharacterPhase, CompanionAsset } from "../companion/presentation";
 import iconPng from "../../assets/kanshan/icon.png";
 import celebrateGif from "../../assets/kanshan/gif/celebrate.gif";
 import dozeGif from "../../assets/kanshan/gif/doze.gif";
@@ -47,6 +47,29 @@ const PRESENTATIONS: Record<CharacterState, CharacterAssets> = {
 };
 
 export const FALLBACK_IMAGE = iconPng;
+
+/** 角色窗口只有 144px 宽，状态文字用短句，完整句子留给气泡与工作台。 */
+const SHORT_LABELS: Record<CharacterPhase, string> = {
+  idle: "安静待机",
+  hello: "你好呀",
+  listening: "我在听",
+  thinking: "我看看",
+  working: "我在说",
+  waitingApproval: "等你确认",
+  celebrating: "完成啦",
+  afterglow: "说完啦",
+  failure: "没接上",
+  cancelled: "停下了",
+  interrupted: "先别操作",
+  cancelling: "正在停",
+  doze: "休息一下",
+  wander: "走走",
+  resourceFailure: "形象没加载"
+};
+
+export function shortPhaseLabel(phase: CharacterPhase): string {
+  return SHORT_LABELS[phase];
+}
 
 export function resolveCharacterPresentation(
   state: CharacterState,

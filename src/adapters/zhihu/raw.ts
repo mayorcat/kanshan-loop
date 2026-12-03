@@ -7,6 +7,7 @@ import {
   answeredAtFromEpoch,
   normalizeExcerpt,
   normalizeHttpsUrl,
+  normalizeTitle,
   type SourceMode,
   type ZhihuAnswerRef
 } from "./mapping";
@@ -69,6 +70,7 @@ export function toZhihuAnswerRef(raw: RawZhihuItem, context: RefContext): ZhihuA
     answerId,
     questionId,
     url: normalizeHttpsUrl(url) ?? "",
+    title: normalizeTitle(raw.Title),
     author,
     answeredAt,
     excerpt,

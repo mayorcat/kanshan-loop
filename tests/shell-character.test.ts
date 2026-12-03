@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { CHARACTER_PHASES } from "../src/companion/presentation";
 import {
   CHARACTER_STATES,
   FALLBACK_IMAGE,
-  resolveCharacterPresentation
+  resolveCharacterPresentation,
+  shortPhaseLabel
 } from "../src/shell/character";
 
 describe("resolveCharacterPresentation", () => {
@@ -26,6 +28,14 @@ describe("resolveCharacterPresentation", () => {
 
   it("资源加载失败时有可回退的静态图标", () => {
     expect(FALLBACK_IMAGE.length).toBeGreaterThan(0);
+  });
+
+  it("角色窗口短句覆盖全部阶段且单行放得下", () => {
+    for (const phase of CHARACTER_PHASES) {
+      const label = shortPhaseLabel(phase);
+      expect(label.length).toBeGreaterThan(0);
+      expect(label.length).toBeLessThanOrEqual(5);
+    }
   });
 
   it("六个状态的动画与静态首帧一一对应且不重复", () => {

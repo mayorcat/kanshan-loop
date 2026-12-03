@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  chatStatusFact,
   describeChat,
   initialChatCompanion,
   reduceChatCompanion,
@@ -32,6 +33,15 @@ function fact(
 }
 
 describe("chat companion phase", () => {
+  it("运行状态映射为角色事实，idle 不产生事实", () => {
+    expect(chatStatusFact("thinking")).toEqual({ kind: "submit" });
+    expect(chatStatusFact("streaming")).toEqual({ kind: "firstDelta" });
+    expect(chatStatusFact("done")).toEqual({ kind: "done" });
+    expect(chatStatusFact("error")).toEqual({ kind: "error" });
+    expect(chatStatusFact("cancelled")).toEqual({ kind: "cancel" });
+    expect(chatStatusFact("idle")).toBeNull();
+  });
+
   it("提交即思考，首片段转执行，3 秒给解释", () => {
     const { clock, advance } = makeClock();
     let state = initialChatCompanion(START);

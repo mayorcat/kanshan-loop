@@ -131,6 +131,11 @@ try {
   const initial = await page.locator("body").innerText();
   assert((await page.locator(".tool-stages li").count()) === 4, "闭环阶段条四项");
   assert((await page.locator(".tool-items li").count()) === 3, "三条快照经验");
+  const titles = await page.locator(".tool-item-title").allInnerTexts();
+  assert(
+    titles.includes("Blender快捷键") && !titles.includes("常用键："),
+    "列表标题取来源标题"
+  );
   assert(!initial.includes("本地、可删"), "无旧版说明文案");
   assert(!initial.includes("只呈现与你确认过的项目"), "无门户文案");
   assert((await page.locator(".page-desc").count()) === 0, "无说明块");
@@ -246,6 +251,27 @@ try {
   assert(bubbleText.includes("桌面壳未连接"), "气泡无桌面壳时如实提示");
   assert(!bubbleText.includes("已连接"), "气泡不声称已连接");
   assert(!(await noOverflow(page)), "气泡 360 宽无横向溢出");
+
+  await page.setViewportSize({ width: 144, height: 144 });
+  await page.goto(BASE.replace("?view=workbench", ""));
+  await page.waitForSelector(".companion");
+  const statusBox = await page.locator(".status").evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return {
+      text: node.textContent ?? "",
+      top: box.top,
+      right: box.right,
+      bottom: box.bottom,
+      height: box.height
+    };
+  });
+  assert(statusBox.text === "安静待机", "角色窗口待机显示短状态文字");
+  assert(
+    statusBox.top >= 0 && statusBox.right <= 144 && statusBox.bottom <= 24,
+    "状态文字完整落在窗口左上角"
+  );
+  assert(statusBox.height <= 24, "状态文字保持单行");
+  assert(!(await noOverflow(page)), "角色窗口 144 宽无横向溢出");
 
   assert(externalRequests.length === 0, "无外部网络请求");
   assert(pageErrors.length === 0, "无页面运行错误");

@@ -75,8 +75,10 @@ export function stalenessLabel(view: ExperienceCardView): string | null {
 }
 
 export function itemTitle(item: ToolItem): string {
-  const firstLine = item.card.claim.split("\n")[0]?.trim() ?? "";
-  return firstLine.length > 34 ? `${firstLine.slice(0, 34)}…` : firstLine;
+  const title = item.view.title?.trim() ?? "";
+  const base =
+    title.length > 0 ? title : item.card.claim.split("\n")[0]?.trim() ?? "";
+  return base.length > 34 ? `${base.slice(0, 34)}…` : base;
 }
 
 export function matchesQuery(item: ToolItem, query: string): boolean {

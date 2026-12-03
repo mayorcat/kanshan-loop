@@ -13,6 +13,8 @@ import {
   type CompanionSettings
 } from "../companion/presentation";
 
+import type { ChatRunStatus } from "./protocol";
+
 export type ChatCompanionFact =
   | { readonly kind: "submit" }
   | { readonly kind: "firstDelta" }
@@ -21,6 +23,24 @@ export type ChatCompanionFact =
   | { readonly kind: "cancel" }
   | { readonly kind: "userInput" }
   | { readonly kind: "tick" };
+
+/** 对话运行状态 → 角色事实；idle 不产生事实，角色保持当前阶段。 */
+export function chatStatusFact(status: ChatRunStatus): ChatCompanionFact | null {
+  switch (status) {
+    case "thinking":
+      return { kind: "submit" };
+    case "streaming":
+      return { kind: "firstDelta" };
+    case "done":
+      return { kind: "done" };
+    case "error":
+      return { kind: "error" };
+    case "cancelled":
+      return { kind: "cancel" };
+    default:
+      return null;
+  }
+}
 
 export function initialChatCompanion(now: string): CompanionState {
   return { phase: "idle", enteredAt: now, explaining: false };
