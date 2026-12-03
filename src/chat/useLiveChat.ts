@@ -1,0 +1,270 @@
+import { listen } from "@tauri-apps/api/event";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { systemCompanionClock, type CompanionState } from "../companion/phases";
+import {
+  DEFAULT_SETTINGS,
+  type CompanionPresentation,
+  type CompanionSettings
+} from "../companion/presentation";
+import {
+  describeChat,
+  initialChatCompanion,
+  reduceChatCompanion,
+  type ChatCompanionFact
+} from "./chatPhase";
+import {
+  applyMessageEvent,
+  applySnapshot,
+  applyStatusEvent,
+  beginSend,
+  canSend,
+  failSend,
+  initialLiveChatState,
+  isBusy,
+  lastAssistant,
+  lastUser,
+  type LiveChatState
+} from "./live";
+import { ChatApiError, cancelChat, getChatSnapshot, sendMessage } from "./modelApi";
+import {
+  parseChatMessageEvent,
+  parseChatStatusEvent,
+  type ChatMessage,
+  type ChatRunStatus,
+  type ModelConfigView
+} from "./protocol";
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function codeOf(error: unknown): string {
+  return error instanceof ChatApiError ? error.code : "UNKNOWN";
+}
+
+export interface LiveChatView {
+  readonly messages: readonly ChatMessage[];
+  readonly model: ModelConfigView | null;
+  readonly runStatus: ChatRunStatus;
+  readonly connected: boolean;
+  readonly errorCode: string | null;
+  readonly phase: CompanionState;
+  readonly presentation: CompanionPresentation;
+  readonly reducedMotion: boolean;
+  readonly draft: string;
+  readonly canSend: boolean;
+  readonly busy: boolean;
+  readonly setDraft: (value: string) => void;
+  readonly send: (context?: string) => Promise<void>;
+  readonly cancel: () => Promise<void>;
+  readonly retry: () => void;
+  readonly refresh: () => Promise<void>;
+}
+
+export function useLiveChat(): LiveChatView {
+  const [state, setState] = useState<LiveChatState>(initialLiveChatState);
+  const [phase, setPhase] = useState<CompanionState>(() =>
+    initialChatCompanion(new Date().toISOString())
+  );
+  const [draft, setDraft] = useState("");
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
+  const clock = useMemo(() => systemCompanionClock(), []);
+  const statusRef = useRef<ChatRunStatus>("idle");
+  const lastStatusRef = useRef<ChatRunStatus>("idle");
+
+  const refresh = useCallback(async () => {
+    try {
+      const snapshot = await getChatSnapshot();
+      setState((previous) => applySnapshot(previous, snapshot));
+    } catch {
+      setState((previous) => ({ ...previous, connected: false }));
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const unlisteners: Array<() => void> = [];
+
+    const setup = async () => {
+      try {
+        const stopMessages = await listen<unknown>("chat-message-v1", (event) => {
+          const parsed = parseChatMessageEvent(event.payload);
+          if (parsed) {
+            setState((previous) => applyMessageEvent(previous, parsed));
+          }
+        });
+        const stopStatus = await listen<unknown>("chat-status-v1", (event) => {
+          const parsed = parseChatStatusEvent(event.payload);
+          if (parsed) {
+            setState((previous) => applyStatusEvent(previous, parsed));
+          }
+        });
+        if (!active) {
+          stopMessages();
+          stopStatus();
+          return;
+        }
+        unlisteners.push(stopMessages, stopStatus);
+        await refresh();
+      } catch {
+        if (active) {
+          setState((previous) => ({ ...previous, connected: false }));
+        }
+      }
+    };
+
+    void setup();
+    return () => {
+      active = false;
+      for (const stop of unlisteners) stop();
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      void refresh();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refresh]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    statusRef.current = state.runStatus;
+  }, [state.runStatus]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const status = statusRef.current;
+      const changed = status !== lastStatusRef.current;
+      if (changed) lastStatusRef.current = status;
+      setPhase((previous) => {
+        let next = reduceChatCompanion(previous, { kind: "tick" }, clock);
+        if (changed) {
+          const fact: ChatCompanionFact | null =
+            status === "thinking"
+              ? { kind: "submit" }
+              : status === "streaming"
+                ? { kind: "firstDelta" }
+                : status === "done"
+                  ? { kind: "done" }
+                  : status === "error"
+                    ? { kind: "error" }
+                    : status === "cancelled"
+                      ? { kind: "cancel" }
+                      : null;
+          if (fact) {
+            next = reduceChatCompanion(next, fact, clock);
+          }
+        }
+        return next;
+      });
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [clock]);
+
+  const settings: CompanionSettings = useMemo(
+    () => ({ ...DEFAULT_SETTINGS, reducedMotion }),
+    [reducedMotion]
+  );
+  const presentation = useMemo(
+    () => describeChat(phase, settings),
+    [phase, settings]
+  );
+
+  const send = useCallback(
+    async (context?: string) => {
+      const text = draft.trim();
+      if (!text || !canSend(state)) return;
+      const clientMessageId = crypto.randomUUID();
+      const createdAt = new Date().toISOString();
+      const next = beginSend(state, text, clientMessageId, createdAt);
+      setState(next.state);
+      setDraft("");
+      statusRef.current = "thinking";
+      lastStatusRef.current = "thinking";
+      setPhase((previous) =>
+        reduceChatCompanion(previous, { kind: "submit" }, clock)
+      );
+      try {
+        await sendMessage({
+          sessionId: "main",
+          clientMessageId,
+          text,
+          ...(context ? { context } : {})
+        });
+      } catch (error) {
+        const code = codeOf(error);
+        setState((previous) => failSend(previous, clientMessageId, code));
+        setDraft(text);
+        setPhase((previous) =>
+          reduceChatCompanion(previous, { kind: "error" }, clock)
+        );
+      }
+    },
+    [draft, state, clock]
+  );
+
+  const cancel = useCallback(async () => {
+    const assistant = lastAssistant(state.messages);
+    if (!assistant || assistant.status !== "streaming") return;
+    statusRef.current = "cancelled";
+    lastStatusRef.current = "cancelled";
+    setPhase((previous) =>
+      reduceChatCompanion(previous, { kind: "cancel" }, clock)
+    );
+    try {
+      await cancelChat({
+        sessionId: "main",
+        messageId: assistant.messageId
+      });
+    } catch (error) {
+      const code = codeOf(error);
+      setState((previous) => ({
+        ...previous,
+        runStatus: "error",
+        errorCode: code
+      }));
+      setPhase((previous) =>
+        reduceChatCompanion(previous, { kind: "error" }, clock)
+      );
+    }
+  }, [state.messages, clock]);
+
+  const retry = useCallback(() => {
+    const last = lastUser(state.messages);
+    if (last) setDraft(last.text);
+  }, [state.messages]);
+
+  return {
+    messages: state.messages,
+    model: state.model,
+    runStatus: state.runStatus,
+    connected: state.connected,
+    errorCode: state.errorCode,
+    phase,
+    presentation,
+    reducedMotion,
+    draft,
+    canSend: canSend(state),
+    busy: isBusy(state.runStatus),
+    setDraft,
+    send,
+    cancel,
+    retry,
+    refresh
+  };
+}

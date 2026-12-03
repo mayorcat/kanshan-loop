@@ -8,7 +8,7 @@ import {
   DRAG_THRESHOLD_PX,
   type PointerPoint
 } from "./gesture";
-import { getShellState, openWorkbench } from "./shellApi";
+import { getShellState, openBubble } from "./shellApi";
 import { DEFAULT_SHELL_SNAPSHOT, parseShellSnapshot, type ShellSnapshot } from "./shellState";
 
 const DEFAULT_STATE: CharacterState = "idle";
@@ -52,7 +52,7 @@ export function CompanionWindow() {
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
-    void listen<unknown>("shell.state.v1", (event) => {
+    void listen<unknown>("shell-state-v1", (event) => {
       const snapshot = parseShellSnapshot(event.payload);
       if (active && snapshot) {
         setShell(snapshot);
@@ -120,14 +120,14 @@ export function CompanionWindow() {
       event.button
     );
     if (action === "click") {
-      void openWorkbench();
+      void openBubble();
     }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      void openWorkbench();
+      void openBubble();
     }
   };
 
@@ -137,7 +137,7 @@ export function CompanionWindow() {
       data-size={shell.sizeTier}
       role="button"
       tabIndex={0}
-      aria-label="打开看山工作台"
+      aria-label="打开看山轻聊"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

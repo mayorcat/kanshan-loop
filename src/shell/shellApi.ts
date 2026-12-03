@@ -11,9 +11,27 @@ export async function getShellState(): Promise<ShellSnapshot> {
   }
 }
 
-export async function openWorkbench(): Promise<boolean> {
+export async function openBubble(): Promise<boolean> {
   try {
-    await invoke("open_workbench");
+    await invoke("open_bubble");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function hideBubble(): Promise<boolean> {
+  try {
+    await invoke("hide_bubble");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openWorkbench(page?: string): Promise<boolean> {
+  try {
+    await invoke("open_workbench", page ? { page } : {});
     return true;
   } catch {
     return false;

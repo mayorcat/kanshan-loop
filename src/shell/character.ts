@@ -1,3 +1,4 @@
+import type { CompanionAsset } from "../companion/presentation";
 import iconPng from "../../assets/kanshan/icon.png";
 import celebrateGif from "../../assets/kanshan/gif/celebrate.gif";
 import dozeGif from "../../assets/kanshan/gif/doze.gif";
@@ -58,4 +59,19 @@ export function resolveCharacterPresentation(
     source: reducedMotion ? assets.still : assets.gif,
     animated: !reducedMotion
   };
+}
+
+export function resolveCompanionAsset(
+  asset: CompanionAsset,
+  reducedMotion: boolean
+): CharacterPresentation {
+  if (asset === "icon") {
+    return {
+      state: "idle",
+      label: "看山",
+      source: FALLBACK_IMAGE,
+      animated: false
+    };
+  }
+  return resolveCharacterPresentation(asset, reducedMotion);
 }

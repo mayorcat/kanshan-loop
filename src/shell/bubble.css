@@ -1,0 +1,335 @@
+@import "../styles/tokens.css";
+
+html[data-view="bubble"],
+html[data-view="bubble"] body,
+html[data-view="bubble"] #root {
+  background: transparent;
+}
+
+.bubble-stage {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+}
+
+.bubble-card {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: 13px/1.5 var(--font);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.bubble-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.bubble-pet {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  object-fit: contain;
+}
+
+.bubble-pet.desaturated {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.bubble-drag {
+  flex: 1;
+  min-width: 0;
+  cursor: grab;
+  user-select: none;
+}
+
+.bubble-drag strong {
+  display: block;
+  font-size: 12px;
+}
+
+.bubble-drag span {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bubble-close {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bubble-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  overflow-y: auto;
+  padding: var(--s3);
+}
+
+.bubble-note {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bubble-note strong {
+  color: var(--ink);
+}
+
+.bubble-note p {
+  margin: 0;
+}
+
+.bubble-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bubble-greeting {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bubble-msg {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--s2);
+}
+
+.bubble-msg.user {
+  grid-template-columns: minmax(0, 1fr) 24px;
+}
+
+.bubble-msg.user .bubble-avatar {
+  order: 2;
+}
+
+.bubble-msg.user .bubble-msg-body {
+  order: 1;
+  text-align: right;
+}
+
+.bubble-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.bubble-avatar.user {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bubble-msg-body {
+  min-width: 0;
+}
+
+.bubble-msg-author {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.bubble-msg-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.bubble-msg.user .bubble-msg-body p {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: var(--r1);
+  background: var(--accent-soft);
+  text-align: left;
+}
+
+.bubble-msg-error {
+  display: block;
+  margin-top: 2px;
+  color: var(--err);
+  font-size: 11px;
+}
+
+.bubble-msg-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.bubble-typing {
+  display: flex;
+  gap: 3px;
+  padding-left: 32px;
+}
+
+.bubble-typing span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  animation: bubble-pulse 1.2s infinite ease-in-out;
+}
+
+.bubble-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.bubble-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.bubble-more {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  text-align: center;
+}
+
+.bubble-footer {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3) var(--s3);
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.bubble-error {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--err);
+  font-size: 11px;
+}
+
+.bubble-composer label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.bubble-composer textarea {
+  width: 100%;
+  padding: 6px 8px;
+  resize: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.bubble-composer textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.bubble-composer textarea:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.bubble-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.bubble-hint {
+  margin-right: auto;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.bubble-primary,
+.bubble-secondary {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r1);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bubble-primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.bubble-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bubble-secondary {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-typing span {
+    animation: none;
+  }
+}
+
+@keyframes bubble-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}

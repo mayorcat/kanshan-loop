@@ -14,9 +14,9 @@ import {
 } from "./presentation";
 import type { TaskStatus } from "../task";
 
-const CELEBRATE_MAX_MS = 4000;
-const AFTERGLOW_TOTAL_MS = 5000;
-const SLOW_RESULT_MS = 3000;
+export const CELEBRATE_MAX_MS = 4000;
+export const AFTERGLOW_TOTAL_MS = 5000;
+export const SLOW_RESULT_MS = 3000;
 
 const HIGH_PRIORITY_PHASES: readonly CharacterPhase[] = [
   "waitingApproval",

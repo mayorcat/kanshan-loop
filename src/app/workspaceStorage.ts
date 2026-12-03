@@ -11,21 +11,19 @@ export interface WorkspaceStorageLike {
 }
 
 export interface StoredWorkspaceState {
-  readonly version: 1;
-  readonly confirmed: boolean;
-  readonly favorite: boolean;
+  readonly version: 2;
+  readonly adopted: readonly string[];
   readonly feedback: FeedbackSnapshot;
   readonly draft: string | null;
 }
 
 export type WorkspacePatch = Partial<
-  Pick<StoredWorkspaceState, "confirmed" | "favorite" | "feedback" | "draft">
+  Pick<StoredWorkspaceState, "adopted" | "feedback" | "draft">
 >;
 
 export const DEFAULT_WORKSPACE_STATE: StoredWorkspaceState = {
-  version: 1,
-  confirmed: false,
-  favorite: false,
+  version: 2,
+  adopted: [],
   feedback: { version: 1, records: [] },
   draft: null
 };
@@ -35,10 +33,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function parseState(value: unknown): StoredWorkspaceState | null {
-  if (!isRecord(value) || value.version !== 1) {
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) {
     return null;
   }
-  if (typeof value.confirmed !== "boolean" || typeof value.favorite !== "boolean") {
+  const adopted = value.version === 2 ? value.adopted : [];
+  if (!Array.isArray(adopted) || adopted.some((id) => typeof id !== "string")) {
     return null;
   }
   const feedback = parseFeedbackSnapshot(value.feedback);
@@ -46,15 +45,16 @@ function parseState(value: unknown): StoredWorkspaceState | null {
     return null;
   }
   return {
-    version: 1,
-    confirmed: value.confirmed,
-    favorite: value.favorite,
+    version: 2,
+    adopted: adopted as string[],
     feedback,
     draft: value.draft
   };
 }
 
-export function loadWorkspaceState(storage: WorkspaceStorageLike): StoredWorkspaceState {
+export function loadWorkspaceState(
+  storage: WorkspaceStorageLike
+): StoredWorkspaceState {
   try {
     const raw = storage.getItem(WORKSPACE_STORAGE_KEY);
     if (!raw) {

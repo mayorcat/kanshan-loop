@@ -1,0 +1,640 @@
+@import "../styles/tokens.css";
+
+.tool-shell {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tool-loading {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  color: var(--muted);
+  font: 13px/1.5 var(--font);
+}
+
+.tool-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: 0 var(--s4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tool-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.tool-pet {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.tool-name {
+  font-weight: 600;
+}
+
+.tool-stages {
+  display: flex;
+  gap: var(--s1);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-stages li {
+  padding: 2px 8px;
+  border-radius: var(--r1);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tool-stages li.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tool-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.tool-chip {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tool-chip.ok {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.tool-chip.warn {
+  border-color: transparent;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.tool-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tool-icon-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.tool-main {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.tool-left {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tool-ask {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-ask-input {
+  width: 100%;
+  padding: var(--s2);
+  resize: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.tool-ask-input:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.tool-ask-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.tool-ask-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-thread {
+  display: grid;
+  gap: var(--s2);
+  max-height: 168px;
+  overflow: auto;
+}
+
+.tool-msg {
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface-2);
+}
+
+.tool-msg.user {
+  border-color: transparent;
+  background: var(--accent-soft);
+}
+
+.tool-msg-role {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.tool-msg p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tool-msg-error {
+  color: var(--err);
+  font-size: 12px;
+}
+
+.tool-list {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.tool-list-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-list-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tool-count {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.tool-filters {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.tool-filters button {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tool-filters button.on {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tool-items {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.tool-items button {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: var(--s3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-items button:hover {
+  background: var(--surface-2);
+}
+
+.tool-items button.on {
+  background: var(--accent-soft);
+}
+
+.tool-item-title {
+  font-weight: 600;
+}
+
+.tool-item-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tool-item-tags {
+  display: flex;
+  gap: 4px;
+}
+
+.tool-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tool-tag.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.tool-tag.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.tool-detail {
+  display: grid;
+  align-content: start;
+  gap: var(--s4);
+  min-height: 0;
+  padding: var(--s5);
+  overflow: auto;
+}
+
+.tool-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.tool-detail-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.tool-author {
+  font-weight: 600;
+}
+
+.tool-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tool-quote {
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-left: 2px solid var(--line-strong);
+  border-radius: 0 var(--r1) var(--r1) 0;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tool-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tool-note.warn {
+  color: var(--warn);
+}
+
+.tool-block {
+  display: grid;
+  gap: var(--s1);
+}
+
+.tool-block h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tool-block p,
+.tool-block ul {
+  margin: 0;
+}
+
+.tool-block ul {
+  padding-left: 16px;
+}
+
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tool-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.tool-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tool-btn.link {
+  color: var(--accent);
+}
+
+.tool-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tool-practice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface);
+}
+
+.tool-check {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tool-practice > .tool-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.tool-field {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tool-field input,
+.tool-field select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.tool-field input:focus,
+.tool-field select:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.tool-draft {
+  display: grid;
+  gap: var(--s2);
+}
+
+.tool-draft-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tool-draft-head strong {
+  color: var(--ink);
+}
+
+.tool-draft-head .tool-link {
+  margin-left: auto;
+}
+
+.tool-draft textarea {
+  min-height: 140px;
+  padding: var(--s2);
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.tool-empty {
+  margin: 0;
+  padding: var(--s4);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.tool-error {
+  margin: 0;
+  color: var(--err);
+  font-size: 12px;
+}
+
+.tool-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(15, 17, 21, 0.28);
+}
+
+.tool-drawer {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 360px;
+  max-width: 100%;
+  height: 100%;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.tool-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-drawer-head h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.tool-drawer-section {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-drawer-section h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tool-drawer-actions {
+  display: flex;
+  gap: var(--s2);
+}
+
+.tool-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.tool-shell .avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #53667a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tool-shell .avatar.orange {
+  background: #a45f33;
+}
+
+.tool-shell .avatar.green {
+  background: #4b745e;
+}
+
+.tool-shell .avatar.purple {
+  background: #75617d;
+}
+
+.tool-shell .icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+@media (max-width: 1099px) {
+  .tool-main {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 999px) {
+  .tool-practice {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-shell * {
+    transition: none !important;
+  }
+}

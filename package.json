@@ -1,7 +1,7 @@
 {
   "name": "kanshan-companion",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.2",
   "type": "module",
   "description": "看山·共进 —— 桌面数字伙伴（知乎黑客松 S3）",
   "scripts": {
@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -- --test-threads=1",
     "sdd": "python scripts/sdd_check.py",
     "test:prototype": "node scripts/prototype_check.mjs",
     "e2e": "node scripts/e2e/golden-path.mjs",

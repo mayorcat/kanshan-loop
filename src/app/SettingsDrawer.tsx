@@ -1,0 +1,219 @@
+import { useEffect, useState } from "react";
+
+import { errorText } from "../chat/errors";
+import {
+  ChatApiError,
+  clearModelApiKey,
+  saveModelConfig,
+  testModelConnection
+} from "../chat/modelApi";
+import type { ModelConfigView } from "../chat/protocol";
+
+interface SettingsDrawerProps {
+  readonly open: boolean;
+  readonly model: ModelConfigView | null;
+  readonly version: string;
+  readonly onClose: () => void;
+  readonly onModelChange: (config: ModelConfigView) => void;
+  readonly onClearData: () => void;
+}
+
+function codeOf(error: unknown): string {
+  return error instanceof ChatApiError ? error.code : "UNKNOWN";
+}
+
+export function SettingsDrawer({
+  open,
+  model,
+  version,
+  onClose,
+  onModelChange,
+  onClearData
+}: SettingsDrawerProps) {
+  const [baseUrl, setBaseUrl] = useState(model?.baseUrl ?? "");
+  const [modelName, setModelName] = useState(model?.model ?? "");
+  const [apiKey, setApiKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tested, setTested] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const config = await saveModelConfig({
+        baseUrl: baseUrl.trim(),
+        model: modelName.trim(),
+        ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {})
+      });
+      onModelChange(config);
+      setBaseUrl(config.baseUrl);
+      setModelName(config.model);
+      setApiKey("");
+      setTested(false);
+      setNotice("已保存");
+    } catch (caught) {
+      setError(errorText(codeOf(caught)));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clearKey = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const config = await clearModelApiKey();
+      onModelChange(config);
+      setTested(false);
+      setNotice("密钥已清除");
+    } catch (caught) {
+      setError(errorText(codeOf(caught)));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const test = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await testModelConnection();
+      setTested(true);
+      setNotice("鉴权连通");
+    } catch (caught) {
+      setTested(false);
+      setError(errorText(codeOf(caught)));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="tool-drawer-backdrop" onClick={onClose}>
+      <aside
+        className="tool-drawer"
+        role="dialog"
+        aria-label="设置"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="tool-drawer-head">
+          <h2>设置</h2>
+          <button
+            type="button"
+            className="tool-icon-btn"
+            onClick={onClose}
+            aria-label="关闭设置"
+          >
+            ×
+          </button>
+        </header>
+
+        <section className="tool-drawer-section">
+          <h3>模型</h3>
+          <label className="tool-field">
+            <span>服务地址</span>
+            <input
+              type="url"
+              value={baseUrl}
+              onChange={(event) => setBaseUrl(event.target.value)}
+              placeholder="https://api.openai.com/v1"
+              autoComplete="url"
+            />
+          </label>
+          <label className="tool-field">
+            <span>模型名</span>
+            <input
+              type="text"
+              value={modelName}
+              onChange={(event) => setModelName(event.target.value)}
+              placeholder="gpt-4o-mini"
+              autoComplete="off"
+            />
+          </label>
+          <label className="tool-field">
+            <span>API Key</span>
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              placeholder={model?.hasApiKey ? "已保存，留空不改" : "本地服务可留空"}
+              autoComplete="new-password"
+            />
+          </label>
+          <div className="tool-drawer-actions">
+            <button
+              type="button"
+              className="tool-btn primary"
+              onClick={() => void save()}
+              disabled={busy || !baseUrl.trim() || !modelName.trim()}
+            >
+              保存
+            </button>
+            <button
+              type="button"
+              className="tool-btn"
+              onClick={() => void clearKey()}
+              disabled={busy || !model?.hasApiKey}
+            >
+              清除 Key
+            </button>
+            <button
+              type="button"
+              className="tool-btn"
+              onClick={() => void test()}
+              disabled={busy || !model?.configured}
+            >
+              测试
+            </button>
+          </div>
+          <div className="tool-status">
+            <span className={`tool-chip ${tested ? "ok" : model?.configured ? "warn" : ""}`}>
+              {tested ? "鉴权连通" : model?.configured ? "已保存，未验证" : "未配置"}
+            </span>
+            {model?.keyringAvailable === false ? (
+              <span className="tool-chip warn">凭据存储不可用</span>
+            ) : null}
+          </div>
+          {error ? (
+            <p className="tool-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {notice ? (
+            <p className="tool-note" role="status">
+              {notice}
+            </p>
+          ) : null}
+        </section>
+
+        <section className="tool-drawer-section">
+          <h3>数据</h3>
+          <button type="button" className="tool-btn" onClick={onClearData}>
+            清空本机状态
+          </button>
+        </section>
+
+        <section className="tool-drawer-section">
+          <h3>关于</h3>
+          <p className="tool-note">{version}</p>
+        </section>
+      </aside>
+    </div>
+  );
+}

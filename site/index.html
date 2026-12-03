@@ -55,8 +55,8 @@
       </p>
 
       <div class="downloads">
-        <a class="button" href="./看山·共进_0.1.0_x64-setup.exe">下载安装包（Windows x64）</a>
-        <a class="button secondary" href="./看山·共进_0.1.0_x64_portable.zip">免安装 zip</a>
+        <a class="button" href="./看山·共进_0.1.2_x64-setup.exe">下载安装包（Windows x64）</a>
+        <a class="button secondary" href="./看山·共进_0.1.2_x64_portable.zip">免安装 zip</a>
       </div>
       <p class="note">
         安装包未做商业代码签名；Windows 提示“已保护你的电脑”时，选择“更多信息 → 仍要运行”。
@@ -65,43 +65,47 @@
 
       <h2>一分钟看到什么</h2>
       <div class="grid">
-        <div class="card"><strong>真实快照圆桌</strong>三条人工核对来源组成一张草稿桌，标「快照」与获取日期，不伪装实时。</div>
-        <div class="card"><strong>确认与授权分离</strong>确认草稿后才能收藏；收藏不授予工具或权限，启用只列桌主声明能力。</div>
-        <div class="card"><strong>实践与回答草稿</strong>「我试过」记录结果、环境、成本；「写经验」生成六段本地草稿，可编辑复制。</div>
-        <div class="card"><strong>如实降级</strong>未接实时问答与 Blender 时明确显示“未连接 / 仅步骤”，不伪造回答或执行成功。</div>
+        <div class="card"><strong>单页工具</strong>提问框 + 经验列表 + 详情面板 + 设置抽屉；最小窗口 960×640，无门户页面与说明文案。</div>
+        <div class="card"><strong>按经验处理</strong>选中一条经验后点「让看山处理」，结果只依据该条原文并标注依据答主。</div>
+        <div class="card"><strong>署名与原文</strong>每条经验显示答主、时间、适用条件与原文链接；缺失项如实标注。</div>
+        <div class="card"><strong>采纳与回流</strong>采纳不等于授权；「我试过」记录结果、环境、成本；「写经验」生成六段草稿由你自行发布。</div>
+        <div class="card"><strong>如实降级</strong>未配置模型、未接实时知乎与 Blender 时明确显示“未配置 / 未连接”，不伪造回答或执行成功。</div>
       </div>
 
       <h2>系统要求</h2>
       <ul>
         <li>Windows 10（1809 及以上）或 Windows 11，64 位。</li>
-        <li>约 150MB 磁盘空间；主流程不需要联网。</li>
-        <li>无需 Node、Rust、Python、第三方 Agent、MCP 客户端或 Blender。</li>
+        <li>工作台默认 1180×760，最小 960×640；约 150MB 磁盘空间。</li>
+        <li>快照流程不需要联网；模型处理需联网或本机模型服务。</li>
+        <li>无需 Node、Rust、Python、第三方 Agent、MCP 客户端或 Blender；真实轻聊需自备 OpenAI 兼容服务（可为本机 Ollama）。</li>
       </ul>
 
       <h2>已知限制</h2>
       <ul>
-        <li>确认、收藏、实践与草稿保存在当前用户设备，重启可恢复；跨设备不同步。</li>
-        <li>实时模型问答、知乎实时检索与 Blender 执行不在本版本内。</li>
+        <li>模型处理需在右上角设置 → 模型里自备服务地址、模型名与 Key（本地服务可免 Key）；未配置时显示“未配置模型”，不生成假回答。</li>
+        <li>采纳、实践与草稿保存在当前用户设备，重启可恢复；聊天记录仅本次会话，重启清空；跨设备不同步。</li>
+        <li>实时知乎检索、Blender 执行、记忆与首启不在本版本内。</li>
+        <li>Key 只保存在 Windows 凭据管理器；不上传，不写普通配置文件或日志。</li>
         <li>本版本不自动发布、不自动评论、不自动私信。</li>
       </ul>
 
       <h2>校验和</h2>
       <div class="hash">
         <strong>安装包 · SHA256</strong>
-        <code>8f3114f2a83ab4e97814fa96ffcb981294e2ebba6a5d271c93ee72dab4352330</code>
+        <code>8e0293e1104ec1e30528244877eb5705dae24a72dc872f283712d629ac78320e</code>
         <strong>免安装 zip · SHA256</strong>
-        <code>7f3ba1c6d2aca5aac3f91634f2a84f60a13b9119cfb433d7d10a579bbfb5cc71</code>
+        <code>fd7706ecf2ca504a9e0f7409bb72b6160d90a4d37794ae051af0c3a0960fdab8</code>
       </div>
 
       <h2>验证与说明</h2>
       <ul>
-        <li>安装后从开始菜单或桌面快捷方式启动；角色在桌面右下角，单击角色或托盘「打开工作台」。</li>
+        <li>安装后从开始菜单或桌面快捷方式启动；角色在桌面右下角，单击角色打开轻聊气泡，托盘「打开工作台」进入工作台。</li>
         <li>安装包默认安装到当前用户目录，不需要管理员权限。</li>
         <li>完整运行说明与验收路径随包提供，也可查看仓库内 <code>docs/运行说明.md</code>。</li>
         <li>若杀毒软件误报，可改用免安装 zip；zip 内含主程序、WebView2 安装器与运行说明。</li>
       </ul>
 
-      <footer>版本 v0.1.0 · 2026-12-02 · 刘看山形象与相关素材由赛事方提供，使用遵循赛事规则。</footer>
+      <footer>版本 v0.1.2 · 2026-12-03 · 刘看山形象与相关素材由赛事方提供，使用遵循赛事规则。</footer>
     </main>
   </body>
 </html>

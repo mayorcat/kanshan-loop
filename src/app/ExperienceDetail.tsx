@@ -1,0 +1,299 @@
+import { useState } from "react";
+
+import type { Roundtable } from "../data/schema";
+import { createAnswerDraft, toMarkdown } from "../experience/draft";
+import type { PracticeFeedback, PracticeResult } from "../experience/feedback";
+import { Avatar } from "./common";
+import {
+  authorName,
+  conditionsLabel,
+  itemTitle,
+  modeLabel,
+  stalenessLabel,
+  timeLabel,
+  type ToolItem
+} from "./toolState";
+
+const RESULT_LABELS: Record<PracticeResult, string> = {
+  useful: "有用",
+  partial: "部分有效",
+  not_useful: "没解决"
+};
+
+interface ExperienceDetailProps {
+  readonly item: ToolItem | null;
+  readonly table: Roundtable | null;
+  readonly adopted: boolean;
+  readonly practiced: boolean;
+  readonly practiceRecords: readonly PracticeFeedback[];
+  readonly draft: string | null;
+  readonly onToggleAdopt: () => void;
+  readonly onSubmitPractice: (input: {
+    readonly result: PracticeResult;
+    readonly environment: string | null;
+    readonly cost: string | null;
+  }) => boolean;
+  readonly onDraftChange: (value: string) => void;
+}
+
+export function ExperienceDetail({
+  item,
+  table,
+  adopted,
+  practiced,
+  practiceRecords,
+  draft,
+  onToggleAdopt,
+  onSubmitPractice,
+  onDraftChange
+}: ExperienceDetailProps) {
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [result, setResult] = useState<PracticeResult>("useful");
+  const [environment, setEnvironment] = useState("");
+  const [cost, setCost] = useState("");
+  const [attested, setAttested] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  if (!item) {
+    return (
+      <section className="tool-detail" aria-label="经验详情">
+        <p className="tool-empty">选择一条经验</p>
+      </section>
+    );
+  }
+
+  const { view, seat, card } = item;
+  const latest = practiceRecords[0];
+
+  const submitPractice = () => {
+    if (!attested) {
+      setNotice("先确认你已实际试过");
+      return;
+    }
+    const ok = onSubmitPractice({
+      result,
+      environment: environment.trim() || null,
+      cost: cost.trim() || null
+    });
+    setNotice(ok ? "实践记录已保存" : "未通过实践校验");
+    if (ok) {
+      setPracticeOpen(false);
+      setAttested(false);
+    }
+  };
+
+  const write = () => {
+    if (!latest) {
+      setNotice("先记录一次实践");
+      return;
+    }
+    if (!view.canonicalUrl) {
+      setNotice("缺少原文链接");
+      return;
+    }
+    try {
+      const answer = createAnswerDraft({
+        question: `「${itemTitle(item)}」这条经验怎么用？`,
+        background: `来源：${authorName(view)} · ${modeLabel(view)}`,
+        attempted: "按经验卡步骤实际尝试。",
+        approach: card.claim,
+        result: `${RESULT_LABELS[latest.result]}${
+          latest.environment ? `；环境：${latest.environment}` : ""
+        }${latest.cost ? `；成本：${latest.cost}` : ""}`,
+        citations: [
+          {
+            authorDisplay: authorName(view),
+            url: view.canonicalUrl,
+            usedIn: ["result"]
+          }
+        ]
+      });
+      onDraftChange(toMarkdown(answer));
+      setNotice("草稿已保存");
+    } catch {
+      setNotice("来源缺少可核验信息");
+    }
+  };
+
+  const copy = () => {
+    if (!draft) return;
+    const clipboard = navigator.clipboard;
+    if (!clipboard) {
+      setNotice("当前环境不支持复制");
+      return;
+    }
+    void clipboard.writeText(draft).then(
+      () => setNotice("已复制"),
+      () => setNotice("复制失败")
+    );
+  };
+
+  return (
+    <section className="tool-detail" aria-label="经验详情">
+      <header className="tool-detail-head">
+        <Avatar name={authorName(view)} />
+        <div className="tool-detail-title">
+          <span className="tool-author">{authorName(view)}</span>
+          <span className="tool-meta">
+            {timeLabel(view)} · {seat.applies_to.versions ?? conditionsLabel(view)}
+          </span>
+        </div>
+        <span className="tool-tag">{modeLabel(view)}</span>
+        <span className="tool-tag warn">未取得本人确认</span>
+      </header>
+
+      <blockquote className="tool-quote">
+        {view.original.text ?? view.overview.text ?? "概述"}
+      </blockquote>
+      {view.original.isOverview ? <p className="tool-note">概述</p> : null}
+      {stalenessLabel(view) ? (
+        <p className="tool-note warn">{stalenessLabel(view)}</p>
+      ) : null}
+
+      {table && table.consensus.length > 0 ? (
+        <div className="tool-block">
+          <h3>共识</h3>
+          {table.consensus.map((entry) => (
+            <p key={entry.statement}>
+              {entry.statement} · {new Set(entry.supported_by).size} 席支持
+            </p>
+          ))}
+        </div>
+      ) : null}
+
+      {table && table.disagreements.length > 0 ? (
+        <div className="tool-block">
+          <h3>分歧</h3>
+          {table.disagreements.map((entry) => (
+            <div key={entry.question}>
+              <p>{entry.question}</p>
+              <ul>
+                {entry.positions.map((position) => (
+                  <li key={position.seat_id}>
+                    {position.stance} · {position.condition}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="tool-actions">
+        <button
+          type="button"
+          className={`tool-btn ${adopted ? "" : "primary"}`}
+          onClick={onToggleAdopt}
+        >
+          {adopted ? "取消采纳" : "采纳"}
+        </button>
+        <button
+          type="button"
+          className="tool-btn"
+          onClick={() => setPracticeOpen((value) => !value)}
+        >
+          我试过
+        </button>
+        <button
+          type="button"
+          className="tool-btn"
+          onClick={write}
+          disabled={!practiced || !view.canonicalUrl}
+        >
+          写经验
+        </button>
+        {view.canonicalUrl ? (
+          <a
+            className="tool-btn link"
+            href={view.canonicalUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            打开原文
+          </a>
+        ) : (
+          <span className="tool-note">原文链接不可用</span>
+        )}
+      </div>
+
+      {practiceOpen ? (
+        <form
+          className="tool-practice"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitPractice();
+          }}
+        >
+          <label className="tool-field">
+            <span>结果</span>
+            <select
+              value={result}
+              onChange={(event) => setResult(event.target.value as PracticeResult)}
+            >
+              <option value="useful">有用</option>
+              <option value="partial">部分有效</option>
+              <option value="not_useful">没解决</option>
+            </select>
+          </label>
+          <label className="tool-field">
+            <span>环境</span>
+            <input
+              type="text"
+              value={environment}
+              onChange={(event) => setEnvironment(event.target.value)}
+              placeholder="版本，可留空"
+            />
+          </label>
+          <label className="tool-field">
+            <span>成本</span>
+            <input
+              type="text"
+              value={cost}
+              onChange={(event) => setCost(event.target.value)}
+              placeholder="耗时，可留空"
+            />
+          </label>
+          <label className="tool-check">
+            <input
+              type="checkbox"
+              checked={attested}
+              onChange={(event) => setAttested(event.target.checked)}
+            />
+            <span>我已按步骤实际试过</span>
+          </label>
+          <button type="submit" className="tool-btn primary">
+            保存实践
+          </button>
+        </form>
+      ) : null}
+
+      <p className="tool-note">
+        {practiceRecords.length} 条本地实践
+        {latest ? ` · 最近：${RESULT_LABELS[latest.result]}` : ""}
+      </p>
+
+      {draft ? (
+        <div className="tool-draft">
+          <div className="tool-draft-head">
+            <strong>回答草稿</strong>
+            <span>看山整理，请核对后发布</span>
+            <button type="button" className="tool-link" onClick={copy}>
+              复制
+            </button>
+          </div>
+          <textarea
+            value={draft}
+            aria-label="回答草稿"
+            onChange={(event) => onDraftChange(event.target.value)}
+          />
+        </div>
+      ) : null}
+
+      {notice ? (
+        <p className="tool-note" role="status">
+          {notice}
+        </p>
+      ) : null}
+    </section>
+  );
+}
