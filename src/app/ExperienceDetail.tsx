@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Roundtable } from "../data/schema";
 import { createAnswerDraft, toMarkdown } from "../experience/draft";
 import type { PracticeFeedback, PracticeResult } from "../experience/feedback";
+import { openExternal } from "../shell/shellApi";
 import { Avatar } from "./common";
 import {
   authorName,
@@ -80,6 +81,15 @@ export function ExperienceDetail({
       setPracticeOpen(false);
       setAttested(false);
     }
+  };
+
+  const open = async () => {
+    if (!view.canonicalUrl) {
+      setNotice("原文链接不可用");
+      return;
+    }
+    const ok = await openExternal(view.canonicalUrl);
+    setNotice(ok ? null : `没能打开原文，可手动复制：${view.canonicalUrl}`);
   };
 
   const write = () => {
@@ -210,14 +220,14 @@ export function ExperienceDetail({
           写经验
         </button>
         {view.canonicalUrl ? (
-          <a
+          <button
+            type="button"
             className="tool-btn link"
-            href={view.canonicalUrl}
-            target="_blank"
-            rel="noreferrer"
+            onClick={() => void open()}
+            aria-label="打开原文"
           >
             打开原文
-          </a>
+          </button>
         ) : (
           <span className="tool-note">原文链接不可用</span>
         )}

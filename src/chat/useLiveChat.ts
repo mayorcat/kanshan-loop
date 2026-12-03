@@ -20,6 +20,7 @@ import {
   applyStatusEvent,
   beginSend,
   canSend,
+  draftAfterError,
   failSend,
   initialLiveChatState,
   isBusy,
@@ -77,6 +78,7 @@ export function useLiveChat(): LiveChatView {
   const clock = useMemo(() => systemCompanionClock(), []);
   const statusRef = useRef<ChatRunStatus>("idle");
   const lastStatusRef = useRef<ChatRunStatus>("idle");
+  const pendingTextRef = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -109,8 +111,16 @@ export function useLiveChat(): LiveChatView {
         });
         const stopStatus = await listen<unknown>("chat-status-v1", (event) => {
           const parsed = parseChatStatusEvent(event.payload);
-          if (parsed) {
-            setState((previous) => applyStatusEvent(previous, parsed));
+          if (!parsed) {
+            return;
+          }
+          setState((previous) => applyStatusEvent(previous, parsed));
+          const pending = pendingTextRef.current;
+          if (parsed.status === "error" && pending !== null) {
+            setDraft((current) => draftAfterError(current, pending));
+          }
+          if (parsed.status !== "streaming" && parsed.status !== "thinking") {
+            pendingTextRef.current = null;
           }
         });
         if (!active) {
@@ -213,6 +223,7 @@ export function useLiveChat(): LiveChatView {
       const clientMessageId = crypto.randomUUID();
       const createdAt = new Date().toISOString();
       const next = beginSend(state, text, clientMessageId, createdAt);
+      pendingTextRef.current = text;
       setState(next.state);
       setDraft("");
       statusRef.current = "thinking";
@@ -229,6 +240,7 @@ export function useLiveChat(): LiveChatView {
         });
       } catch (error) {
         const code = codeOf(error);
+        pendingTextRef.current = null;
         setState((previous) => failSend(previous, clientMessageId, code));
         setDraft(text);
         setPhase((previous) =>

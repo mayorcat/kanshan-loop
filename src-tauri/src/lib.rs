@@ -26,6 +26,7 @@ pub fn run() {
             commands::open_bubble,
             commands::hide_bubble,
             commands::open_workbench,
+            commands::open_external,
             model::commands::get_model_config,
             model::commands::save_model_config,
             model::commands::clear_model_api_key,

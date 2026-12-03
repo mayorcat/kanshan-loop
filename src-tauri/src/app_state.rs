@@ -90,6 +90,20 @@ impl ShellError {
             message: "目标页面不受支持".to_string(),
         }
     }
+
+    pub fn invalid_link() -> Self {
+        Self {
+            code: "INVALID_LINK".to_string(),
+            message: "这个链接不是可公开访问的网页链接".to_string(),
+        }
+    }
+
+    pub fn open_failed() -> Self {
+        Self {
+            code: "OPEN_FAILED".to_string(),
+            message: "没能用系统浏览器打开这个链接".to_string(),
+        }
+    }
 }
 
 #[cfg(test)]

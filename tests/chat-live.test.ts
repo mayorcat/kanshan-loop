@@ -6,6 +6,7 @@ import {
   applyStatusEvent,
   beginSend,
   canSend,
+  draftAfterError,
   deriveRunStatus,
   failSend,
   initialLiveChatState,
@@ -44,6 +45,18 @@ function message(
 function snapshot(messages: ChatMessage[], seq = 0): ChatSnapshot {
   return { sessionId: "main", messages, model: MODEL, seq };
 }
+
+describe("失败后保留用户输入", () => {
+  it("输入框为空时回填最后一条用户消息", () => {
+    expect(draftAfterError("", "这一条会失败")).toBe("这一条会失败");
+    expect(draftAfterError("   ", "这一条会失败")).toBe("这一条会失败");
+  });
+
+  it("输入框已有内容时不覆盖，没有用户消息时保持为空", () => {
+    expect(draftAfterError("我自己写的", "这一条会失败")).toBe("我自己写的");
+    expect(draftAfterError("", null)).toBe("");
+  });
+});
 
 describe("live chat controller", () => {
   it("应用快照后连接并推导状态", () => {

@@ -160,6 +160,17 @@ export function isBusy(status: ChatRunStatus): boolean {
   return status === "thinking" || status === "streaming";
 }
 
+/** 失败后输入框必须保留用户原文：已有内容时不覆盖，为空时回填最后一条用户消息。 */
+export function draftAfterError(
+  current: string,
+  lastUserText: string | null
+): string {
+  if (current.trim().length > 0) {
+    return current;
+  }
+  return lastUserText ?? "";
+}
+
 export function canSend(state: LiveChatState): boolean {
   return (
     state.connected &&

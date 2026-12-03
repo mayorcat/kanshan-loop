@@ -37,3 +37,12 @@ export async function openWorkbench(page?: string): Promise<boolean> {
     return false;
   }
 }
+
+export async function openExternal(url: string): Promise<boolean> {
+  try {
+    await invoke("open_external", { url });
+    return true;
+  } catch {
+    return false;
+  }
+}
