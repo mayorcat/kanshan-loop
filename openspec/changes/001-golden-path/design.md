@@ -165,7 +165,7 @@ Tauri 单实例
 
 ## T12 工作台（冲刺重排）
 
-- 窗口模型：保留 `companion` 角色窗，新增单 `workbench` 窗口（1180×760，min 900×600，`visible:false`，关闭只隐藏）。角色窗去掉整窗原生拖拽：pointerdown 记录起点，位移 ≥6px 才 `startDragging`；未移动且 ≤400ms 的 pointerup 视为单击，调用 `open_workbench`；键盘 Enter/Space 同样打开。托盘新增「打开工作台」，且在处理菜单时优先于 companion 存在性守卫。
+- 窗口模型：保留 `companion` 角色窗，新增单 `workbench` 窗口（1180×760，min 960×640，`visible:false`，关闭只隐藏）。角色窗去掉整窗原生拖拽：pointerdown 记录起点，位移 ≥6px 才 `startDragging`；未移动且 ≤400ms 的 pointerup 视为单击，调用 `open_workbench`；键盘 Enter/Space 同样打开。托盘新增「打开工作台」，且在处理菜单时优先于 companion 存在性守卫。
 - 工作台布局按原始设定稿 `prototype/v2.html`：224px 左导航轨、64px 顶栏、内容最大 1300px；页面为今天/对话/发现/话题/圆桌/我的收藏/设置。此布局替代 docs/05 §2.2 的 56px 图标轨，作为独立工作台窗口的 MVP 裁决；色彩、字体、间距、圆角与焦点仍严格使用 docs/05 §3 令牌。
 - 数据：`demo-snapshot.ts` 读取项目内 3 条人工核对快照，经 `toZhihuAnswerRef` → `createZhihuSource(snapshot)` → `buildTable` → `createRoundtableStore`，生成草稿桌。来源统一标「快照」与获取日期；草稿确认前收藏/启用禁用，确认后收藏不授权，启用只列桌主声明能力（本样本为空，明示「未声明工具或权限」）。
 - UI：单窗口左侧角色/对话状态，右侧圆桌九区块与经验卡；实时问答未接入时显示「实时问答未连接，先看已核对的经验」，示例问题只发起本地提问占位，不伪造回答。Blender 能力卡固定「未连接／仅步骤」，不出现执行按钮。

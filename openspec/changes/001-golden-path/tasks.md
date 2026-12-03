@@ -158,7 +158,7 @@
 - 验收：`pnpm sdd` PASS；规格不含实现词；docs/06 命令表与设计一致
 - 禁止：在规格中写传输/存储实现；虚构实时知乎、Blender 或记忆能力
 - Route：严格
-- **状态：进行中 2026-12-03**
+- **状态：已完成 2026-12-04**　`openspec/specs/model-channel/spec.md`（129 行行为规格）、`companion-shell` 轻聊气泡场景、`001/proposal.md` 的 A-09 验收行、`001/design.md` 的命令与事件契约（`get_chat_snapshot`/`send_message`/`cancel_chat`/模型配置三命令/`open_bubble`/`hide_bubble`/`open_workbench(page?)` 与 `chat-message-v1`/`chat-status-v1`）与「本轮不创建深度任务」边界均已落地；`docs/06` §5.1 命令表与设计逐条一致；`pnpm sdd` PASS。
 
 ## T14b 依赖、几何与气泡壳
 
@@ -207,7 +207,7 @@
 - 验收：`pnpm sdd` PASS；规格不含实现词；`cargo check` 通过
 - 禁止：保留独立门户页面；保留说明性长文案；把最小窗口设得比 960×640 更小
 - Route：严格
-- **状态：进行中 2026-12-03**
+- **状态：已完成 2026-12-04**　单页工具规格（companion-shell、roundtable）、`docs/05` §0 基线、`docs/06` 命令契约（`send_message` 增加 `context?`；`open_workbench` 的 `page` 只保留 `settings`，`src-tauri/src/commands.rs` 的 `PAGES` 已收紧）均已落地，`src-tauri/tauri.conf.json` 工作台为 1180×760 / min 960×640；`pnpm sdd` PASS、`cargo check` 通过。
 
 ## T15b 单页工具界面
 
@@ -241,6 +241,15 @@
 - 禁止：新增页面或动效；用原生弹窗代替确认面板；伪造已确认署名；改测试以迁就实现
 - Route：标准
 - **状态：已完成 2026-12-04**　规格先行（roundtable 署名确认、companion-shell 破坏性确认与浮层焦点、docs/05 阅读宽度），随后落地四项表现修复与禁用态对比；`pnpm gate` 231 测试全绿、`pnpm e2e` 41 项 PASS；未做项见 `docs/07` §十。
+
+## T15f 对话可见性与列表标题（交付收窄为支持对话）
+
+- 范围：`openspec/specs/roundtable/spec.md`、`openspec/specs/companion-shell/spec.md`、`src/adapters/zhihu/{raw,mapping}.ts`、`src/experience/card.ts`、`src/app/toolState.ts`、`src/chat/chatPhase.ts`、`src/shell/{CompanionWindow.tsx,character.ts,shell.css}`、`tests/{tool-state,shell-character,chat-phase}.test.ts`、`scripts/e2e/golden-path.mjs`、`docs/00-索引与决策记录.md`、`docs/07-交接说明.md`、`openspec/changes/001-golden-path/{design,tasks}.md`
+- 产出：角色窗口跟随对话运行状态切换素材与短状态文字；状态文字不遮挡角色、不超出窗口；经验列表标题优先取来源标题；MCP 等非对话能力本轮不做并如实记录
+- 验收：`pnpm gate`、`pnpm e2e` 全绿；角色窗口 144×144 截图目视（待机 / 进行中 / 完成 / 失败）
+- 禁止：伪造未发生的执行或完成状态；新增状态事件通道；把 MCP 说成已接入；改测试迁就实现
+- Route：标准
+- **状态：已完成 2026-12-04**　规格先行（roundtable 列表标题取来源标题、companion-shell 角色跟随对话与短状态文字），随后落地：来源标题贯通到经验卡与列表（`normalizeTitle` + `itemTitle` 回退摘录首行）、角色窗口监听既有 `chat-status-v1` 切换素材与短状态文字、状态文字移到左上角并新增失败态去色。`pnpm gate` 234 测试全绿、`pnpm e2e` 46 项 PASS；144×144 三倍截图目视待机 / 进行中 / 完成 / 失败四态，状态文字不遮挡角色、无横向溢出。MCP 等非对话能力按用户 2026-12-04 裁决本轮不做。
 
 ## 停止规则
 
