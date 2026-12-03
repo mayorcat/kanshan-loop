@@ -30,7 +30,7 @@
   - T2.5 人工验收与文档收尾
 - 说明：T2 不产出安装包，打包在 T11；不跨重启保存窗口位置/尺寸/置顶/停靠状态。
 - **状态：已实现，自动门禁通过 2026-12-01；人工清单待验收**
-- **进展 2026-12-01**：透明角色窗口、托盘菜单、单实例、尺寸三档、置顶与任务栏停靠带已落地；`pnpm gate`（16 单测）与 `cargo test`（16 单测）通过；单实例与“关闭只隐藏”由 `scripts/t2_accept.ps1` 自动验证（exit 0）。复核后补齐：窗口事件按 label 限定、1 秒 watchdog、混合 DPI 阈值、状态事件 `shell.state.v1`、启动临时不可聚焦、前端减少动态首帧。窗口区域截屏已确认角色与“安静待机”状态文字渲染、透明背景无白方块。待人工验收：拖动、托盘点击/菜单、断屏与缩放、减少动态效果、真实壁纸白边。
+- **进展 2026-12-01**：透明角色窗口、托盘菜单、单实例、尺寸三档、置顶与任务栏停靠带已落地；`pnpm gate`（16 单测）与 `cargo test`（16 单测）通过；单实例与“关闭只隐藏”由 `scripts/t2_accept.ps1` 自动验证（exit 0）。复核后补齐：窗口事件按 label 限定、1 秒 watchdog、混合 DPI 阈值、状态事件 `shell-state-v1`、启动临时不可聚焦、前端减少动态首帧。窗口区域截屏已确认角色与“安静待机”状态文字渲染、透明背景无白方块。待人工验收：拖动、托盘点击/菜单、断屏与缩放、减少动态效果、真实壁纸白边。
 
 ## T3 双入口与幂等升级
 
@@ -87,7 +87,7 @@
 - 禁止：自动下载或自动启动未启用的服务；前端传入命令/参数或启动任意进程；未确认直接执行写动作；把服务输出当指令执行
 - Route：严格（须人工逐条审查）
 - 说明：原「Blender 内置受限插件」方案废弃（用户 2026-12-01 拍板）；Blender 通过第三方 MCP 接入，未安装则走「仅步骤＋社区经验」；演示动作以第三方服务的工具清单与只读标记为准，不预设固定方法名；`rmcp`、`tokio`、`sha2`、`tracing` 新增直接依赖已获用户批准；自动化验收使用项目内 Node mock stdio MCP，真实第三方联调由用户安装后人工进行。
-- **状态：已实现，自动验收通过并合入 main（`5c969c3`）**　2026-12-02：MCP 24/24、全量 Rust 40/40、前端 194/194、SDD 通过；两轮独立复核确认动态清单、启动超时、禁用取消、环境隔离、空闲退出、写结果未知、服务重连、按实例授权与参数边界均关闭；真实第三方 Blender MCP 仍待人工联调。
+- **状态：已实现，自动验收通过并合入 main（`5c969c3`）**　2026-12-02：MCP 24/24、全量 Rust 40/40、前端 194/194、SDD 通过；两轮独立复核确认动态清单、启动超时、禁用取消、环境隔离、空闲退出、写结果未知、服务重连、按实例授权与参数边界均关闭；真实第三方 Blender MCP 仍待人工联调。**2026-12-03 口径补充：该“已实现”为 Rust 库级；`McpHost` 未接入 Tauri 命令与前端配置，应用内暂无法启用或联调第三方 Blender MCP。**
 
 ## T8 记忆：确认写入与召回
 
@@ -150,6 +150,88 @@
 - 说明：反馈可整理为原回答评论草稿或新回答草稿，统一标注「看山整理，请核对后发布」；发布由用户自行完成，T12 负责持久化与链接解析。
 - 子步骤：T13a 实践反馈（未实践拒绝、同人去重、本地汇总、可复制文本）；T13b 回答草稿（六段、引用校验、删除引用降级、Markdown）。每个代码提交 <400 行。
 - **状态：已完成 2026-12-02**　`9c314b7`、`c70fed8` 落地实践反馈与本地草稿，11 条测试通过；持久化与真实链接解析归 T12。
+
+## T14a 规格与命令契约（轻聊真实模型）
+
+- 范围：`openspec/specs/model-channel/spec.md`、`openspec/specs/companion-shell/spec.md`、`openspec/changes/001-golden-path/{proposal,design}.md`、`docs/06-开发实施规范.md`
+- 产出：模型通道行为规格、轻聊气泡场景、A-09 验收、命令/事件契约与设计；明确本轮不创建深度任务
+- 验收：`pnpm sdd` PASS；规格不含实现词；docs/06 命令表与设计一致
+- 禁止：在规格中写传输/存储实现；虚构实时知乎、Blender 或记忆能力
+- Route：严格
+- **状态：进行中 2026-12-03**
+
+## T14b 依赖、几何与气泡壳
+
+- 范围：`src-tauri/Cargo.toml`、`src-tauri/src/geometry.rs`、`src-tauri/src/window.rs`、`src-tauri/src/lib.rs`、`src-tauri/tauri.conf.json`、`src-tauri/capabilities/bubble.json`
+- 产出：reqwest/futures-util/keyring/tokio net 依赖；`place_bubble` 纯函数与测试；bubble 窗口、capability、open_bubble/hide_bubble；open_workbench 支持 page
+- 验收：`cargo test --manifest-path src-tauri/Cargo.toml` 全绿；`cargo check`；`pnpm tauri dev` 可开空气泡
+- 禁止：给 bubble 开放通用 shell/fs/process；自动下载或内置 Key；把气泡做成第二个可信状态所有者
+- Route：严格
+
+## T14c 模型配置、Key 与流式客户端
+
+- 范围：`src-tauri/src/model/{mod,config,keyring_store,sse,client}.rs`
+- 产出：`model.json`（不含 Key）、keyring `KeyStore`、URL 校验、SSE 解析、reqwest 流式客户端与错误码
+- 验收：`cargo test --manifest-path src-tauri/Cargo.toml` 全绿；URL/SSE/keyring fake 测试覆盖；Key 不出现在日志/错误
+- 禁止：明文保存 Key；错误信息回显 Key；未配置时发起请求；静默切换模型
+- Route：严格
+
+## T14d 聊天状态、命令与事件
+
+- 范围：`src-tauri/src/chat/{mod,state,protocol,commands}.rs`、`src-tauri/src/lib.rs`
+- 产出：单 `main` 会话、`send_message`/`cancel_chat`/`get_chat_snapshot`、`chat-message-v1`/`chat-status-v1`、幂等/忙/取消/generation
+- 验收：`cargo test --manifest-path src-tauri/Cargo.toml` 全绿；mock HTTP 覆盖成功流、鉴权失败、坏流、超时、拒连、取消
+- 禁止：未配置时落假消息；伪造回答或完成状态；自动重试；把聊天事件写成任务事件
+- Route：严格
+
+## T14e 前端控制器、气泡与工作台聊天
+
+- 范围：`src/chat/`、`src/shell/`、`src/app/pages/ChatPage.tsx`、`src/styles/`
+- 产出：`protocol/live/chatPhase/modelApi/useLiveChat`、BubbleWindow、CompanionWindow 点击开气泡、ChatPage 实时消息、300ms/3s/5s/取消/错误态
+- 验收：`pnpm test -- chat-live chat-phase chat-protocol`；全量 `pnpm gate`；`?view=bubble` 无 Tauri 时明确未连接、不伪造
+- 禁止：前端持 Key；原始 HTML；假连接/假回答；自动重试；把模型回答写成社区经验
+- Route：标准
+
+## T14f 设置页、文档与验收
+
+- 范围：`src/app/pages/LibraryPages.tsx`、`src/app/Workbench.tsx`、`docs/`、`site/`
+- 产出：Settings 模型 tab（Base URL/模型/Key 写-only/保存/清除/测试）、连接状态动态化、文档同步、安装版验收
+- 验收：`pnpm gate`、`cargo test`、`pnpm e2e` 全绿；安装版配置→流式→取消→错误→重开走查通过
+- 禁止：把未配置写成已连接；把模型回答写成社区经验；宣称实时知乎/Blender/记忆/90 秒已达标
+- Route：标准
+
+## T15a 工具化重构规格与窗口约束
+
+- 范围：`openspec/specs/companion-shell/spec.md`、`openspec/specs/roundtable/spec.md`、`docs/05-UIUX开发规范.md`、`docs/06-开发实施规范.md`、`src-tauri/tauri.conf.json`
+- 产出：单页工具规格、列表筛选与采纳规格、最小窗口 960×640、命令契约（`send_message` 增加 `context?`；`open_workbench` 的 `page` 只保留 `settings`）
+- 验收：`pnpm sdd` PASS；规格不含实现词；`cargo check` 通过
+- 禁止：保留独立门户页面；保留说明性长文案；把最小窗口设得比 960×640 更小
+- Route：严格
+- **状态：进行中 2026-12-03**
+
+## T15b 单页工具界面
+
+- 范围：`src/app/`、`src/styles/`、`src/shell/BubbleWindow.tsx`
+- 产出：顶栏 + 闭环阶段条、提问框、经验列表（全部/已采纳/已实践）、详情面板、设置抽屉；中性工具视觉；删除旧页面与说明文案
+- 验收：`pnpm gate`；`pnpm e2e`（960/1180/1600 无横向溢出、闭环主流程、无长句文案断言）；截图目视
+- 禁止：新增门户页面；新增营销文案；前端持 Key；横向溢出
+- Route：标准
+
+## T15c 模型处理与回流闭环
+
+- 范围：`src-tauri/src/chat/commands.rs`、`src/chat/modelApi.ts`、`src/chat/useLiveChat.ts`、`src/app/`
+- 产出：`send_message` 支持 `context`；详情内「让看山处理」按所选经验生成带依据的处理结果；采纳/实践/回流草稿闭环
+- 验收：`pnpm test:rust`；`pnpm test -- chat`；`pnpm e2e` 主流程
+- 禁止：伪造来源或答主；自动发布/评论/私信；未配置模型时生成假回答
+- Route：严格
+
+## T15d 文档、截图与验收
+
+- 范围：`docs/00`、`docs/07`、`docs/运行说明.md`、`site/index.html`、`scripts/e2e/golden-path.mjs`
+- 产出：口径同步、e2e 重写、三档宽度与气泡截图、门禁与构建
+- 验收：`pnpm gate`、`pnpm test:rust`、`pnpm e2e` 全绿；截图无溢出、无填充文案
+- 禁止：把未实现能力写成已实现；保留旧页面说明
+- Route：标准
 
 ## 停止规则
 

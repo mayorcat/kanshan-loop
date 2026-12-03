@@ -90,7 +90,7 @@ Tauri 单实例
 - 单实例：优先 `tauri-plugin-single-instance`，第二次启动回调显示、取消最小化并聚焦现有角色窗口；插件不可用时回退 Windows 命名互斥量 + 命名事件（仅 `single_instance.rs` 出现 unsafe）。
 - 托盘：Rust 侧 `TrayIconBuilder` 创建；菜单项 `tray.show`、`tray.always_on_top`、`tray.size.small/medium/large`、`tray.dock`、`tray.quit`；左键切换显示/隐藏，右键打开菜单；退出调用 `app.exit(0)`。
 - 关闭：`CloseRequested` → `prevent_close` + `hide`，进程与任务继续；托盘恢复。
-- 状态所有权：Rust 持有 `ShellState { size_tier, always_on_top, placement_mode, visible }`；托盘与命令共用同一状态；T2 前端只读 `shell_get_state`，不开放窗口写命令，拖拽只走 `core:window:allow-start-dragging`。状态变更后广播 `shell.state.v1`，前端订阅更新 `data-size` 等呈现；初始值由 `shell_get_state` 拉取。
+- 状态所有权：Rust 持有 `ShellState { size_tier, always_on_top, placement_mode, visible }`；托盘与命令共用同一状态；T2 前端只读 `shell_get_state`，不开放窗口写命令，拖拽只走 `core:window:allow-start-dragging`。状态变更后广播 `shell-state-v1`，前端订阅更新 `data-size` 等呈现；初始值由 `shell_get_state` 拉取。
 - 几何：统一用物理像素计算，API 边界再转逻辑像素；使用 `Monitor::work_area()`；`clamp_free` 至少保留 48 逻辑像素（按每个候选显示器自己的缩放换算）；`dock_to_work_area` 让底边贴工作区下缘；`apply_size_anchor` 停靠固定右下、自由固定中心；1 秒低频 watchdog 在无拖动时兜底显示器拔出/分辨率变化，拖动期间跳过以避免抖动。
 - 权限：`companion` 窗口只开 `core:default` 与 `core:window:allow-start-dragging`；命令校验窗口 label；不开放通用 shell、文件、进程或任意窗口设置。
 - 点击/拖动仲裁：T2 整窗使用原生拖拽；由 T12 接入轻聊时改用移动阈值或专用拖拽把手，避免整窗按下直接进入系统拖拽循环而吞掉点击。
@@ -172,6 +172,18 @@ Tauri 单实例
 - 动作：确认桌子、收藏、启用、我试过三段式反馈、写经验六段草稿与 Markdown 复制都在前端完成；收藏/启用继续调用既有 `RoundtableStore`，反馈与草稿调用 T13 规则层。
 - 持久化：`workspaceStorage.ts` 使用版本化 `localStorage` 快照保存 `confirmed/favorite/feedback/draft`；严格校验 version 与反馈字段，解析失败按默认快照启动。保存失败（配额/隐私模式）只提示本次未持久化，不伪造成功。启用授权不回填为已授予，恢复收藏不授权；不保存任何凭证、完整聊天或屏幕图像。整机重启可恢复桌面工作台状态，跨设备不同步。
 - 权限：workbench 仅 `core:default`，不开放 shell/fs/process；Rust 只新增 `open_workbench` 与窗口生命周期，不新增持久化或模型命令。完整 T12b（命令接线、数据库、任务事件）为 P0 后置。
+
+## T14 轻聊气泡与自定义模型通道（2026-12-03）
+
+- 目标：点击角色进入轻聊气泡；用户自备 OpenAI 兼容服务（Base URL/模型/Key），Rust 侧流式请求并广播；气泡与工作台共享 `main` 会话；未配置/失败如实降级。本轮不创建深度任务，T12b 的 Rust 任务持久化仍后置。
+- 窗口：新增 `bubble` 窗（360×480、frameless、transparent、alwaysOnTop、skipTaskbar、visible:false）；`open_bubble` 相对 companion 定位并切换显示，`hide_bubble` 只隐藏不取消请求；companion/bubble 都可 `open_workbench`，可选 page 通过 `workbench-navigate-v1` 落到 chat/settings。
+- Rust 模块：`chat/{state,protocol,commands}.rs` 持有单 `main` 会话、消息、seq、活动流与 `generation`；`model/{config,keyring_store,sse,client}.rs` 负责配置、Key、SSE 与 reqwest。流任务每 50ms 或 24 字 upsert 整条 assistant 消息并 emit `chat-message-v1`；完成/失败/取消 emit `chat-status-v1`；取消 `abort()`，迟到 delta 按 generation 丢弃。
+- 命令：`get_chat_snapshot`、`send_message`（幂等 `sessionId:clientMessageId`，未配置/忙拒绝）、`cancel_chat`、`get_model_config`、`save_model_config`、`clear_model_api_key`、`test_model_connection`、`open_bubble`、`hide_bubble`、`open_workbench(page?)`。所有命令按窗口 label 白名单校验。
+- Key：`KeyStore` trait；真实 keyring（service `KanshanCompanion`，user `model-api-key`），测试 fake；`model.json` 仅 baseUrl/model/updatedAt，临时文件+rename；URL 规则：HTTPS 任意域、HTTP 仅 localhost/127.0.0.1/[::1]，拒 userinfo/query/fragment；`get_model_config` 永不回传 Key；错误/日志不含 Key。
+- 前端：`src/chat/live.ts` 纯 controller + `useLiveChat`；发送先乐观消息+thinking（300ms 本地），3s 无首 token 显示解释，done 后 5s afterglow，失败恢复草稿，取消保留半截；`chatPhase.ts` 复用 `phases.ts` 导出的 3s/5s 常量与 `presentation.ts` 的 `present`。气泡只显示最近两条，工作台显示完整会话；模型回答标「模型回答 · 非社区来源」。
+- 依赖（用户批准）：`reqwest 0.13.5`（json/stream/native-tls）、`futures-util 0.3`、`keyring 3.6.3`（windows-native）、tokio 增加 `net`（测试）。不新增前端依赖。
+- 测试：Rust 几何 8 例、URL/Key、SSE 跨块、chat 幂等/忙/取消/seq、TcpListener mock HTTP；前端 chat-live/chat-phase/chat-protocol；手工安装版配置→流式→取消→错误→重开。
+- 已知边界：聊天历史仅内存，重启清空；不调用工具、不执行 Blender、不检索实时知乎、不生成经验卡；FR-04 的深度任务升级不在本轮。
 
 ## 未决
 
