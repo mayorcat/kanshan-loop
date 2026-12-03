@@ -206,7 +206,7 @@ export function BubbleWindow() {
               <button
                 type="button"
                 className="bubble-secondary"
-                onClick={() => void openWorkbench("chat")}
+                onClick={() => void openWorkbench()}
               >
                 到工作台继续
               </button>

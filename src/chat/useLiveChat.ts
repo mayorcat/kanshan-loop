@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { MAX_CONNECT_ATTEMPTS, retryDelayMs } from "../core/retry";
 import { systemCompanionClock, type CompanionState } from "../companion/phases";
 import {
   DEFAULT_SETTINGS,
@@ -89,6 +90,14 @@ export function useLiveChat(): LiveChatView {
   useEffect(() => {
     let active = true;
     const unlisteners: Array<() => void> = [];
+    let attempt = 0;
+    let timer: number | undefined;
+
+    const stopAll = () => {
+      for (const stop of unlisteners.splice(0)) {
+        stop();
+      }
+    };
 
     const setup = async () => {
       try {
@@ -112,8 +121,17 @@ export function useLiveChat(): LiveChatView {
         unlisteners.push(stopMessages, stopStatus);
         await refresh();
       } catch {
-        if (active) {
-          setState((previous) => ({ ...previous, connected: false }));
+        if (!active) {
+          return;
+        }
+        stopAll();
+        setState((previous) => ({ ...previous, connected: false }));
+        if (attempt < MAX_CONNECT_ATTEMPTS) {
+          const delay = retryDelayMs(attempt);
+          attempt += 1;
+          timer = window.setTimeout(() => {
+            void setup();
+          }, delay);
         }
       }
     };
@@ -121,7 +139,10 @@ export function useLiveChat(): LiveChatView {
     void setup();
     return () => {
       active = false;
-      for (const stop of unlisteners) stop();
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+      }
+      stopAll();
     };
   }, [refresh]);
 

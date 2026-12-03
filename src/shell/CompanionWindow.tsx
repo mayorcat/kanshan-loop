@@ -6,6 +6,7 @@ import { chatStatusFact, initialChatCompanion, reduceChatCompanion } from "../ch
 import { parseChatStatusEvent } from "../chat/protocol";
 import { systemCompanionClock } from "../companion/phases";
 import { DEFAULT_SETTINGS, present } from "../companion/presentation";
+import { MAX_CONNECT_ATTEMPTS, retryDelayMs } from "../core/retry";
 import {
   FALLBACK_IMAGE,
   resolveCompanionAsset,
@@ -49,64 +50,61 @@ export function CompanionWindow() {
 
   useEffect(() => {
     let active = true;
-    void getShellState().then((snapshot) => {
-      if (active) {
-        setShell(snapshot);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    const stops: Array<() => void> = [];
+    let attempt = 0;
+    let timer: number | undefined;
 
-  useEffect(() => {
-    let active = true;
-    let unlisten: (() => void) | undefined;
-    void listen<unknown>("shell-state-v1", (event) => {
-      const snapshot = parseShellSnapshot(event.payload);
-      if (active && snapshot) {
-        setShell(snapshot);
-      }
-    })
-      .then((stop) => {
-        if (active) {
-          unlisten = stop;
-        } else {
-          stop();
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      if (unlisten) {
-        unlisten();
+    const stopAll = () => {
+      for (const stop of stops.splice(0)) {
+        stop();
       }
     };
-  }, []);
 
-  useEffect(() => {
-    let active = true;
-    let unlisten: (() => void) | undefined;
-    void listen<unknown>("chat-status-v1", (event) => {
-      const parsed = parseChatStatusEvent(event.payload);
-      const fact = parsed ? chatStatusFact(parsed.status) : null;
-      if (active && fact) {
-        setCompanion((previous) => reduceChatCompanion(previous, fact, clock));
-      }
-    })
-      .then((stop) => {
-        if (active) {
-          unlisten = stop;
-        } else {
-          stop();
+    const setup = async () => {
+      try {
+        const snapshot = await getShellState();
+        const stopShell = await listen<unknown>("shell-state-v1", (event) => {
+          const next = parseShellSnapshot(event.payload);
+          if (active && next) {
+            setShell(next);
+          }
+        });
+        const stopChat = await listen<unknown>("chat-status-v1", (event) => {
+          const parsed = parseChatStatusEvent(event.payload);
+          const fact = parsed ? chatStatusFact(parsed.status) : null;
+          if (active && fact) {
+            setCompanion((previous) => reduceChatCompanion(previous, fact, clock));
+          }
+        });
+        if (!active) {
+          stopShell();
+          stopChat();
+          return;
         }
-      })
-      .catch(() => {});
+        stops.push(stopShell, stopChat);
+        setShell(snapshot);
+      } catch {
+        if (!active) {
+          return;
+        }
+        stopAll();
+        if (attempt < MAX_CONNECT_ATTEMPTS) {
+          const delay = retryDelayMs(attempt);
+          attempt += 1;
+          timer = window.setTimeout(() => {
+            void setup();
+          }, delay);
+        }
+      }
+    };
+
+    void setup();
     return () => {
       active = false;
-      if (unlisten) {
-        unlisten();
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
       }
+      stopAll();
     };
   }, [clock]);
 
