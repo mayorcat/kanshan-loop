@@ -167,6 +167,7 @@
 - 验收：`cargo test --manifest-path src-tauri/Cargo.toml` 全绿；`cargo check`；`pnpm tauri dev` 可开空气泡
 - 禁止：给 bubble 开放通用 shell/fs/process；自动下载或内置 Key；把气泡做成第二个可信状态所有者
 - Route：严格
+- **状态：已完成 2026-12-04**　`src-tauri/src/geometry.rs` 的 `place_bubble` 与两条几何单测、`capabilities/bubble.json`、`tauri.conf.json` 的 bubble 窗口、`lib.rs` 注册的 `open_bubble`/`hide_bubble` 与 `open_workbench(page)` 均在位；`pnpm test:rust` 全绿。`pnpm tauri dev` 开气泡由安装版实测替代验证。
 
 ## T14c 模型配置、Key 与流式客户端
 
@@ -175,6 +176,7 @@
 - 验收：`cargo test --manifest-path src-tauri/Cargo.toml` 全绿；URL/SSE/keyring fake 测试覆盖；Key 不出现在日志/错误
 - 禁止：明文保存 Key；错误信息回显 Key；未配置时发起请求；静默切换模型
 - Route：严格
+- **状态：已完成 2026-12-04**　`src-tauri/src/model/{mod,config,keyring_store,sse,client,commands,settings,tests}.rs` 在位；Rust 单测覆盖流式、鉴权失败、拒连、超时与连通测试；安装版实测保存 Key →「鉴权连通」通过，Key 不回显。
 
 ## T14d 聊天状态、命令与事件
 
@@ -183,6 +185,7 @@
 - 验收：`cargo test --manifest-path src-tauri/Cargo.toml` 全绿；mock HTTP 覆盖成功流、鉴权失败、坏流、超时、拒连、取消
 - 禁止：未配置时落假消息；伪造回答或完成状态；自动重试；把聊天事件写成任务事件
 - Route：严格
+- **状态：已完成 2026-12-04**　`src-tauri/src/chat/{mod,state,protocol,commands}.rs` 在位，单 `main` 会话与 `chat-message-v1`/`chat-status-v1` 已广播；安装版实测发送、流式、取消、失败四态均正确。
 
 ## T14e 前端控制器、气泡与工作台聊天
 
@@ -191,6 +194,7 @@
 - 验收：`pnpm test -- chat-live chat-phase chat-protocol`；全量 `pnpm gate`；`?view=bubble` 无 Tauri 时明确未连接、不伪造
 - 禁止：前端持 Key；原始 HTML；假连接/假回答；自动重试；把模型回答写成社区经验
 - Route：标准
+- **状态：已完成 2026-12-04**　`src/chat/{protocol,live,chatPhase,modelApi,useLiveChat}` 与 `src/shell/BubbleWindow.tsx` 在位，气泡发送/取消/失败/三秒解释在安装版实测通过。任务卡原列的 `src/app/pages/ChatPage.tsx` 已被 T15 单页工具取代，工作台内对话由 `src/app/AskPanel.tsx` 承担。
 
 ## T14f 设置页、文档与验收
 
@@ -199,6 +203,7 @@
 - 验收：`pnpm gate`、`cargo test`、`pnpm e2e` 全绿；安装版配置→流式→取消→错误→重开走查通过
 - 禁止：把未配置写成已连接；把模型回答写成社区经验；宣称实时知乎/Blender/记忆/90 秒已达标
 - Route：标准
+- **状态：已完成（自动门禁与本机安装版）2026-12-04**　设置抽屉模型页（地址/模型/只写 Key/保存/清除/测试）与连接状态动态化在位，`pnpm gate`／`pnpm test:rust`／`pnpm e2e` 全绿，本机安装版实测通过；**干净机与真实第三方端点仍未验收**。
 
 ## T15a 工具化重构规格与窗口约束
 
@@ -216,6 +221,7 @@
 - 验收：`pnpm gate`；`pnpm e2e`（960/1180/1600 无横向溢出、闭环主流程、无长句文案断言）；截图目视
 - 禁止：新增门户页面；新增营销文案；前端持 Key；横向溢出
 - Route：标准
+- **状态：已完成 2026-12-04**　单页工具界面（顶栏 + 闭环阶段条 + 提问框 + 经验列表 + 详情 + 设置抽屉）已落地，旧门户页与说明文案已删除；`pnpm e2e` 覆盖 960/1180/1600 无横向溢出与闭环主流程。
 
 ## T15c 模型处理与回流闭环
 
@@ -224,6 +230,7 @@
 - 验收：`pnpm test:rust`；`pnpm test -- chat`；`pnpm e2e` 主流程
 - 禁止：伪造来源或答主；自动发布/评论/私信；未配置模型时生成假回答
 - Route：严格
+- **状态：已完成 2026-12-04**　`send_message` 支持 `context`，详情内「让看山处理」按所选经验生成带依据的处理结果；安装版实测结果标注「看山 · 模型处理」并附依据答主。
 
 ## T15d 文档、截图与验收
 
@@ -232,6 +239,7 @@
 - 验收：`pnpm gate`、`pnpm test:rust`、`pnpm e2e` 全绿；截图无溢出、无填充文案
 - 禁止：把未实现能力写成已实现；保留旧页面说明
 - Route：标准
+- **状态：已完成（自动门禁与本机安装版）2026-12-04**　`docs/00`、`docs/07`、`docs/运行说明.md`、`site/index.html` 与 `scripts/e2e/golden-path.mjs` 已同步到当前口径；**干净机安装验收未做**（用户 2026-12-04 答复暂无干净机）。
 
 ## T15e 表现合规修复（署名、暂无分歧、危险确认、浮层焦点、长文限宽）
 
@@ -268,6 +276,15 @@
 - 禁止：把工作台页面白名单放宽到 `settings` 之外；用假连接掩盖失败；改测试迁就实现
 - Route：标准
 - **状态：已完成 2026-12-04**　安装版实测（2026-12-04）发现三处缺陷并修复：气泡「到工作台继续」传 `page="chat"` 被 `INVALID_PAGE` 拒绝（改为不带页面参数，白名单未放宽）；窗口内容安全策略拦截本地命令与事件通道（补 `connect-src ipc: http://ipc.localhost`，控制台错误由 6 条降到 0）；气泡与角色窗口初始化失败后不重试（新增 `src/core/retry.ts` 退避重试，上限 8 次）。`pnpm gate` 236 测试、`pnpm test:rust` 77 测试、`pnpm e2e` 46 项全绿；重新打包安装后复测：气泡入口可开工作台、控制台错误 0、角色状态序列完整。失败态（`没接上`＋去色）仅在预览版截图目视，未在安装版复测。
+
+## T15i 原文链接与失败输入保留（安装版实测暴露）
+
+- 范围：`openspec/specs/roundtable/spec.md`、`src-tauri/src/commands.rs`、`src-tauri/src/lib.rs`、`src/shell/shellApi.ts`、`src/app/ExperienceDetail.tsx`、`src/chat/live.ts`、`src/chat/useLiveChat.ts`、`tests/chat-live.test.ts`、`openspec/changes/001-golden-path/tasks.md`
+- 产出：「打开原文」改为经受校验的应用内命令用系统默认浏览器打开，不再依赖窗口内新开页；非法或缺失链接如实提示且不启动进程；对话失败后输入框保留用户输入
+- 验收：`pnpm gate`、`pnpm test:rust`、`pnpm e2e` 全绿；安装版复测「打开原文」能拉起浏览器、失败后输入框仍有原文
+- 禁止：给前端开放通用 shell 或任意进程启动；把应用窗口导航到外部页面；用假成功掩盖打开失败；改测试迁就实现
+- Route：标准
+- **状态：已完成 2026-12-04**　新增 `open_external`（只接受公开网页链接、只允许工作台调用，非法链接 `INVALID_LINK`、气泡 `WINDOW_SCOPE`）与详情内按钮；失败后输入框保留用户原文，且只在本窗口发起的发送失败时回填（避免污染工作台的搜索框）。`pnpm gate` 238 测试、`pnpm test:rust` 80 测试、`pnpm e2e` 46 项全绿；0.1.4 安装版复测：气泡发送、取消、失败、三秒解释与原文链接均通过（原文链接由系统默认浏览器打开，应用窗口不跳转）。
 
 ## 停止规则
 
