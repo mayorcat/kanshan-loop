@@ -76,6 +76,20 @@ impl ShellError {
             message: "工作台窗口暂时不可用".to_string(),
         }
     }
+
+    pub fn bubble_unavailable() -> Self {
+        Self {
+            code: "BUBBLE_UNAVAILABLE".to_string(),
+            message: "轻聊气泡暂时不可用".to_string(),
+        }
+    }
+
+    pub fn invalid_page() -> Self {
+        Self {
+            code: "INVALID_PAGE".to_string(),
+            message: "目标页面不受支持".to_string(),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,216 @@
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+
+use crate::error::{AppError, AppResult};
+use crate::model::{ModelClient, ModelConfig, ModelMessage, ModelSettings, StreamEvent, SYSTEM_PROMPT};
+use crate::window::{BUBBLE_LABEL, WORKBENCH_LABEL};
+
+use super::protocol::{
+    ChatMessage, ChatMessageEvent, ChatSnapshot, ChatStatusEvent, MAIN_SESSION,
+};
+use super::state::{ChatState, StartResult, StartedExchange};
+
+fn ensure_chat_window(window: &WebviewWindow) -> AppResult<()> {
+    let label = window.label();
+    if label != BUBBLE_LABEL && label != WORKBENCH_LABEL {
+        return Err(AppError::new(
+            "WINDOW_SCOPE",
+            "该命令只允许轻聊或工作台调用",
+        ));
+    }
+    Ok(())
+}
+
+fn ensure_main_session(session_id: &str) -> AppResult<()> {
+    if session_id != MAIN_SESSION {
+        return Err(AppError::new("INVALID_MESSAGE", "本轮只支持 main 会话"));
+    }
+    Ok(())
+}
+
+fn emit_message(app: &AppHandle, seq: u64, message: ChatMessage) {
+    let _ = app.emit(
+        "chat-message-v1",
+        ChatMessageEvent {
+            session_id: MAIN_SESSION.to_string(),
+            seq,
+            message,
+        },
+    );
+}
+
+fn emit_status(
+    app: &AppHandle,
+    status: &str,
+    message_id: Option<String>,
+    error_code: Option<String>,
+) {
+    let _ = app.emit(
+        "chat-status-v1",
+        ChatStatusEvent {
+            session_id: MAIN_SESSION.to_string(),
+            status: status.to_string(),
+            message_id,
+            error_code,
+        },
+    );
+}
+
+#[tauri::command]
+pub fn get_chat_snapshot(
+    window: WebviewWindow,
+    state: State<'_, ChatState>,
+    settings: State<'_, ModelSettings>,
+) -> AppResult<ChatSnapshot> {
+    ensure_chat_window(&window)?;
+    Ok(ChatSnapshot {
+        session_id: MAIN_SESSION.to_string(),
+        messages: state.snapshot()?,
+        model: settings.view()?,
+        seq: state.last_seq()?,
+    })
+}
+
+#[tauri::command]
+pub fn send_message(
+    window: WebviewWindow,
+    app: AppHandle,
+    state: State<'_, ChatState>,
+    settings: State<'_, ModelSettings>,
+    session_id: String,
+    client_message_id: String,
+    text: String,
+    context: Option<String>,
+) -> AppResult<ChatMessage> {
+    ensure_chat_window(&window)?;
+    ensure_main_session(&session_id)?;
+    if let Some(existing) = state.find_user(&client_message_id)? {
+        return Ok(existing);
+    }
+
+    let config = settings.config_snapshot()?;
+    if !config.is_configured() {
+        return Err(AppError::new("MODEL_NOT_CONFIGURED", "尚未配置模型服务"));
+    }
+    let key = settings.key()?;
+
+    let started = match state.start_exchange(&client_message_id, &text)? {
+        StartResult::Existing(existing) => return Ok(existing),
+        StartResult::Started(started) => started,
+    };
+    emit_message(&app, started.user_seq, started.user.clone());
+    emit_message(&app, started.assistant_seq, started.assistant.clone());
+    emit_status(
+        &app,
+        "thinking",
+        Some(started.assistant.message_id.clone()),
+        None,
+    );
+
+    let user = started.user.clone();
+    spawn_model_stream(app, config, key, started, context);
+    Ok(user)
+}
+
+fn spawn_model_stream(
+    app: AppHandle,
+    config: ModelConfig,
+    key: Option<String>,
+    started: StartedExchange,
+    context: Option<String>,
+) {
+    let assistant_id = started.assistant.message_id.clone();
+    let generation = started.generation;
+    let mut cancel = started.cancel;
+    let mut messages = vec![ModelMessage::system(SYSTEM_PROMPT)];
+    if let Some(context) = context.filter(|value| !value.trim().is_empty()) {
+        messages.push(ModelMessage::system(format!(
+            "可用经验（只能依据以下原文回答，不得编造来源、作者或链接）：\n{context}"
+        )));
+    }
+    messages.extend(started.history.into_iter().map(|message| ModelMessage {
+        role: message.role,
+        content: message.text,
+    }));
+
+    tauri::async_runtime::spawn(async move {
+        let app_handle = app.clone();
+        let state = app_handle.state::<ChatState>();
+        let client = match ModelClient::new() {
+            Ok(client) => client,
+            Err(error) => {
+                finish_stream(&app_handle, &state, generation, &assistant_id, "error", Some(error.code));
+                return;
+            }
+        };
+
+        let mut first_delta = true;
+        let result = tokio::select! {
+            result = client.stream_chat(
+                &config,
+                key.as_deref(),
+                messages,
+                None,
+                |event| {
+                    if let StreamEvent::Delta(delta) = event {
+                        if first_delta {
+                            first_delta = false;
+                            emit_status(
+                                &app_handle,
+                                "streaming",
+                                Some(assistant_id.clone()),
+                                None,
+                            );
+                        }
+                        if let Ok(Some((message, seq))) = state.append_delta(
+                            generation,
+                            &assistant_id,
+                            &delta,
+                        ) {
+                            emit_message(&app_handle, seq, message);
+                        }
+                    }
+                },
+            ) => result,
+            _ = cancel.changed() => Err(AppError::new("MODEL_CANCELED", "已取消")),
+        };
+
+        let (status, error_code) = match &result {
+            Ok(()) => ("done", None),
+            Err(error) if error.code == "MODEL_CANCELED" => ("cancelled", None),
+            Err(error) => ("error", Some(error.code.clone())),
+        };
+        finish_stream(&app_handle, &state, generation, &assistant_id, status, error_code);
+    });
+}
+
+fn finish_stream(
+    app: &AppHandle,
+    state: &ChatState,
+    generation: u64,
+    assistant_id: &str,
+    status: &str,
+    error_code: Option<String>,
+) {
+    if let Ok(Some((message, seq))) =
+        state.finish(generation, assistant_id, status, error_code.clone())
+    {
+        emit_message(app, seq, message);
+        emit_status(app, status, Some(assistant_id.to_string()), error_code);
+    }
+}
+
+#[tauri::command]
+pub fn cancel_chat(
+    window: WebviewWindow,
+    app: AppHandle,
+    state: State<'_, ChatState>,
+    session_id: String,
+    message_id: String,
+) -> AppResult<()> {
+    ensure_chat_window(&window)?;
+    ensure_main_session(&session_id)?;
+    let (message, seq) = state.cancel(&message_id)?;
+    emit_message(&app, seq, message);
+    emit_status(&app, "cancelled", Some(message_id), None);
+    Ok(())
+}

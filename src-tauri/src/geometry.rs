@@ -188,6 +188,61 @@ pub fn tier_physical_size(tier: SizeTier, scale_factor: f64) -> u32 {
     (tier.logical_size() * scale_factor).round().max(1.0) as u32
 }
 
+/// 把气泡放在锚点窗口旁边：优先左侧，放不下翻右侧；垂直底部对齐；
+/// 尺寸受工作区与 max_height_ratio 限制，至少保留 margin 边距。
+pub fn place_bubble(
+    anchor: Rect,
+    bubble: (u32, u32),
+    work: Rect,
+    gap: i32,
+    margin: i32,
+    max_height_ratio: f64,
+) -> Rect {
+    let margin = margin.max(0);
+    let gap = gap.max(0);
+    let usable_width = work
+        .width
+        .saturating_sub((margin as u32).saturating_mul(2))
+        .max(1);
+    let width = bubble.0.clamp(1, usable_width);
+    let max_height = ((work.height as f64) * max_height_ratio.clamp(0.1, 1.0))
+        .round()
+        .max(1.0) as u32;
+    let height = bubble.1.clamp(1, max_height);
+
+    let min_x = work.x.saturating_add(margin);
+    let max_x = work
+        .right()
+        .saturating_sub(width as i32)
+        .saturating_sub(margin)
+        .max(min_x);
+    let left_x = anchor
+        .x
+        .saturating_sub(width as i32)
+        .saturating_sub(gap);
+    let right_x = anchor.right().saturating_add(gap);
+    let x = if left_x >= min_x && left_x <= max_x {
+        left_x
+    } else if right_x >= min_x && right_x <= max_x {
+        right_x
+    } else {
+        left_x.clamp(min_x, max_x)
+    };
+
+    let min_y = work.y.saturating_add(margin);
+    let max_y = work
+        .bottom()
+        .saturating_sub(height as i32)
+        .saturating_sub(margin)
+        .max(min_y);
+    let y = anchor
+        .bottom()
+        .saturating_sub(height as i32)
+        .clamp(min_y, max_y);
+
+    Rect::new(x, y, width, height)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,5 +360,77 @@ mod tests {
         assert_eq!(choose_monitor(window, &[left, main]), Some(0));
         let window_on_main = Rect::new(600, 300, 144, 144);
         assert_eq!(choose_monitor(window_on_main, &[left, main]), Some(1));
+    }
+
+    #[test]
+    fn bubble_prefers_left_of_anchor() {
+        let work = Rect::new(0, 0, 1920, 1040);
+        let anchor = Rect::new(1000, 500, 144, 144);
+        let placed = place_bubble(anchor, (360, 480), work, 8, 16, 0.7);
+        assert_eq!(placed.x, 632);
+        assert_eq!(placed.y, 164);
+        assert_eq!(placed.width, 360);
+        assert_eq!(placed.height, 480);
+    }
+
+    #[test]
+    fn bubble_flips_right_when_left_has_no_space() {
+        let work = Rect::new(0, 0, 1920, 1040);
+        let anchor = Rect::new(100, 500, 144, 144);
+        let placed = place_bubble(anchor, (360, 480), work, 8, 16, 0.7);
+        assert_eq!(placed.x, 252);
+    }
+
+    #[test]
+    fn bubble_clamps_bottom_inside_margin() {
+        let work = Rect::new(0, 0, 1920, 1040);
+        let anchor = Rect::new(1000, 900, 144, 144);
+        let placed = place_bubble(anchor, (360, 480), work, 8, 16, 0.7);
+        assert_eq!(placed.y, 544);
+    }
+
+    #[test]
+    fn bubble_clamps_top_inside_margin() {
+        let work = Rect::new(0, 0, 1920, 1040);
+        let anchor = Rect::new(1000, 0, 144, 144);
+        let placed = place_bubble(anchor, (360, 480), work, 8, 16, 0.7);
+        assert_eq!(placed.y, 16);
+    }
+
+    #[test]
+    fn bubble_height_is_capped_by_ratio() {
+        let work = Rect::new(0, 0, 1920, 1000);
+        let anchor = Rect::new(1000, 0, 144, 144);
+        let placed = place_bubble(anchor, (360, 900), work, 8, 16, 0.7);
+        assert_eq!(placed.height, 700);
+    }
+
+    #[test]
+    fn bubble_width_is_capped_by_narrow_work_area() {
+        let work = Rect::new(0, 0, 300, 1040);
+        let anchor = Rect::new(100, 500, 144, 144);
+        let placed = place_bubble(anchor, (360, 480), work, 8, 16, 0.7);
+        assert_eq!(placed.width, 268);
+        assert_eq!(placed.x, 16);
+    }
+
+    #[test]
+    fn bubble_respects_negative_monitor_coordinates() {
+        let work = Rect::new(-1280, 0, 1280, 984);
+        let anchor = Rect::new(-200, 500, 144, 144);
+        let placed = place_bubble(anchor, (360, 480), work, 8, 16, 0.7);
+        assert_eq!(placed.x, -568);
+        assert!(placed.x >= work.x + 16);
+    }
+
+    #[test]
+    fn bubble_never_exceeds_work_area_margins() {
+        let work = Rect::new(0, 0, 1920, 1040);
+        let anchor = Rect::new(0, 0, 144, 144);
+        let placed = place_bubble(anchor, (360, 480), work, 8, 16, 0.7);
+        assert!(placed.x >= work.x + 16);
+        assert!(placed.right() <= work.right() - 16);
+        assert!(placed.y >= work.y + 16);
+        assert!(placed.bottom() <= work.bottom() - 16);
     }
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "看山·共进",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "identifier": "com.kanshan.companion",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -30,12 +30,29 @@
         "dragDropEnabled": false
       },
       {
+        "label": "bubble",
+        "title": "看山 · 轻聊",
+        "width": 360,
+        "height": 480,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "backgroundColor": "#00000000",
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "focus": false,
+        "visible": false,
+        "noRedirectionBitmap": true,
+        "dragDropEnabled": false
+      },
+      {
         "label": "workbench",
         "title": "看山·共进 · 工作台",
         "width": 1180,
         "height": 760,
-        "minWidth": 900,
-        "minHeight": 600,
+        "minWidth": 960,
+        "minHeight": 640,
         "center": true,
         "resizable": true,
         "visible": false,

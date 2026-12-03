@@ -1,16 +1,23 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
-use tauri::{Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow,
+};
 
 use crate::app_state::{PlacementMode, ShellState, SizeTier};
 use crate::geometry::{self, MonitorInfo, Rect};
 
 pub const WINDOW_LABEL: &str = "companion";
 pub const WORKBENCH_LABEL: &str = "workbench";
+pub const BUBBLE_LABEL: &str = "bubble";
 const MIN_VISIBLE_LOGICAL: f64 = 48.0;
 const INITIAL_INSET_LOGICAL: f64 = 24.0;
 const DEFAULT_LOGICAL_SIZE: f64 = 144.0;
+const BUBBLE_LOGICAL_SIZE: (f64, f64) = (360.0, 480.0);
+const BUBBLE_GAP_LOGICAL: f64 = 8.0;
+const BUBBLE_MARGIN_LOGICAL: f64 = 16.0;
+const BUBBLE_MAX_WORK_RATIO: f64 = 0.7;
 
 static MOVE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -107,6 +114,52 @@ pub fn toggle_visibility(window: &WebviewWindow) -> tauri::Result<()> {
     }
 }
 
+pub fn open_bubble(app: &AppHandle, companion: &WebviewWindow) -> tauri::Result<()> {
+    let bubble = app
+        .get_webview_window(BUBBLE_LABEL)
+        .ok_or(tauri::Error::WindowNotFound)?;
+    if bubble.is_visible()? {
+        bubble.hide()?;
+        return Ok(());
+    }
+
+    let scale = companion.scale_factor()?;
+    let anchor = current_rect(companion)?;
+    let monitors = monitor_infos(companion)?;
+    let work = if monitors.is_empty() {
+        Rect::new(anchor.x, anchor.y, anchor.width, anchor.height)
+    } else {
+        let index = geometry::choose_monitor(anchor, &monitors).unwrap_or(0);
+        monitors[index].work
+    };
+
+    let requested = (
+        (BUBBLE_LOGICAL_SIZE.0 * scale).round().max(1.0) as u32,
+        (BUBBLE_LOGICAL_SIZE.1 * scale).round().max(1.0) as u32,
+    );
+    bubble.set_size(PhysicalSize::new(requested.0, requested.1))?;
+    let placed = geometry::place_bubble(
+        anchor,
+        requested,
+        work,
+        (BUBBLE_GAP_LOGICAL * scale).round() as i32,
+        (BUBBLE_MARGIN_LOGICAL * scale).round() as i32,
+        BUBBLE_MAX_WORK_RATIO,
+    );
+    bubble.set_size(PhysicalSize::new(placed.width, placed.height))?;
+    bubble.set_position(PhysicalPosition::new(placed.x, placed.y))?;
+    bubble.show()?;
+    bubble.set_focus()?;
+    Ok(())
+}
+
+pub fn hide_bubble(app: &AppHandle) -> tauri::Result<()> {
+    if let Some(bubble) = app.get_webview_window(BUBBLE_LABEL) {
+        bubble.hide()?;
+    }
+    Ok(())
+}
+
 pub fn set_size_tier(window: &WebviewWindow, tier: SizeTier) -> tauri::Result<()> {
     let scale = window.scale_factor()?;
     let current = current_rect(window)?;
@@ -157,7 +210,7 @@ fn with_state(window: &WebviewWindow, update: impl FnOnce(&mut ShellState)) {
         if let Ok(mut guard) = state.lock() {
             update(&mut guard);
             let snapshot = *guard;
-            let _ = window.emit("shell.state.v1", snapshot);
+            let _ = window.emit("shell-state-v1", snapshot);
         }
     }
 }
@@ -169,7 +222,7 @@ fn shell_state(window: &WebviewWindow) -> Option<ShellState> {
         .and_then(|state| state.lock().ok().map(|guard| *guard))
 }
 
-fn current_rect(window: &WebviewWindow) -> tauri::Result<Rect> {
+pub(crate) fn current_rect(window: &WebviewWindow) -> tauri::Result<Rect> {
     let position = window.outer_position()?;
     let size = window.outer_size()?;
     Ok(Rect::new(
@@ -198,7 +251,7 @@ fn monitor_work(monitor: &tauri::Monitor) -> Rect {
     )
 }
 
-fn monitor_infos(window: &WebviewWindow) -> tauri::Result<Vec<MonitorInfo>> {
+pub(crate) fn monitor_infos(window: &WebviewWindow) -> tauri::Result<Vec<MonitorInfo>> {
     let monitors = window.available_monitors()?;
     let primary = window.primary_monitor()?;
     Ok(monitors
