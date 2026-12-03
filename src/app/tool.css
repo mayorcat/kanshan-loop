@@ -417,9 +417,24 @@
   color: #fff;
 }
 
-.tool-btn:disabled {
-  opacity: 0.5;
+.tool-btn:disabled,
+.tool-btn.primary:disabled {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--faint);
   cursor: not-allowed;
+}
+
+.tool-btn.danger {
+  border-color: var(--err);
+  background: var(--err);
+  color: #fff;
+}
+
+.tool-btn.danger:disabled {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--faint);
 }
 
 .tool-btn.link {
@@ -517,6 +532,14 @@
   font: inherit;
 }
 
+.tool-quote,
+.tool-block,
+.tool-note,
+.tool-draft {
+  box-sizing: border-box;
+  max-width: 720px;
+}
+
 .tool-empty {
   margin: 0;
   padding: var(--s4);
@@ -581,6 +604,21 @@
 .tool-drawer-actions {
   display: flex;
   gap: var(--s2);
+}
+
+.tool-confirm {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--err);
+  border-radius: var(--r1);
+  background: var(--err-soft);
+}
+
+.tool-confirm p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
 }
 
 .tool-status {

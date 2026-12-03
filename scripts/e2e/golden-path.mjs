@@ -90,6 +90,17 @@ async function noOverflow(page) {
   );
 }
 
+async function activeLabel(page) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const label = await page.evaluate(
+      () => document.activeElement?.getAttribute("aria-label") ?? null
+    );
+    if (label) return label;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return null;
+}
+
 let server;
 let browser;
 try {
@@ -124,6 +135,10 @@ try {
   assert(!initial.includes("只呈现与你确认过的项目"), "无门户文案");
   assert((await page.locator(".page-desc").count()) === 0, "无说明块");
   assert(initial.includes("未配置模型"), "模型状态可见");
+  assert(
+    (await page.locator(".tool-detail").innerText()).includes("这桌暂无分歧"),
+    "无分歧时明写暂无分歧"
+  );
 
   await page.getByRole("button", { name: "采纳", exact: true }).click();
   assert(
@@ -170,8 +185,35 @@ try {
     "Key 为只写密码框"
   );
   assert(!drawerText.includes("鉴权连通"), "未验证时不显示鉴权连通");
+  assert((await activeLabel(page)) === "关闭设置", "抽屉打开时焦点落在关闭按钮");
+
+  const disabledPrimary = await page
+    .locator(".tool-drawer .tool-btn.primary:disabled")
+    .evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { background: style.backgroundColor, opacity: style.opacity };
+    });
+  assert(
+    disabledPrimary.opacity === "1" && disabledPrimary.background !== "rgb(31, 111, 235)",
+    "禁用主按钮不再呈强调色"
+  );
+
+  await page.getByRole("button", { name: "清空本机状态", exact: true }).click();
+  const confirmText = await page.locator(".tool-confirm").innerText();
+  assert(
+    confirmText.includes("无法恢复") && confirmText.includes("确认清空"),
+    "危险操作先出现确认面板"
+  );
+  assert(
+    (await page.getByRole("button", { name: "清空本机状态", exact: true }).count()) === 0,
+    "确认面板出现后不再并列危险入口"
+  );
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  assert((await page.locator(".tool-confirm").count()) === 0, "取消后回到普通入口");
+
   await page.keyboard.press("Escape");
   assert((await page.locator(".tool-drawer").count()) === 0, "Esc 关闭抽屉");
+  assert((await activeLabel(page)) === "设置", "关闭抽屉后焦点回到设置按钮");
 
   await page.reload();
   await page.waitForSelector(".tool-items li");
@@ -192,6 +234,10 @@ try {
     await page.setViewportSize({ width, height: 700 });
     assert(!(await noOverflow(page)), `${width} 宽无横向溢出`);
   }
+  const quoteWidth = await page
+    .locator(".tool-quote")
+    .evaluate((node) => node.getBoundingClientRect().width);
+  assert(quoteWidth <= 721, "长文块限宽 720");
 
   await page.setViewportSize({ width: 360, height: 480 });
   await page.goto(BASE.replace("view=workbench", "view=bubble"));

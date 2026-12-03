@@ -127,7 +127,6 @@ export function useWorkspaceState(): WorkspaceView {
   );
 
   const clearAll = useCallback(() => {
-    if (!window.confirm("清空本机的采纳、实践与草稿？")) return;
     try {
       window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
     } catch {

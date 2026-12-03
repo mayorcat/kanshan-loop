@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { errorText } from "../chat/errors";
 import {
@@ -37,6 +37,24 @@ export function SettingsDrawer({
   const [tested, setTested] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    return () => {
+      returnFocusRef.current?.focus();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (confirmClear) cancelRef.current?.focus();
+  }, [confirmClear]);
 
   useEffect(() => {
     if (!open) return;
@@ -117,6 +135,7 @@ export function SettingsDrawer({
           <button
             type="button"
             className="tool-icon-btn"
+            ref={closeRef}
             onClick={onClose}
             aria-label="关闭设置"
           >
@@ -204,9 +223,40 @@ export function SettingsDrawer({
 
         <section className="tool-drawer-section">
           <h3>数据</h3>
-          <button type="button" className="tool-btn" onClick={onClearData}>
-            清空本机状态
-          </button>
+          {confirmClear ? (
+            <div
+              className="tool-confirm"
+              role="alertdialog"
+              aria-label="确认清空本机状态"
+            >
+              <p>将清除本机的采纳、实践与草稿，无法恢复。</p>
+              <div className="tool-drawer-actions">
+                <button
+                  type="button"
+                  className="tool-btn danger"
+                  onClick={onClearData}
+                >
+                  确认清空
+                </button>
+                <button
+                  type="button"
+                  className="tool-btn"
+                  ref={cancelRef}
+                  onClick={() => setConfirmClear(false)}
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="tool-btn"
+              onClick={() => setConfirmClear(true)}
+            >
+              清空本机状态
+            </button>
+          )}
         </section>
 
         <section className="tool-drawer-section">

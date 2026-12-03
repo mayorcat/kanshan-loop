@@ -233,6 +233,15 @@
 - 禁止：把未实现能力写成已实现；保留旧页面说明
 - Route：标准
 
+## T15e 表现合规修复（署名、暂无分歧、危险确认、浮层焦点、长文限宽）
+
+- 范围：`openspec/specs/roundtable/spec.md`、`openspec/specs/companion-shell/spec.md`、`docs/05-UIUX开发规范.md`、`docs/07-交接说明.md`、`src/app/ExperienceDetail.tsx`、`src/app/SettingsDrawer.tsx`、`src/app/useWorkspaceState.ts`、`src/app/tool.css`、`scripts/e2e/golden-path.mjs`
+- 产出：署名标注按本人确认状态显示；无分歧明写「这桌暂无分歧」；清空本机状态改为应用内确认面板；设置抽屉焦点移入与归还；长文块限宽 720px；禁用主按钮不再呈强调色
+- 验收：`pnpm gate`、`pnpm e2e` 全绿（含暂无分歧、确认面板、焦点归还、限宽、禁用态断言）；截图目视
+- 禁止：新增页面或动效；用原生弹窗代替确认面板；伪造已确认署名；改测试以迁就实现
+- Route：标准
+- **状态：已完成 2026-12-04**　规格先行（roundtable 署名确认、companion-shell 破坏性确认与浮层焦点、docs/05 阅读宽度），随后落地四项表现修复与禁用态对比；`pnpm gate` 231 测试全绿、`pnpm e2e` 41 项 PASS；未做项见 `docs/07` §十。
+
 ## 停止规则
 
 1. 同一任务连续两轮测试仍红 → 回滚该任务提交，重写规格或拆任务。

@@ -139,7 +139,9 @@ export function ExperienceDetail({
           </span>
         </div>
         <span className="tool-tag">{modeLabel(view)}</span>
-        <span className="tool-tag warn">未取得本人确认</span>
+        {seat.author?.verified === true ? null : (
+          <span className="tool-tag warn">未取得本人确认</span>
+        )}
       </header>
 
       <blockquote className="tool-quote">
@@ -176,6 +178,11 @@ export function ExperienceDetail({
               </ul>
             </div>
           ))}
+        </div>
+      ) : table ? (
+        <div className="tool-block">
+          <h3>分歧</h3>
+          <p>这桌暂无分歧</p>
         </div>
       ) : null}
 
