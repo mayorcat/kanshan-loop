@@ -160,6 +160,11 @@ fn handle_menu(app: &AppHandle<Wry>, id: &str) {
         }
         "tray.quit" => {
             app.exit(0);
+            // 窗口关闭被本应用拦截时，退出请求可能不落到进程结束；兜底强制结束。
+            std::thread::spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(800));
+                std::process::exit(0);
+            });
             return;
         }
         _ => {}
