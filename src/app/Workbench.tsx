@@ -26,7 +26,7 @@ import { useWorkspaceState } from "./useWorkspaceState";
 import { sampleQuestion } from "./workspace";
 import "./tool.css";
 
-const VERSION = "v0.1.5 · 快照 + 轻聊 + 记忆与首启";
+const VERSION = "v0.1.6 · 快照 + 轻聊 + 记忆与首启 + 反馈文本";
 
 function buildContext(item: ToolItem): string {
   const { view, seat, card } = item;
