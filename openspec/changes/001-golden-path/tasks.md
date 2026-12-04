@@ -431,6 +431,24 @@
 - Route：严格
 - **状态：已完成 2026-12-05**　`src/memory/store.ts` 的 `relevance` 改为大小写不敏感（与经验列表过滤一致）；`tests/memory.test.ts` 新增「关键词与问题仅大小写不同时仍可召回」——旧实现下该用例失败、修复后通过；重新出包后安装版问「Blender …」显示依据条 2 条且模型请求体包含已确认记忆。
 
+## T31 左栏内容溢出并被详情覆盖修复（0.1.6 安装版实测暴露）
+
+- 范围：`openspec/specs/companion-shell/spec.md`、`src/app/tool.css`、`scripts/e2e/golden-path.mjs`、`scripts/verify-install.mjs`（新，安装版验收脚本）、`openspec/changes/001-golden-path/tasks.md`
+- 产出：提问框、依据条与对话消息在左栏内完整显示，不再覆盖右侧详情；e2e 增加左栏不溢出断言；安装版验收脚本固化首启、记忆、反馈文本、对话与布局断言，供本机与干净机复用
+- 验收：`pnpm gate`、`pnpm e2e` 全绿；安装版在依据条与对话消息同时存在时无左栏溢出、无覆盖详情
+- 禁止：新增页面、主题或动效；把长文案改成截断用户原文；改测试迁就实现；把未验证状态写成已验证
+- Route：严格
+- **状态：已完成 2026-12-05**　在 0.1.6 上复现：布局断言报出 `.tool-ask-input right=371 > 左栏 320`、`.tool-ask-bar/.tool-memory-basis/.tool-thread right=353 > 320`、左栏 `scrollWidth=371 / clientWidth=319`；根因为 `.tool-ask` 隐式网格轨道按 min-content 撑到 341px（省略号提示 `white-space: nowrap` 的整行宽度计入 min-content）且输入框为 content-box。修复为 `grid-template-columns: minmax(0, 1fr)` + `.tool-ask > * { min-width: 0 }` + 输入框 `box-sizing: border-box`；在运行中的旧包注入该 CSS 验证轨道回到 295.2px、左栏 `scrollWidth 319 = clientWidth 319`。新增 `scripts/verify-install.mjs`（fresh/restart，含左栏不溢出与不覆盖详情断言）与 e2e 4 条左栏断言；0.1.7 安装版两阶段全绿。
+
+## T32 0.1.7 重新打包、安装版实测与交付同步
+
+- 范围：`package.json`、`src-tauri/tauri.conf.json`、`src/app/Workbench.tsx`、`release/0.1.7/`（构建产物，已 git 忽略）、`docs/00-索引与决策记录.md`、`docs/03-安全架构与验收.md`、`docs/04-部署与发布.md`、`docs/07-交接说明.md`、`docs/运行说明.md`、`site/index.html`、`openspec/changes/001-golden-path/tasks.md`
+- 产出：版本升到 0.1.7 并出包（含 T31 布局修复）；安装版用 `scripts/verify-install.mjs` 走完首启、记忆、反馈文本、对话与布局断言；文档与下载页同步到 0.1.7
+- 验收：`pnpm gate`、`pnpm test:rust`、`pnpm e2e` 全绿；`node scripts/verify-install.mjs fresh` 与 `restart` 全绿；安装包与 zip 的 SHA256 写入 `SHA256SUMS.txt` 并双工具复核
+- 禁止：覆盖已发布的 0.1.6 产物；把干净机验收写成已通过；把未接入能力写进随包说明；把预览环境断言写成覆盖了长依据提示
+- Route：标准
+- **状态：已完成 2026-12-05**　版本升到 0.1.7 并出包：`看山·共进_0.1.7_x64-setup.exe`（10,075,738 字节，SHA256 `d46727ec…6582`）与免安装 zip（10,956,429 字节，SHA256 `f67e5d89…c9b4`），`certutil` 与 `sha256sum` 复核一致；`release/0.1.7/` 含产物、`SHA256SUMS.txt`、运行说明与下载页。安装版 `fresh`（含布局断言）与 `restart` 全绿；`pnpm gate` 270 测试、`pnpm test:rust` 80 测试、`pnpm e2e` 86 项全绿；文档与下载页同步到 0.1.7，干净机仍未验收。
+
 ## 停止规则
 
 1. 同一任务连续两轮测试仍红 → 回滚该任务提交，重写规格或拆任务。

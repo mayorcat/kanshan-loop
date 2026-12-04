@@ -90,6 +90,35 @@ async function noOverflow(page) {
   );
 }
 
+/** 左栏内任何元素都不得超出左栏右边界，提问区也不得越过详情左边界。 */
+async function leftColumnIssues(page) {
+  return page.evaluate(() => {
+    const left = document.querySelector(".tool-left");
+    const detail = document.querySelector(".tool-detail");
+    if (!left || !detail) return ["缺少左栏或详情面板"];
+    const leftBox = left.getBoundingClientRect();
+    const detailBox = detail.getBoundingClientRect();
+    const issues = [];
+    for (const node of left.querySelectorAll("*")) {
+      const box = node.getBoundingClientRect();
+      if (box.width === 0 && box.height === 0) continue;
+      if (box.right > leftBox.right + 0.5) {
+        issues.push(
+          `${node.tagName}.${String(node.className).slice(0, 40)} right=${Math.round(box.right)} > 左栏 ${Math.round(leftBox.right)}`
+        );
+      }
+    }
+    if (left.scrollWidth > left.clientWidth + 0.5) {
+      issues.push(`左栏横向溢出 ${left.scrollWidth}/${left.clientWidth}`);
+    }
+    const ask = document.querySelector(".tool-ask");
+    if (ask && ask.getBoundingClientRect().right > detailBox.left + 0.5) {
+      issues.push("提问区越过详情左边界");
+    }
+    return issues;
+  });
+}
+
 async function activeLabel(page) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const label = await page.evaluate(
@@ -154,6 +183,11 @@ try {
   );
   await page.setViewportSize({ width: 960, height: 700 });
   assert(!(await noOverflow(page)), "首启面板打开时 960 宽无横向溢出");
+  const onboardingIssues = await leftColumnIssues(page);
+  assert(
+    onboardingIssues.length === 0,
+    `首启面板打开时左栏无溢出（${onboardingIssues.join(" / ") || "无"}）`
+  );
   await page.setViewportSize({ width: 1180, height: 760 });
 
   await page.getByRole("button", { name: "下一步", exact: true }).click();
@@ -396,6 +430,8 @@ try {
   for (const width of [960, 1180, 1600]) {
     await page.setViewportSize({ width, height: 700 });
     assert(!(await noOverflow(page)), `${width} 宽无横向溢出`);
+    const issues = await leftColumnIssues(page);
+    assert(issues.length === 0, `${width} 宽左栏无溢出（${issues.join(" / ") || "无"}）`);
   }
   const quoteWidth = await page
     .locator(".tool-quote")

@@ -229,12 +229,18 @@
 
 .tool-ask {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2);
   padding: var(--s3);
   border-bottom: 1px solid var(--line);
 }
 
+.tool-ask > * {
+  min-width: 0;
+}
+
 .tool-ask-input {
+  box-sizing: border-box;
   width: 100%;
   padding: var(--s2);
   resize: none;
