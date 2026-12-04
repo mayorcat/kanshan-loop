@@ -5,6 +5,7 @@ import { createAnswerDraft, toMarkdown } from "../experience/draft";
 import type { PracticeFeedback, PracticeResult } from "../experience/feedback";
 import { openExternal } from "../shell/shellApi";
 import { Avatar } from "./common";
+import { buildFeedbackText } from "./feedbackText";
 import {
   authorName,
   conditionsLabel,
@@ -53,6 +54,7 @@ export function ExperienceDetail({
   const [environment, setEnvironment] = useState("");
   const [cost, setCost] = useState("");
   const [attested, setAttested] = useState(false);
+  const [feedbackText, setFeedbackText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   if (!item) {
@@ -138,6 +140,33 @@ export function ExperienceDetail({
     );
   };
 
+  const generateFeedback = () => {
+    if (!latest) {
+      setNotice("先记录一次实践");
+      return;
+    }
+    const text = buildFeedbackText(latest, item);
+    if (!text) {
+      setNotice("缺少原文链接，无法生成反馈文本");
+      return;
+    }
+    setFeedbackText(text);
+    setNotice("反馈文本已生成，可修改后复制");
+  };
+
+  const copyFeedback = () => {
+    if (!feedbackText) return;
+    const clipboard = navigator.clipboard;
+    if (!clipboard) {
+      setNotice("当前环境不支持复制");
+      return;
+    }
+    void clipboard.writeText(feedbackText).then(
+      () => setNotice("已复制反馈文本"),
+      () => setNotice("复制失败")
+    );
+  };
+
   return (
     <section className="tool-detail" aria-label="经验详情">
       <header className="tool-detail-head">
@@ -219,6 +248,14 @@ export function ExperienceDetail({
         >
           写经验
         </button>
+        <button
+          type="button"
+          className="tool-btn"
+          onClick={generateFeedback}
+          disabled={!practiced || !view.canonicalUrl}
+        >
+          生成反馈文本
+        </button>
         {view.canonicalUrl ? (
           <button
             type="button"
@@ -288,6 +325,26 @@ export function ExperienceDetail({
         {practiceRecords.length} 条本地实践
         {latest ? ` · 最近：${RESULT_LABELS[latest.result]}` : ""}
       </p>
+
+      {feedbackText !== null ? (
+        <div className="tool-feedback">
+          <div className="tool-draft-head">
+            <strong>反馈文本</strong>
+            <span>由你决定是否回到原回答之下</span>
+            <button type="button" className="tool-link" onClick={copyFeedback}>
+              复制反馈文本
+            </button>
+          </div>
+          <textarea
+            value={feedbackText}
+            onChange={(event) => setFeedbackText(event.target.value)}
+            aria-label="反馈文本"
+          />
+          <p className="tool-note">
+            系统不自动发布、不自动评论、不自动私信；文本不保存，重新打开后需重新生成。
+          </p>
+        </div>
+      ) : null}
 
       {draft ? (
         <div className="tool-draft">
