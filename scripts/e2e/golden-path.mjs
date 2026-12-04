@@ -145,6 +145,48 @@ try {
     "无分歧时明写暂无分歧"
   );
 
+  await page.waitForSelector(".tool-onboarding");
+  const onboardingText = await page.locator(".tool-onboarding").innerText();
+  assert(onboardingText.length > 0, "首启面板出现");
+  assert(
+    !/模型|密钥|Key|Agent|MCP/.test(onboardingText),
+    "首启文案不含技术术语"
+  );
+  await page.setViewportSize({ width: 960, height: 700 });
+  assert(!(await noOverflow(page)), "首启面板打开时 960 宽无横向溢出");
+  await page.setViewportSize({ width: 1180, height: 760 });
+
+  await page.getByRole("button", { name: "下一步", exact: true }).click();
+  assert(
+    (await page.locator(".tool-onboarding-options button").count()) === 4,
+    "首启兴趣四个选项"
+  );
+  await page.getByRole("button", { name: "Blender", exact: true }).click();
+  assert(
+    (await page.locator(".tool-onboarding-recommend").count()) === 0,
+    "只有草稿桌时不推荐圆桌"
+  );
+  await page
+    .locator(".tool-onboarding button", { hasText: "先做哪一步" })
+    .click();
+  const ask = page.getByLabel("提问或搜索经验");
+  assert(
+    (await ask.inputValue()).includes("先做哪一步"),
+    "示例问题只填入提问框"
+  );
+  assert((await page.locator(".tool-msg").count()) === 0, "示例问题不自动发送");
+  await ask.fill("");
+
+  await page.getByRole("button", { name: "完成", exact: true }).click();
+  assert(
+    (await page.locator(".tool-onboarding").count()) === 0,
+    "首启完成后面板消失"
+  );
+  assert(
+    (await page.locator(".tool-memory-strip").count()) === 1,
+    "首启兴趣生成待确认记忆提示"
+  );
+
   await page.getByRole("button", { name: "采纳", exact: true }).click();
   assert(
     (await page.locator(".tool-detail").innerText()).includes("取消采纳"),
@@ -178,6 +220,29 @@ try {
     "阶段推进到回流"
   );
 
+  await page.getByRole("button", { name: "生成反馈文本", exact: true }).click();
+  const feedback = await page.getByLabel("反馈文本").inputValue();
+  for (const field of ["做法：", "结果：", "条件：", "环境：", "成本：", "作者：", "原文："]) {
+    assert(feedback.includes(field), `反馈文本包含 ${field}`);
+  }
+  assert(
+    feedback.includes("看山整理，请核对后发布"),
+    "反馈文本含整理声明"
+  );
+  assert(
+    (await page.locator(".tool-feedback").innerText()).includes("不自动发布"),
+    "反馈文本区写明不自动发布"
+  );
+  await page.getByLabel("反馈文本").fill(`${feedback}\n我补充一句`);
+  assert(
+    (await page.getByLabel("反馈文本").inputValue()).includes("我补充一句"),
+    "反馈文本可编辑"
+  );
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "复制反馈文本", exact: true }).click();
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  assert(clipboard.includes("我补充一句"), "复制反馈文本写入剪贴板");
+
   await page.getByRole("button", { name: "设置", exact: true }).click();
   await page.waitForSelector(".tool-drawer");
   const drawerText = await page.locator(".tool-drawer").innerText();
@@ -191,6 +256,57 @@ try {
   );
   assert(!drawerText.includes("鉴权连通"), "未验证时不显示鉴权连通");
   assert((await activeLabel(page)) === "关闭设置", "抽屉打开时焦点落在关闭按钮");
+
+  const memoryText = await page.locator(".tool-drawer").innerText();
+  assert(memoryText.includes("记忆"), "设置抽屉含记忆区");
+  assert(
+    memoryText.includes("待确认 2 条") && memoryText.includes("已确认 0 条"),
+    "记忆区显示待确认与已确认数量"
+  );
+  await page.getByRole("button", { name: "确认", exact: true }).first().click();
+  assert(
+    (await page.locator(".tool-drawer").innerText()).includes("已确认 1 条"),
+    "确认候选后进入已确认记忆"
+  );
+  await page.getByRole("button", { name: "修改", exact: true }).first().click();
+  await page.getByLabel("修改记忆内容").fill("平时折腾：Blender 与写作");
+  await page.getByRole("button", { name: "保存修改", exact: true }).click();
+  assert(
+    (await page.locator(".tool-drawer").innerText()).includes(
+      "平时折腾：Blender 与写作"
+    ),
+    "修改记忆后内容更新"
+  );
+  await page.getByRole("button", { name: "确认", exact: true }).first().click();
+  assert(
+    (await page.locator(".tool-drawer").innerText()).includes("已确认 2 条"),
+    "第二条候选确认后共两条"
+  );
+  await page.getByRole("button", { name: "删除", exact: true }).first().click();
+  assert(
+    (await page.locator(".tool-drawer").innerText()).includes("已确认 1 条"),
+    "删除一条后剩余一条"
+  );
+  await page.getByRole("button", { name: "清空记忆", exact: true }).click();
+  const memoryConfirm = await page.locator(".tool-confirm").innerText();
+  assert(
+    memoryConfirm.includes("无法恢复") &&
+      memoryConfirm.includes("确认清空记忆"),
+    "清空记忆先出现确认面板"
+  );
+  await page.getByRole("button", { name: "返回", exact: true }).click();
+  assert(
+    (await page.locator(".tool-confirm").count()) === 0,
+    "取消清空后回到普通入口"
+  );
+  assert(
+    (await page.locator(".tool-drawer").innerText()).includes("已确认 1 条"),
+    "取消清空后记忆仍在"
+  );
+  assert(
+    (await page.locator(".tool-memory-basis").count()) === 0,
+    "未配置模型时不显示依据条"
+  );
 
   const disabledPrimary = await page
     .locator(".tool-drawer .tool-btn.primary:disabled")
@@ -208,6 +324,10 @@ try {
   assert(
     confirmText.includes("无法恢复") && confirmText.includes("确认清空"),
     "危险操作先出现确认面板"
+  );
+  assert(
+    confirmText.includes("记忆") && confirmText.includes("首启"),
+    "清空本机状态写明含记忆与首启"
   );
   assert(
     (await page.getByRole("button", { name: "清空本机状态", exact: true }).count()) === 0,
@@ -234,6 +354,20 @@ try {
     (await page.getByLabel("回答草稿").inputValue()) === draft,
     "重启后恢复草稿"
   );
+  assert(
+    (await page.locator(".tool-feedback").count()) === 0,
+    "重启后不恢复反馈文本"
+  );
+  assert(
+    (await page.locator(".tool-onboarding").count()) === 0,
+    "重启后不再显示首启"
+  );
+  await page.getByRole("button", { name: "设置", exact: true }).click();
+  await page.waitForSelector(".tool-drawer");
+  const restoredMemory = await page.locator(".tool-drawer").innerText();
+  assert(restoredMemory.includes("已确认 1 条"), "重启后恢复已确认记忆");
+  assert(restoredMemory.includes("待确认 0 条"), "重启后不恢复待确认候选");
+  await page.keyboard.press("Escape");
 
   for (const width of [960, 1180, 1600]) {
     await page.setViewportSize({ width, height: 700 });
