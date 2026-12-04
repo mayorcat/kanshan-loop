@@ -308,6 +308,30 @@ try {
     "未配置模型时不显示依据条"
   );
 
+  const occlusion = await page.evaluate(() => {
+    const targets = ["保存", "清除 Key", "测试", "清空本机状态"];
+    const covered = [];
+    for (const label of targets) {
+      const button = [...document.querySelectorAll(".tool-drawer button")].find(
+        (node) => node.textContent?.trim() === label
+      );
+      if (!button) {
+        covered.push(`${label}:缺失`);
+        continue;
+      }
+      const box = button.getBoundingClientRect();
+      const top = document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2
+      );
+      if (!top || !(top === button || button.contains(top))) {
+        covered.push(`${label}:${top?.tagName ?? "null"}.${top?.className ?? ""}`);
+      }
+    }
+    return covered;
+  });
+  assert(occlusion.length === 0, `设置抽屉控件不被其他区遮挡（${occlusion.join(" / ") || "无"}）`);
+
   const disabledPrimary = await page
     .locator(".tool-drawer .tool-btn.primary:disabled")
     .evaluate((node) => {

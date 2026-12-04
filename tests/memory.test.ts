@@ -228,6 +228,27 @@ describe("T8b 快照、召回与维护", () => {
     expect(store.list()).toHaveLength(1);
   });
 
+  it("关键词与问题仅大小写不同时仍可召回", () => {
+    const store = createMemoryStore({ clock: fixedClock() });
+    const candidate = store.propose(
+      fact({
+        factKey: "interest.primary",
+        text: "平时折腾：Blender",
+        layer: "user",
+        scope: { kind: "global" },
+        keywords: ["blender"]
+      })
+    );
+    if (!candidate) throw new Error("candidate missing");
+    const memory = store.confirm(candidate.candidateId);
+
+    const hits = store.recall({
+      query: "Blender 里沿 X 轴复制 5 个，怎么做",
+      sessionId: "session-1"
+    });
+    expect(hits.map((hit) => hit.memoryId)).toContain(memory.memoryId);
+  });
+
   it("编辑保留历史与版本，删除和清空后不可召回", () => {
     const store = createMemoryStore({ clock: fixedClock() });
     const first = store.propose(fact());

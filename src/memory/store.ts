@@ -37,12 +37,13 @@ function visibleInContext(item: MemoryItem, input: MemoryRecallInput): boolean {
 }
 
 function relevance(item: MemoryItem, query: string): number {
+  const needle = query.toLowerCase();
   const keywordScore = item.keywords.reduce(
-    (score, keyword) => score + (query.includes(keyword) ? 3 : 0),
+    (score, keyword) => score + (needle.includes(keyword.toLowerCase()) ? 3 : 0),
     0
   );
-  const textScore = item.text.includes(query) ? 2 : 0;
-  const keyScore = item.factKey.includes(query) ? 1 : 0;
+  const textScore = item.text.toLowerCase().includes(needle) ? 2 : 0;
+  const keyScore = item.factKey.toLowerCase().includes(needle) ? 1 : 0;
   return keywordScore + textScore + keyScore;
 }
 
