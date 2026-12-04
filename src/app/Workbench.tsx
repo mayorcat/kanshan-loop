@@ -2,10 +2,14 @@ import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useLiveChat } from "../chat/useLiveChat";
+import type { MemoryRecallHit } from "../memory";
 import { resolveCompanionAsset } from "../shell/character";
 import { AskPanel } from "./AskPanel";
 import { ExperienceDetail } from "./ExperienceDetail";
 import { ExperienceList } from "./ExperienceList";
+import { interestFact, practiceFact } from "./memoryFacts";
+import { buildMemoryContext, mergeContext } from "./memoryRecall";
+import { OnboardingPanel } from "./OnboardingPanel";
 import { SettingsDrawer } from "./SettingsDrawer";
 import { ToolTopBar } from "./ToolTopBar";
 import {
@@ -17,10 +21,12 @@ import {
   type FilterId,
   type ToolItem
 } from "./toolState";
+import { useMemory } from "./useMemory";
 import { useWorkspaceState } from "./useWorkspaceState";
+import { sampleQuestion } from "./workspace";
 import "./tool.css";
 
-const VERSION = "v0.1.2 · 快照 + 轻聊";
+const VERSION = "v0.1.5 · 快照 + 轻聊 + 记忆与首启";
 
 function buildContext(item: ToolItem): string {
   const { view, seat, card } = item;
@@ -38,10 +44,12 @@ function buildContext(item: ToolItem): string {
 export function Workbench() {
   const ws = useWorkspaceState();
   const chat = useLiveChat();
+  const memory = useMemory();
   const [filter, setFilter] = useState<FilterId>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [contextLabel, setContextLabel] = useState<string | null>(null);
+  const [memoryHits, setMemoryHits] = useState<readonly MemoryRecallHit[]>([]);
 
   const visible = useMemo(
     () =>
@@ -87,8 +95,22 @@ export function Workbench() {
   const onProcess = useCallback(async () => {
     if (!selected) return;
     setContextLabel(`${authorName(selected.view)} · ${itemTitle(selected)}`);
-    await chat.send(buildContext(selected));
-  }, [selected, chat]);
+    const hits = memory.recall(chat.draft);
+    setMemoryHits(hits);
+    await chat.send(
+      mergeContext(buildContext(selected), buildMemoryContext(hits))
+    );
+  }, [selected, chat, memory]);
+
+  const onIgnoreMemory = useCallback(
+    (memoryId: string) => {
+      memory.ignore(memoryId);
+      setMemoryHits((current) =>
+        current.filter((hit) => hit.memoryId !== memoryId)
+      );
+    },
+    [memory]
+  );
 
   if (!ws.loaded) {
     return <main className="tool-loading">加载经验…</main>;
@@ -104,10 +126,20 @@ export function Workbench() {
       />
       <main className="tool-main">
         <div className="tool-left">
+          {ws.workspace ? (
+            <OnboardingPanel
+              tables={ws.workspace.store}
+              exampleQuestion={sampleQuestion(ws.workspace)}
+              onInterest={(interest) => memory.propose(interestFact(interest))}
+              onExample={(question) => chat.setDraft(question)}
+            />
+          ) : null}
           <AskPanel
             chat={chat}
             contextLabel={contextLabel}
             canProcess={selected !== null}
+            memoryHits={memoryHits}
+            onIgnoreMemory={onIgnoreMemory}
             onProcess={() => void onProcess()}
             onOpenSettings={() => setDrawerOpen(true)}
           />
@@ -121,6 +153,15 @@ export function Workbench() {
             onFilter={setFilter}
             onSelect={setSelectedId}
           />
+          {memory.pending.length > 0 ? (
+            <button
+              type="button"
+              className="tool-link tool-memory-strip"
+              onClick={() => setDrawerOpen(true)}
+            >
+              {memory.pending.length} 条记忆待确认
+            </button>
+          ) : null}
           {ws.persistFailed ? (
             <p className="tool-note warn">本次状态未保存</p>
           ) : null}
@@ -136,9 +177,14 @@ export function Workbench() {
           onToggleAdopt={() => {
             if (selected) ws.toggleAdopt(selected.id);
           }}
-          onSubmitPractice={(input) =>
-            selected ? ws.submitPractice({ cardId: selected.id, ...input }) : false
-          }
+          onSubmitPractice={(input) => {
+            if (!selected) return false;
+            const saved = ws.submitPractice({ cardId: selected.id, ...input });
+            if (!saved) return false;
+            const record = ws.listPractice(selected.id)[0];
+            if (record) memory.propose(practiceFact(record, selected));
+            return true;
+          }}
           onDraftChange={(value) => ws.setDraft(value)}
         />
       </main>
@@ -147,6 +193,7 @@ export function Workbench() {
         open={drawerOpen}
         model={chat.model}
         version={VERSION}
+        memory={memory}
         onClose={() => setDrawerOpen(false)}
         onModelChange={() => {
           void chat.refresh();

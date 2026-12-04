@@ -81,6 +81,14 @@ export function itemTitle(item: ToolItem): string {
   return base.length > 34 ? `${base.slice(0, 34)}…` : base;
 }
 
+export function queryTokens(query: string): readonly string[] {
+  return query
+    .trim()
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((token) => token.length >= 2);
+}
+
 export function matchesQuery(item: ToolItem, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (needle.length === 0) return true;
@@ -93,9 +101,7 @@ export function matchesQuery(item: ToolItem, query: string): boolean {
   ]
     .join(" ")
     .toLowerCase();
-  const tokens = needle
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((token) => token.length >= 2);
+  const tokens = queryTokens(needle);
   return (
     tokens.some((token) => haystack.includes(token)) ||
     haystack.includes(needle)

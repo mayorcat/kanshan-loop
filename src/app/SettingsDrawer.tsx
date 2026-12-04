@@ -8,11 +8,14 @@ import {
   testModelConnection
 } from "../chat/modelApi";
 import type { ModelConfigView } from "../chat/protocol";
+import { MemorySection } from "./MemorySection";
+import type { MemoryView } from "./useMemory";
 
 interface SettingsDrawerProps {
   readonly open: boolean;
   readonly model: ModelConfigView | null;
   readonly version: string;
+  readonly memory: MemoryView;
   readonly onClose: () => void;
   readonly onModelChange: (config: ModelConfigView) => void;
   readonly onClearData: () => void;
@@ -26,6 +29,7 @@ export function SettingsDrawer({
   open,
   model,
   version,
+  memory,
   onClose,
   onModelChange,
   onClearData
@@ -221,6 +225,8 @@ export function SettingsDrawer({
           ) : null}
         </section>
 
+        <MemorySection memory={memory} />
+
         <section className="tool-drawer-section">
           <h3>数据</h3>
           {confirmClear ? (
@@ -229,7 +235,7 @@ export function SettingsDrawer({
               role="alertdialog"
               aria-label="确认清空本机状态"
             >
-              <p>将清除本机的采纳、实践与草稿，无法恢复。</p>
+              <p>将清除本机的采纳、实践、草稿、记忆与首启记录，无法恢复。</p>
               <div className="tool-drawer-actions">
                 <button
                   type="button"

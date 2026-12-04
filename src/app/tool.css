@@ -120,11 +120,111 @@
 }
 
 .tool-left {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--line);
   background: var(--surface);
+}
+
+.tool-left > .tool-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tool-memory-strip {
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.tool-memory-list {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-memory-item {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface-2);
+}
+
+.tool-memory-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-memory-meta {
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.tool-memory-input {
+  width: 100%;
+  padding: var(--s2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.tool-memory-basis {
+  display: grid;
+  gap: var(--s2);
+  max-height: 168px;
+  overflow: auto;
+}
+
+.tool-onboarding {
+  display: grid;
+  gap: var(--s2);
+  max-height: 40vh;
+  padding: var(--s3);
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.tool-onboarding-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-onboarding-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tool-onboarding-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.tool-onboarding-free {
+  display: flex;
+  gap: var(--s2);
+}
+
+.tool-onboarding-free input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--s2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
 }
 
 .tool-ask {
@@ -505,6 +605,11 @@
   gap: var(--s2);
 }
 
+.tool-feedback {
+  display: grid;
+  gap: var(--s2);
+}
+
 .tool-draft-head {
   display: flex;
   align-items: center;
@@ -532,10 +637,22 @@
   font: inherit;
 }
 
+.tool-feedback textarea {
+  min-height: 140px;
+  padding: var(--s2);
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
 .tool-quote,
 .tool-block,
 .tool-note,
-.tool-draft {
+.tool-draft,
+.tool-feedback {
   box-sizing: border-box;
   max-width: 720px;
 }

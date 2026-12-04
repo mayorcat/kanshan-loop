@@ -2,11 +2,15 @@ import { useRef, type KeyboardEvent } from "react";
 
 import { errorText } from "../chat/errors";
 import type { LiveChatView } from "../chat/useLiveChat";
+import type { MemoryRecallHit } from "../memory";
+import { scopeLabel } from "./memoryRecall";
 
 interface AskPanelProps {
   readonly chat: LiveChatView;
   readonly contextLabel: string | null;
   readonly canProcess: boolean;
+  readonly memoryHits: readonly MemoryRecallHit[];
+  readonly onIgnoreMemory: (memoryId: string) => void;
   readonly onProcess: () => void;
   readonly onOpenSettings: () => void;
 }
@@ -15,6 +19,8 @@ export function AskPanel({
   chat,
   contextLabel,
   canProcess,
+  memoryHits,
+  onIgnoreMemory,
   onProcess,
   onOpenSettings
 }: AskPanelProps) {
@@ -91,6 +97,29 @@ export function AskPanel({
           </button>
         )}
       </div>
+      {configured && memoryHits.length > 0 ? (
+        <div className="tool-memory-basis" aria-label="本次回答依据">
+          <p className="tool-memory-meta">本次依据 {memoryHits.length} 条已确认记忆</p>
+          <ul className="tool-memory-list">
+            {memoryHits.map((hit) => (
+              <li key={hit.memoryId} className="tool-memory-item">
+                <p className="tool-memory-text">{hit.text}</p>
+                <p className="tool-memory-meta">
+                  {scopeLabel(hit.scope)} · 来源会话 {hit.sourceSessionId} · 确认于{" "}
+                  {hit.confirmedAt.slice(0, 10)}
+                </p>
+                <button
+                  type="button"
+                  className="tool-link"
+                  onClick={() => onIgnoreMemory(hit.memoryId)}
+                >
+                  仅本次忽略
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {chat.messages.length > 0 ? (
         <div className="tool-thread" aria-live="polite">
           {chat.messages.slice(-4).map((message) => (

@@ -2,6 +2,8 @@ import {
   parseFeedbackSnapshot,
   type FeedbackSnapshot
 } from "../experience/feedback";
+import { parseMemorySnapshot, type MemorySnapshot } from "../memory";
+import { parseOnboardingSnapshot, type OnboardingSnapshot } from "../onboarding";
 
 export const WORKSPACE_STORAGE_KEY = "kanshan.workspace.v1";
 
@@ -10,22 +12,34 @@ export interface WorkspaceStorageLike {
   readonly setItem: (key: string, value: string) => void;
 }
 
+const EMPTY_MEMORY: MemorySnapshot = { items: [], dismissedFingerprints: [] };
+const EMPTY_ONBOARDING: OnboardingSnapshot = {
+  step: "greet",
+  skipped: false,
+  hints: [],
+  startedAt: null
+};
+
 export interface StoredWorkspaceState {
-  readonly version: 2;
+  readonly version: 3;
   readonly adopted: readonly string[];
   readonly feedback: FeedbackSnapshot;
   readonly draft: string | null;
+  readonly memory: MemorySnapshot;
+  readonly onboarding: OnboardingSnapshot;
 }
 
 export type WorkspacePatch = Partial<
-  Pick<StoredWorkspaceState, "adopted" | "feedback" | "draft">
+  Pick<StoredWorkspaceState, "adopted" | "feedback" | "draft" | "memory" | "onboarding">
 >;
 
 export const DEFAULT_WORKSPACE_STATE: StoredWorkspaceState = {
-  version: 2,
+  version: 3,
   adopted: [],
   feedback: { version: 1, records: [] },
-  draft: null
+  draft: null,
+  memory: EMPTY_MEMORY,
+  onboarding: EMPTY_ONBOARDING
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -33,10 +47,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function parseState(value: unknown): StoredWorkspaceState | null {
-  if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) {
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2 && value.version !== 3)) {
     return null;
   }
-  const adopted = value.version === 2 ? value.adopted : [];
+  const adopted = value.version === 1 ? [] : value.adopted;
   if (!Array.isArray(adopted) || adopted.some((id) => typeof id !== "string")) {
     return null;
   }
@@ -45,10 +59,12 @@ function parseState(value: unknown): StoredWorkspaceState | null {
     return null;
   }
   return {
-    version: 2,
+    version: 3,
     adopted: adopted as string[],
     feedback,
-    draft: value.draft
+    draft: value.draft,
+    memory: parseMemorySnapshot(value.memory) ?? EMPTY_MEMORY,
+    onboarding: parseOnboardingSnapshot(value.onboarding) ?? EMPTY_ONBOARDING
   };
 }
 
