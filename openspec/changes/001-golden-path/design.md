@@ -185,6 +185,32 @@ Tauri 单实例
 - 测试：Rust 几何 8 例、URL/Key、SSE 跨块、chat 幂等/忙/取消/seq、TcpListener mock HTTP；前端 chat-live/chat-phase/chat-protocol；手工安装版配置→流式→取消→错误→重开。
 - 已知边界：聊天历史仅内存，重启清空；不调用工具、不执行 Blender、不检索实时知乎、不生成经验卡；FR-04 的深度任务升级不在本轮。
 
+## 记忆与首启接线（2026-12-04）
+
+- 范围：把已完成的 T8 记忆规则层与 T9 首启状态机接入单页工具界面；本轮不重新打包，0.1.5 安装包不含这两项。实时知乎、MCP/Blender、深度任务、语义召回、记忆导出与跨设备同步仍不做。
+- 记忆事实来源（只取用户已产生的结构化事实，不挖掘对话文本、不调用模型）：
+  | 来源 | 结构化字段 | 约定 |
+  |---|---|---|
+  | 首启兴趣 | `OnboardingFlow.chooseInterest(interest)` 入参 | `layer: "user"`，`factKey: "interest.primary"`，来源动作 `onboarding:interest` |
+  | 实践记录 | `PracticeFeedback{cardId,result,environment,cost}`（`submitPractice` 成功后取 `listPractice(cardId)[0]`） | `layer: "method"`，`factKey: "practice.<cardId>"`，来源动作 `practice:<cardId>` |
+  | 采纳状态 / 对话消息 / 圆桌内容 / 模型输出 | — | 不生成候选（避免反复询问与不可信文本入库） |
+- 作用域只写 `global`：界面没有项目与模块上下文，写 `project`/`module` 永远召不回（`visibleInContext` 需要 `projectId`/`ownerModule`）。
+- `sourceSessionId` 用 `MAIN_SESSION`；`sourceTaskId` 填**来源动作标识**（上表），本轮没有深度任务，该标识不是任务 ID。
+- 文本生成规则：兴趣 → `平时折腾：<兴趣>`；实践 → `「<经验标题>」试过：<结果中文>（<环境>）`。总长 >120 或命中敏感词时**不生成候选**（返回 `null`，绝不截断）；`propose`/`edit`/`confirm` 抛出的 `MemoryError` 在界面层捕获为稳定提示，不回显原文。
+- 关键词复用 `src/app/toolState.ts` 的分词正则，每项 ≤24、至多 8 项；召回仍按 `store.ts` 的关键词/子串计分（非语义），至多 5 条。
+- 持久化：沿用 `src/app/workspaceStorage.ts` 的版本化 `localStorage`，`version` 由 2 升到 3，新增 `memory` 与 `onboarding` 两个字段；解析对两个新字段做**字段级**回退（记忆损坏时采纳/实践/草稿仍保留）。快照只含已确认记忆与拒绝指纹，不含 pending；`ignoreForSession` 只在内存，重启后「仅本次忽略」失效。
+- 上下文拼装：`onProcess` 先按当前提问召回，再 `mergeContext(buildContext(selected), buildMemoryContext(hits))` 作为 `send_message` 的 `context`；`buildContext` 保持不变，记忆段追加在后。空命中不拼入、界面不显示依据条。
+- 首启面板：挂在工作台左栏顶部（`ws.loaded` 之后挂载，`useState` 惰性初始化，不使用 effect 同步状态）；推荐为空时（当前仓库只有草稿桌，`contentKind` 为 `draft`）如实不推荐并给轻提示，示例问题改用 `sampleQuestion(workspace)` 且点击只填入提问框、不发送；兴趣生成至多一条待确认候选。
+- 与 T12b 的边界：本轮记忆读写在前端规则层 + 本地版本化存储完成，**不是落库**；`docs/06` §5.1 的 `save_memory` 命令仍属 T12b，本轮不实现，需在文档标注该偏差。
+- 实践记录口径：`useWorkspaceState.submitPractice` 把 `taskStatus` 固定为成功，本轮无任务状态机；其依据是详情表单的「我已按步骤实际试过」勾选（未勾选不提交）。不改规则层，只在文档写清映射。
+
+## 实践反馈回流文本（2026-12-04）
+
+- 目标：把已完成的实践记录整理成一段可回应的反馈文本，由用户自行决定是否回到原回答之下；系统不自动发布、不自动评论、不自动私信。
+- 复用 `src/experience/feedback.ts` 的 `renderFeedbackText`（此前只有规则层与单测，无界面入口）；新增纯函数 `src/app/feedbackText.ts` 把 `ToolItem` 映射为 `FeedbackCard`（`claim` 取经验卡主张、`conditions` 取来源声明的条件、`authorDisplay` 取署名、`sourceUrl` 取原文链接），缺原文链接时返回空，界面据此不生成并说明原因。
+- 界面：详情面板动作条新增「生成反馈文本」（无实践记录或无原文链接时禁用），生成后显示可编辑文本框与「复制反馈文本」；文本框下方如实说明「由你决定是否回到原回答下」与「文本不保存」。
+- 边界：文本只存在当前界面内存，不写入本地快照（避免为一次性文本升存储版本）；重启后由实践记录重新生成。不得显示已发布或已回应状态。
+
 ## 未决
 
 - 知乎字段（作者/时间/正文）是否可得 → 决定经验卡能否达五要素。

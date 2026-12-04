@@ -296,6 +296,96 @@
 - Route：标准
 - **状态：已完成 2026-12-04**　托盘「退出」在 `app.exit(0)` 之外增加 800 毫秒兜底强制结束；0.1.5 安装版复测：点击「退出」后进程 1 秒内结束、角色窗口消失。同轮补测通过：尺寸三档、「总在最前」开关、「限制在任务栏上方」、减少动态效果（素材由动图切为静态首帧且保留状态文字）。
 
+## T16 规格先行：记忆与首启的界面行为
+
+- 范围：`openspec/specs/memory/spec.md`、`openspec/specs/onboarding/spec.md`、`openspec/specs/companion-shell/spec.md`、`openspec/changes/001-golden-path/design.md`、`openspec/changes/001-golden-path/tasks.md`
+- 产出：记忆的界面确认/维护/依据可见/结构化事实来源/本地边界；首启的工作台内面板、无配置要求、推荐如实、进度可恢复、兴趣成候选；壳层的界面位置与危险操作范围；design 的接线小节；本轮 T16—T22 任务卡
+- 验收：`pnpm sdd` PASS；规格全文无技术词；每条需求含 SHALL 与至少一个场景
+- 禁止：规格出现实现词或传输/存储实现；把推荐圆桌写成当前可见；放宽「推荐只来自正式圆桌」；改代码
+- Route：严格
+- **状态：已完成 2026-12-04**　三份规格补界面行为需求与场景，`design.md` 增接线小节，本轮任务卡入列；`pnpm sdd` PASS（8 规格 / 71 需求 / 194 场景 / 20 任务）。
+
+## T17 本地快照扩展（记忆与首启可恢复）
+
+- 范围：`src/memory/parse.ts`（新）、`src/memory/index.ts`、`src/onboarding/parse.ts`（新）、`src/onboarding/index.ts`、`src/app/workspaceStorage.ts`、`tests/workspace-storage.test.ts`、`tests/memory-parse.test.ts`（新）、`tests/onboarding-parse.test.ts`（新）
+- 产出：本地快照版本升到 3 并新增记忆与首启两个字段；两个严格校验器；新字段损坏时字段级回退，其余本地状态保留
+- 验收：`pnpm test -- workspace-storage memory-parse onboarding-parse`；全量 `pnpm gate`
+- 禁止：持久化未确认候选；保存敏感原文；改记忆与首启规则层既有行为；为迁就实现改断言（版本不符用例的版本号必须由 3 改为 4）
+- Route：严格
+- **状态：已完成 2026-12-04**　本地快照升到版本 3 并字段级回退；两个严格校验器入列；`tests/workspace-storage.test.ts` 的版本不符用例改为 4（规格变更）；`pnpm gate` 249 测试全绿。
+
+## T18 记忆事实与召回上下文（纯函数）
+
+- 范围：`src/app/memoryFacts.ts`（新）、`src/app/memoryRecall.ts`（新）、`src/app/toolState.ts`、`tests/memory-wiring.test.ts`（新）
+- 产出：从首启兴趣与实践记录构造记忆事实的纯函数（超长或敏感返回空，不截断）；把召回命中拼成上下文文本的纯函数（空命中返回空串）
+- 验收：`pnpm test -- memory-wiring`；全量 `pnpm gate`
+- 禁止：引入模型调用、向量检索或聊天文本挖掘；截断用户原文；把未确认候选拼进上下文；引入组件依赖；新增依赖
+- Route：严格
+- **状态：已完成 2026-12-04**　`memoryFacts.ts`（兴趣与实践两条结构化事实，敏感或超长返回空不截断）、`memoryRecall.ts`（上下文拼装与作用域/层文案）入列；`toolState.ts` 导出 `queryTokens` 供复用；`pnpm gate` 257 测试全绿。
+
+## T19 记忆界面：候选确认、维护与来源接线
+
+- 范围：`src/app/useMemory.ts`（新）、`src/app/MemorySection.tsx`（新）、`src/app/SettingsDrawer.tsx`、`src/app/Workbench.tsx`、`src/app/tool.css`
+- 产出：设置抽屉的记忆区（待确认确认/拒绝、已确认查看/修改/删除、清空走应用内确认面板）；实践记录成功后生成候选；左栏待确认数量提示
+- 验收：`pnpm gate`；`pnpm e2e` 现有断言不回归；最小窗口截图无溢出
+- 禁止：候选自动写入；原生弹窗；新增页面、主题或动效；回显被拒原文；新增与现有断言同名的按钮、勾选框或标签页
+- Route：严格
+- **状态：已完成 2026-12-04**　`useMemory.ts` 与 `MemorySection.tsx` 入列并接入设置抽屉；实践记录成功后生成候选；左栏待确认提示；左栏改为纵向弹性布局以容纳新增行；`pnpm gate` 257 测试、`pnpm e2e` 现有断言不回归。
+
+## T20 记忆依据条与仅本次忽略
+
+- 范围：`src/app/Workbench.tsx`、`src/app/AskPanel.tsx`、`src/app/tool.css`、`tests/memory-wiring.test.ts`
+- 产出：提问前召回至多 5 条并拼入上下文；对话区依据条与「仅本次忽略」；无命中或未配置模型时不显示
+- 验收：`pnpm gate`；`pnpm e2e` 补「未配置模型时不显示依据条」；源码版实测走通召回与忽略
+- 禁止：改用户消息或会话历史；把记忆写成社区来源；编造「你之前说过」；超过 5 条；把仅本次忽略说成跨会话或跨重启
+- Route：严格
+- **状态：已完成 2026-12-04**　提问前召回并拼入上下文；对话区依据条与「仅本次忽略」入列；未配置模型时不显示；`pnpm gate` 258 测试、`pnpm e2e` 全绿。
+
+## T21 首启面板接线
+
+- 范围：`src/app/useOnboarding.ts`（新）、`src/app/OnboardingPanel.tsx`（新）、`src/app/Workbench.tsx`、`src/app/tool.css`、`tests/onboarding-wiring.test.ts`（新）
+- 产出：工作台左栏顶部可跳过首启面板（问候 → 单问兴趣 → 如实推荐或轻提示 → 示例问题只填入提问框）；兴趣生成至多一条候选；进度持久化；修正设置里的版本文案
+- 验收：`pnpm gate`；`pnpm e2e` 新增首启断言；最小窗口下面板打开无横向溢出
+- 禁止：改首启状态机的匹配规则或其测试；面板出现模型、密钥、Agent、MCP 等术语；强制配置；自动发送示例问题；在气泡或角色窗加首启；新增页面、主题、动效或倒计时
+- Route：标准
+- **状态：已完成 2026-12-04**　`useOnboarding.ts` 与 `OnboardingPanel.tsx` 入列并挂在左栏顶部；兴趣生成至多一条候选；设置里的版本文案修正为 0.1.5；`pnpm gate` 264 测试全绿。
+
+## T22 端到端断言、文档与口径同步
+
+- 范围：`scripts/e2e/golden-path.mjs`、`docs/00-索引与决策记录.md`、`docs/05-UIUX开发规范.md`、`docs/06-开发实施规范.md`、`docs/07-交接说明.md`、`docs/运行说明.md`、`site/index.html`、`openspec/changes/001-golden-path/tasks.md`
+- 产出：首启与记忆的端到端断言；六份文档与下载页口径同步（源码已接入、0.1.5 安装包不含、关键词召回、只存本机、推荐为空、命令属后续任务）
+- 验收：`pnpm gate`、`pnpm e2e` 全绿；文档与实现逐条一致
+- 禁止：把未实现写成已实现；把本地存储写成落库；把关键词召回写成语义召回；把干净机验收写成已通过；把 0.1.5 安装包写成含新功能；为迁就实现改测试
+- Route：标准
+- **状态：已完成 2026-12-04**　e2e 增至 70 项（首启与记忆全链路断言）；`docs/00`、`docs/05` §0、`docs/06`、`docs/07`、`docs/运行说明.md`、`site/index.html` 口径同步为「源码已接入、0.1.5 安装包不含」。
+
+## T23 规格先行：实践反馈回流文本
+
+- 范围：`openspec/specs/roundtable/spec.md`、`openspec/changes/001-golden-path/design.md`、`openspec/changes/001-golden-path/tasks.md`
+- 产出：roundtable 规格新增「实践反馈可整理为可回应的文本」（生成、编辑与复制、不自动发布、条件不足不生成、文本不保存）；design 增「实践反馈回流文本」小节；本轮 T23—T25 任务卡
+- 验收：`pnpm sdd` PASS；规格全文无技术词；每条需求含 SHALL 与至少一个场景
+- 禁止：规格出现实现词或传输/存储实现；把反馈文本写成已发布或已回应；改代码
+- Route：严格
+- **状态：已完成 2026-12-04**　roundtable 规格新增一条需求与五个场景，design 增接线小节，本轮任务卡入列；`pnpm sdd` PASS（8 规格 / 72 需求 / 199 场景 / 23 任务）。
+
+## T24 反馈文本生成与界面接入
+
+- 范围：`src/app/feedbackText.ts`（新）、`src/app/ExperienceDetail.tsx`、`src/app/tool.css`、`tests/feedback-text.test.ts`（新）
+- 产出：从实践记录与经验条目生成反馈文本的纯函数（缺原文链接返回空，不代填占位）；详情面板新增生成、可编辑文本、复制与如实说明
+- 验收：`pnpm test -- feedback-text`；全量 `pnpm gate`
+- 禁止：自动发布、自动评论或自动私信；把缺失链接写成占位内容；持久化反馈文本；新增页面、主题或动效；新增与现有断言同名的按钮、勾选框或标签页
+- Route：严格
+- **状态：已完成 2026-12-04**　`feedbackText.ts` 复用 `renderFeedbackText` 并在缺原文链接时返回空；详情面板新增生成、可编辑文本、复制与如实说明；`tests/feedback-text.test.ts` 5 例；`pnpm gate` 269 测试全绿。
+
+## T25 端到端断言、文档与口径同步
+
+- 范围：`scripts/e2e/golden-path.mjs`、`docs/00-索引与决策记录.md`、`docs/07-交接说明.md`、`docs/运行说明.md`、`site/index.html`、`openspec/changes/001-golden-path/tasks.md`
+- 产出：反馈文本的端到端断言；文档口径同步（源码已接入、0.1.5 安装包不含、文本不保存、不自动发布）
+- 验收：`pnpm gate`、`pnpm e2e` 全绿；文档与实现逐条一致
+- 禁止：把未实现写成已实现；把反馈文本写成已回到原回答；把 0.1.5 安装包写成含新功能；为迁就实现改测试
+- Route：标准
+- **状态：已完成 2026-12-04**　e2e 增至 81 项（反馈文本七字段、整理声明、不自动发布说明、可编辑、剪贴板写入、重启后不恢复）；`docs/00`、`docs/07`、`docs/运行说明.md`、`site/index.html` 口径同步为「源码已接入、0.1.5 安装包不含」。
+
 ## 停止规则
 
 1. 同一任务连续两轮测试仍红 → 回滚该任务提交，重写规格或拆任务。
