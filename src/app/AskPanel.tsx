@@ -98,8 +98,8 @@ export function AskPanel({
         )}
       </div>
       {configured && memoryHits.length > 0 ? (
-        <div className="tool-memory-basis" aria-label="本次回答依据">
-          <p className="tool-memory-meta">本次依据 {memoryHits.length} 条已确认记忆</p>
+        <div className="tool-memory-basis" aria-label="本次依据 · 你的记忆">
+          <p className="tool-memory-meta">本次依据 · 你的记忆（{memoryHits.length} 条）</p>
           <ul className="tool-memory-list">
             {memoryHits.map((hit) => (
               <li key={hit.memoryId} className="tool-memory-item">
