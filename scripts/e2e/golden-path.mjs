@@ -200,6 +200,15 @@ try {
     (await page.locator(".tool-onboarding-recommend").count()) === 0,
     "只有草稿桌时不推荐圆桌"
   );
+  const closureGuide = await page.locator(".tool-onboarding-loop").innerText();
+  assert(
+    closureGuide.includes("先这样试一次：") &&
+      closureGuide.includes("挑一条经验，看看别人是怎么做的") &&
+      closureGuide.includes("真的试过，点「我试过」记一笔") &&
+      closureGuide.includes("想回一句话，点「生成反馈文本」") &&
+      !/模型|密钥|Key|Agent|MCP/.test(closureGuide),
+    "首启尾步显示三行闭环指引且不含技术术语"
+  );
   await page
     .locator(".tool-onboarding button", { hasText: "先做哪一步" })
     .click();

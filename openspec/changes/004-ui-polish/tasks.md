@@ -9,7 +9,7 @@
 - 验收：`pnpm.cmd gate`、`pnpm.cmd e2e` 全绿；960 宽下目视/截图示例问题不压迫控制按钮；改完必须重出包并跑 `verify-install fresh` 与 `restart`
 - 禁止：改首启业务逻辑；新增页面、主题或动效；改测试迁就实现
 - Route：标准
-- 状态：待开始
+- 状态：暂缓 2026-12-05 —— 本轮不改，观感收益不足；示例问题文案不得改动（verify-install 依赖定位）。
 
 ## T35 依据条与处理按钮分行（体验-03）
 
@@ -27,6 +27,15 @@
 - 验收：`pnpm.cmd gate`、`pnpm.cmd e2e` 全绿；确认候选后提问，依据条不再被误读为右侧经验作者引用；受影响的 e2e 断言只允许把旧文案替换成新文案，不得删除断言或放宽条件；改完必须重出包并跑 `verify-install fresh` 与 `restart`
 - 禁止：改变召回逻辑；把关键词召回写成语义召回；去掉或改弱「仅本次忽略」；改测试迁就实现
 - Route：严格
+- 状态：待开始
+
+## T39 首启尾步三行闭环指引
+
+- 范围：`openspec/specs/onboarding/spec.md`、`openspec/changes/004-ui-polish/tasks.md`、`src/app/OnboardingPanel.tsx`、`scripts/e2e/golden-path.mjs`
+- 产出：首启尾步固定渲染三行闭环指引（挑经验 → 我试过 → 生成反馈文本），不新增页面、不加按钮
+- 验收：`pnpm.cmd gate`、`pnpm.cmd e2e` 全绿；e2e 断言首启尾步显示三行动作且文案不含「模型|密钥|Key|Agent|MCP」
+- 禁止：改 `src/onboarding/flow.ts`；改首启流程、推荐逻辑、记忆或召回；新增按钮、动效或页面；把说明做成阻断跳过的引导层
+- Route：标准
 - 状态：待开始
 
 ## T40 验收入口自包含：新增 `scripts/mock-openai.mjs`

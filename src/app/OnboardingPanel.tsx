@@ -91,9 +91,17 @@ export function OnboardingPanel({
       ))}
 
       {showExample ? (
-        <button type="button" className="tool-btn" onClick={() => onExample(exampleText)}>
-          {exampleText}
-        </button>
+        <>
+          <button type="button" className="tool-btn" onClick={() => onExample(exampleText)}>
+            {exampleText}
+          </button>
+          <div className="tool-onboarding-loop" aria-label="闭环提示">
+            <p>先这样试一次：</p>
+            <p>1 挑一条经验，看看别人是怎么做的</p>
+            <p>2 真的试过，点「我试过」记一笔</p>
+            <p>3 想回一句话，点「生成反馈文本」</p>
+          </div>
+        </>
       ) : null}
 
       <div className="tool-drawer-actions">
